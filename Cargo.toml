@@ -1,0 +1,22 @@
+[package]
+name = "helmet-alert"
+version = "2.0.0"
+edition = "2021"
+rust-version = "1.64"
+description = "Warns you out loud when you are in bad air without your helmet in Star Citizen. Unofficial."
+publish = false
+
+[[bin]]
+name = "HelmetAlert"
+path = "src/main.rs"
+
+# On purpose: no dependencies, so this repository is all the code there is to read.
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+overflow-checks = true

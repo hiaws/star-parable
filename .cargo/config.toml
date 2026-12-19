@@ -1,0 +1,7 @@
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+    # Build the C runtime in: nobody has to install anything to run the program.
+    "-C", "target-feature=+crt-static",
+    # No build time in the file: the same source and tools give the same file.
+    "-C", "link-arg=/Brepro",
+]
