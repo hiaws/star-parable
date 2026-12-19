@@ -243,8 +243,8 @@ impl Voice {
         }
     }
 
-    /// Plays a fitting sound. Without any, the Windows voice says the text. Without a
-    /// text, it stays quiet and returns false.
+    /// Plays a fitting sound, and returns its file for the log. Without any, the Windows voice
+    /// says the text. Without a text, it stays quiet and returns None.
     pub fn speak(
         &mut self,
         alert: &Alert,
@@ -387,7 +387,6 @@ fn stem(path: &Path) -> String {
     path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
 }
 
-/// For comparing names: "Helmet Off-2" is the same as "helmet_off_2".
 /// Whether it is our narrator, in whatever language: "narrator", "narrator_german".
 fn is_narrator(voice: &str) -> bool {
     voice == "narrator" || voice.starts_with("narrator_")
@@ -406,6 +405,7 @@ fn title(voice: &str) -> String {
     }
 }
 
+/// For comparing names: "Helmet Off-2" is the same as "helmet_off_2".
 fn plain(name: &str) -> String {
     name.trim().to_lowercase().replace(&[' ', '-'][..], "_")
 }
