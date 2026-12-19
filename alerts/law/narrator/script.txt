@@ -1,0 +1,14 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+#
+# crime_stat  the CrimeStat went up. It says neither why nor by how much
+
+crime_stat_1 | [sighs] Your crime stat just went up, so now we have to avoid security as well.
+crime_stat_2 | [resigned] You're wanted by the law, and I had written you as the hero.
+crime_stat_3 | [tired] The pilot was wanted by the law, and the narrator had hoped for a quiet evening.
+crime_stat_4 | [sarcastic] A higher crime stat, and I'm sure there's a perfectly innocent explanation.
+crime_stat_5 | [annoyed] Security is after you now, so stay away from their stations, if it isn't too much trouble.
+crime_stat_6 | [flatly] A crime, wonderful, and now you're wanted.

@@ -1,90 +1,128 @@
-HELMET ALERT
-============
+THE STAR PARABLE
+================
 
-A rude voice that warns you when you are in bad air without your helmet,
-or when your oxygen is running low in Star Citizen.
+A narrator for Star Citizen. He speaks up when there is no air and your helmet is off, when
+a missile is coming while you cannot drop decoys, or when you are about to land without
+landing gear. If you ignore him, he takes it personally. You choose what he tells you, and you can make your own alerts.
 
-Unofficial, free fan project. Not endorsed or supported by Roberts Space
-Industries or Cloud Imperium Games.
+This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space
+Industries or Cloud Imperium Games, and has nothing to do with the makers of The Stanley
+Parable, whose way of telling a story inspired it.
 
 
 BEFORE YOU START
 ----------------
-- It only warns. It never presses anything: you put the helmet on (Alt+H).
-- Don't bet your life on it. The game does not report the helmet directly, so
-  the tool reads that from the game's log file, Game.log. CIG does not document
-  that file, so a patch can break it, and CIG's developer terms do not clearly
+- It only speaks. It never presses anything: you put the helmet on yourself (Alt+H).
+- Don't bet your life on it. Some things, such as your helmet, are not in the game's
+  telemetry, so the tool reads them from the game's log file, Game.log. CIG does not
+  document that file, so a patch can break it, and CIG's developer terms do not clearly
   allow reading it.
-- It must run on the same PC as the game. Windows 10 or 11, 64-bit. There is
-  nothing else to install.
+- It must run on the same PC as the game. Windows 10 or 11, 64-bit. There is nothing
+  else to install.
 
 
 START
 -----
 1. Unzip the whole folder anywhere. Keep the files together.
-2. In the game, open Options > Comms, FOIP, VR & Head Tracking and scroll to
-   the end of the list:
+2. In the game, open Options > Comms, FOIP, VR & Head Tracking and scroll to the end of
+   the list:
      Game Telemetry           Yes
      Game Telemetry Actions   can stay on No
      Local Services Access    Local Only
 3. Click "Game Telemetry Passphrase" to copy the passphrase.
-4. Start HelmetAlert.exe. Windows may warn about an unknown publisher, because
-   the file is not signed. If you trust the person who sent it to you:
-   More info > Run anyway. If you don't, you can read the source code and build
-   it yourself.
-5. Paste the passphrase with a right-click and press Enter. You only do this
-   once, or again if you regenerate the passphrase in the game.
+4. Start StarParable.exe. Windows may warn about an unknown publisher, because the file is
+   not signed. If you trust where you got it: More info > Run anyway. If you don't, you
+   can read the source code and build it yourself.
+5. Paste the passphrase with a right-click and press Enter. You only do this once, or
+   again if you make a new passphrase in the game.
+6. That's all. Everything urgent is on. Press A to switch off what you don't want to hear
+   about, or to switch on Contracts and Quantum travel, which are nice to know but not
+   urgent.
 
-Leave the window open while you play. Close it to stop.
+Leave the window open while you play. Close it to stop. If the game crashes or you close
+it, the narrator waits and carries on when the game starts again.
 
 
-VOLUME
-------
-It starts at 50% of the recordings' full volume. Click the Helmet Alert window, then:
+THE WINDOW
+----------
+The log shows what he said and when: red is urgent, yellow and blue can wait a little, and
+green means that a danger is over. Below it, a small panel shows which alerts are on, when
+each one last spoke, and whether the game is connected. It needs a window of at least 41
+columns and 10 rows. In a low one, it leaves out some alerts. Press A to see all of them.
 
-  +  louder
-  -  quieter
-  T  play a line to try it
 
-It remembers the volume. To set it for one run only:
+KEYS
+----
+Click the window, then:
 
-  .\HelmetAlert.exe --volume 40
+  A      switch alerts on or off
+  + -    louder and quieter. It starts at 50% of the recordings' full volume
+  V      next voice: the narrator, or a rude one for Suffocation
+  T      play a random sound. Each one comes once before any comes again
+  F      only play sounds with a certain text in their name: type it and press Enter.
+         Press F and just Enter to play all again
+  B      block what spoke last, if it has gone wild. The rest of the alert still works.
+         It stays quiet until you close this program, even if the game crashes
+  U      let everything that you blocked speak again
+  I      show everything that is known right now
+
+It remembers what you change, except for B. To set something for one run only:
+
+  .\StarParable.exe --volume 40 --voice rude --filter sigh
+
+The filter never silences an alert. If it leaves no sound that fits, another one plays.
+
+
+YOUR OWN SOUNDS AND ALERTS
+--------------------------
+Put them in the my-alerts folder. README.txt in there explains how. When you get a new
+version, copy your my-alerts folder over.
+
+These guides are in the docs folder and open in any text editor:
+
+  making-alerts.md    how alerts work, step by step
+  facts.md            everything an alert can use
+  narrator-voice.md   how to record lines with ElevenLabs that sound like the narrator, or
+                      with a voice of your own
+
+Coming from Helmet Alert? Your passphrase, volume and filter carry over. Copy your sounds
+from my-sounds to my-alerts\suffocation.
 
 
 IF IT DOES NOT WORK
 -------------------
-It finds the game, its port and its log file by itself, also for PTU. If that
-fails, open a terminal in this folder and say where they are:
+It finds the game, its port and its log file by itself, also for PTU. If that fails, open
+a terminal in this folder and say where they are:
 
-  .\HelmetAlert.exe --port 2942 --log "D:\...\StarCitizen\LIVE\Game.log"
+  .\StarParable.exe --port 2942 --log "D:\...\StarCitizen\LIVE\Game.log"
 
-To hear every line once:
+Contracts and Law only work while the game is in English.
 
-  .\HelmetAlert.exe --test
+To hear every sound once, and to check the files of all alerts:
 
+  .\StarParable.exe --test
+  .\StarParable.exe --check
 
-CHANGE THE LINES
-----------------
-The lines are the .wav files in the voice folder. Add, swap or delete them, then
-restart. Lines whose name starts with oxygen_low_ also play while your helmet
-is on. With no files, the Windows voice speaks instead.
+Still stuck, or a question about privacy? Open an issue on the GitHub page where you got
+this.
 
 
 YOUR DATA
 ---------
-- The tool reads your oxygen, whether the air is breathable, your player name
-  (to find your lines in the log) and Game.log.
+- It reads the telemetry of your game, with your player name to find your lines in the
+  log, and Game.log.
 - Nothing is sent anywhere or recorded. It connects only to the game on this PC.
-- The passphrase is stored encrypted for your Windows account in
-  %LOCALAPPDATA%\HelmetAlert, next to your volume. Other programs running under
-  your account could still decrypt it.
-- To remove everything, delete this folder and %LOCALAPPDATA%\HelmetAlert.
-
-Questions? Ask the person who sent you this.
+- The passphrase is stored encrypted for your Windows account, next to your other choices,
+  in %LOCALAPPDATA%\StarParable. Other programs running under your account could still
+  decrypt it.
+- To remove everything, delete this folder and %LOCALAPPDATA%\StarParable, and
+  also %LOCALAPPDATA%\HelmetAlert if you used Helmet Alert.
 
 
 CREDITS
 -------
-Voice: generated with ElevenLabs, voice "AGEIS-7".
-The telemetry field numbers come from the API definitions in CIG's
-Star Citizen SDK 5.0.4. See the licenses folder.
+Voices: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator"
+and "AGEIS-7".
+The telemetry field numbers come from the API definitions in CIG's Star Citizen SDK 5.0.4.
+See the licenses folder. Nothing from Star Citizen or The Stanley Parable is included: no
+sounds, no voices and no lines.

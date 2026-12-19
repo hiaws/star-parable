@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the oldest Rust that must work
+        run: |
+          rustup toolchain install 1.64.0 --profile minimal --component rustfmt
+          rustup default 1.64.0
+      - run: cargo fmt --check
+      - run: powershell -ExecutionPolicy Bypass -File build.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StarParable
+          path: dist/StarParable.zip

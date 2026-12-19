@@ -1,0 +1,22 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+#
+# hungry   less than 10 percent food. At 0 the pilot loses health
+# thirsty  the same for water
+
+hungry_1 | [politely] You're nearly starving, so please eat something before the adventure goes on.
+hungry_2 | [sighs] The pilot was very hungry, and apparently it's the narrator's job to notice.
+hungry_3 | [dryly] You haven't eaten in ages, and I can hear your stomach from here.
+hungry_4 | [annoyed] Eat something, because I refuse to tell the story of a pilot who starved next to a sandwich.
+hungry_5 | [warmly] It was high time for a meal, because even heroes starve if they never eat.
+hungry_6 | [tired] You need to eat soon, and no, I can't do that for you as well.
+
+thirsty_1 | [politely] You're very thirsty, so please drink something before you collapse.
+thirsty_2 | [resigned] The pilot badly needed water, and waited for the narrator to say so.
+thirsty_3 | [dryly] You've nearly dried out, and a single bottle of water would solve the whole problem.
+thirsty_4 | [annoyed] You can cross half the galaxy, but you can't remember to drink some water.
+thirsty_5 | [matter of fact] The pilot desperately needed a drink, and for once, the narrator meant water.
+thirsty_6 | [tired] You need to drink soon, and I really shouldn't have to explain why.

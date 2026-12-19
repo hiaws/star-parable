@@ -1,0 +1,31 @@
+name: Something does not work
+description: An alert is wrong or missing, or the program has a problem
+body:
+  - type: markdown
+    attributes:
+      value: Please don't post your telemetry passphrase or your Game.log. The log contains names of other players.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: window
+    attributes:
+      label: Text from its window
+      description: Read it first and take out what nobody should see.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of The Star Parable and Star Citizen
+      description: The first line in the window of The Star Parable says which version it is.
+      placeholder: The Star Parable 3.0.0, Star Citizen 5.0 LIVE
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Is your game in English?
+      options: ['Yes', 'No']

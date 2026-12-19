@@ -1,0 +1,59 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# These warnings interrupt a fight, so they name the problem at once. The game itself already
+# says that a missile is coming or that the shields are down, so ours say what to do about it.
+# Missile lines must be the shortest: about 3 to 4 seconds.
+#
+# missile       a missile is coming in NAV mode, where the pilot cannot drop decoys
+# shields_down  the shields have been down for 10 seconds
+# hull          less than half of the hull is left
+#
+# The relief once it is over. He has more time then.
+#
+# missile_gone  no missile is coming any more. It may have hit, so don't say that it missed
+# shields_back  the shields have recovered
+# hull_fixed    the ship is repaired
+
+missile_1 | [urgently] Missile! You're in nav mode, so switch to SCM and use your decoys!
+missile_2 | [alarmed] There's a missile coming, and you can't drop decoys in nav mode!
+missile_3 | [panicked] Missile! Get out of nav mode, quickly!
+missile_4 | [shouting] Leave nav mode, now, there's a missile coming!
+missile_5 | [exasperated] A missile, and you're still in nav mode? Switch to SCM!
+missile_6 | [nervous] The pilot left nav mode at once, because a missile was coming!
+missile_7 | [urgently] Switch to SCM, or your decoys won't work against that missile!
+missile_8 | [pleading] Please leave nav mode, there's a missile, and you need your decoys!
+
+shields_down_1 | [worried] Your shields are still down, so please get out of there!
+shields_down_2 | [exasperated] The shields have been down for a while now, which means it's time to stop getting shot.
+shields_down_3 | [nervous] The pilot still had no shields, and finally decided to leave the fight.
+shields_down_4 | [irritated] Your shields are still down, so turn away and let them recover.
+shields_down_5 | [dryly] The pilot carried on without any shields, and the narrator began to write a second ending.
+shields_down_6 | [urgently] You still have no shields, and every hit goes straight into the ship!
+
+hull_1 | [worried] The ship is badly damaged, so please land it while it's still a ship.
+hull_2 | [urgently] Your hull is badly damaged, and it won't take much more of this!
+hull_3 | [dryly] Half of the ship is gone, and the pilot decided to look after the other half.
+hull_4 | [nervous] The ship is falling apart, so the pilot went to get it repaired.
+hull_5 | [exasperated] Look at the state of this ship! Get it repaired before it explodes!
+hull_6 | [serious] The hull is badly damaged, and this would be a very good moment to leave.
+
+missile_gone_1 | [exhales] The missile is gone, and you're still here.
+missile_gone_2 | [dryly] The missile is gone, and I was never worried.
+missile_gone_3 | [smugly] The pilot survived the missile, exactly as I wrote it.
+missile_gone_4 | [relieved] That's the missile dealt with, well done.
+missile_gone_5 | [tired] No more missile, so I would like to sit down now.
+missile_gone_6 | [surprised] You survived a missile! [clears throat] [calmly] As planned, of course.
+
+shields_back_1 | [relieved] The shields are back, so you may breathe out now.
+shields_back_2 | [warmly] Your shields have recovered, and so have I.
+shields_back_3 | [pleased] The shields are up again, just as the pilot had planned.
+shields_back_4 | [dryly] The shields are back, and there's no need to test them again.
+shields_back_5 | [smugly] The shields came back, and the pilot took all the credit.
+
+hull_fixed_1 | [delighted] The ship is repaired! [dryly] It almost looks as if somebody knew how to fly it.
+hull_fixed_2 | [relieved] The hull is repaired, and the ship is a whole ship again.
+hull_fixed_3 | [warmly] And so the ship was repaired, and nobody ever had to mention what had happened to it.
+hull_fixed_4 | [sarcastic] The ship is as good as new, and I'm sure it will stay that way for several minutes.
+hull_fixed_5 | [pleased] Your ship is repaired, and it looks lovely. [serious] Please try to keep it like this.

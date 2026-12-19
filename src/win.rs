@@ -51,6 +51,16 @@ struct SystemTime {
 }
 
 #[repr(C)]
+#[derive(Default)]
+struct ScreenInfo {
+    size: [i16; 2],
+    cursor: [i16; 2],
+    attributes: u16,
+    window: [i16; 4], // left, top, right, bottom
+    largest: [i16; 2],
+}
+
+#[repr(C)]
 struct Guid(u32, u16, u16, [u8; 8]);
 
 #[link(name = "kernel32")]
@@ -65,6 +75,7 @@ extern "system" {
     fn GetLocalTime(time: *mut SystemTime);
     fn GetConsoleMode(console: Handle, mode: *mut u32) -> i32;
     fn SetConsoleMode(console: Handle, mode: u32) -> i32;
+    fn GetConsoleScreenBufferInfo(console: Handle, info: *mut ScreenInfo) -> i32;
     fn SetConsoleCtrlHandler(handler: extern "system" fn(u32) -> i32, add: i32) -> i32;
 }
 
@@ -138,6 +149,7 @@ pub fn clock() -> String {
 const DEFAULT_PORT: u16 = 2942;
 
 pub struct Game {
+    pub pid: u32,
     /// None if Windows does not tell us the game's folder.
     pub log: Option<PathBuf>,
     /// Where the telemetry service may be, likeliest first.
@@ -165,7 +177,7 @@ pub fn games(exe: &str) -> Vec<Game> {
         ports.dedup();
         // ...\StarCitizen\LIVE\Bin64\StarCitizen.exe
         let log = exe_path(pid).and_then(|path| Some(path.parent()?.parent()?.join("Game.log")));
-        Game { log, ports }
+        Game { pid, log, ports }
     };
     pids.into_iter().map(game).collect()
 }
@@ -298,12 +310,20 @@ impl Speaker {
     /// Plays a .wav file from memory and stops the one before. Its header must be right:
     /// Windows believes it. False if it cannot be played.
     pub fn play(&mut self, wav: Vec<u8>, until_done: bool) -> bool {
-        self.stop();
+        self.silence(); // the Windows voice must not talk over the recording
         self.playing = wav;
         let mode = if until_done { 0 } else { SND_ASYNC };
         let sound = self.playing.as_ptr() as *const c_void;
         // SAFETY: `playing` stays in place until `stop`, which comes before every change to it.
         unsafe { PlaySoundW(sound, null_mut(), SND_MEMORY | SND_NODEFAULT | mode) != 0 }
+    }
+
+    /// Stops the recording and the Windows voice.
+    pub fn silence(&mut self) {
+        if self.voice.is_some() {
+            self.say("", 0);
+        }
+        self.stop();
     }
 
     fn stop(&mut self) {
@@ -321,6 +341,7 @@ impl Speaker {
             None => return false,
         };
         self.voice = Some(voice);
+        self.stop();
         let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
         // SAFETY: `voice` is an ISpVoice that is never released. In sapi51.h, Speak is
         // entry 20 of its function table and SetVolume is entry 30. Windows copies the text.
@@ -328,9 +349,9 @@ impl Speaker {
             let table = *(voice as *const *const *const c_void);
             let speak: Speak = std::mem::transmute(*table.add(20));
             let set_volume: SetVolume = std::mem::transmute(*table.add(30));
-            // 1 = in the background, 2 = now, instead of what it was saying
+            // 1 = in the background, 2 = now, instead of what it was saying, 16 = plain text
             set_volume(voice, volume.min(100) as u16) >= 0
-                && speak(voice, text.as_ptr(), 1 | 2, null_mut()) >= 0
+                && speak(voice, text.as_ptr(), 1 | 2 | 16, null_mut()) >= 0
         }
     }
 }
@@ -358,8 +379,10 @@ fn new_voice() -> Option<*mut c_void> {
 
 const QUICK_EDIT: u32 = 0x40;
 const EXTENDED: u32 = 0x80;
+const COLORS: u32 = 0x4; // and other escape codes
 const UNKNOWN: u32 = u32::MAX;
 static ORIGINAL_MODE: AtomicU32 = AtomicU32::new(UNKNOWN);
+static ORIGINAL_OUTPUT: AtomicU32 = AtomicU32::new(UNKNOWN);
 
 /// The keyboard side of our window, even if standard input is something else.
 /// None without a window.
@@ -393,12 +416,45 @@ pub fn select_with_mouse(allowed: bool) {
     }
 }
 
+/// Lets our window show colors and move the cursor. False if it cannot, or if the output
+/// goes somewhere else. Also put back when the program closes.
+pub fn show_colors() -> bool {
+    let output = std::io::stdout().as_raw_handle() as Handle;
+    let mut mode = 0;
+    // SAFETY: `mode` is valid to write to. Windows refuses a handle that is not a console.
+    unsafe {
+        if GetConsoleMode(output, &mut mode) == 0 || SetConsoleMode(output, mode | COLORS) == 0 {
+            return false;
+        }
+        ORIGINAL_OUTPUT.store(mode, Ordering::Relaxed);
+    }
+    true
+}
+
+/// How many columns and rows of our window are in sight. None without a window.
+pub fn window_size() -> Option<(usize, usize)> {
+    let mut info = ScreenInfo::default();
+    // SAFETY: `info` is valid to write to. Windows refuses a handle that is not a console.
+    if unsafe { GetConsoleScreenBufferInfo(std::io::stdout().as_raw_handle() as Handle, &mut info) } == 0 {
+        return None;
+    }
+    let [left, top, right, bottom] = info.window.map(i32::from);
+    Some((usize::try_from(right - left + 1).ok()?, usize::try_from(bottom - top + 1).ok()?))
+}
+
 /// Windows calls this on Ctrl+C and when the window closes.
 extern "system" fn on_close(_: u32) -> i32 {
     let mode = ORIGINAL_MODE.load(Ordering::Relaxed);
     if let (Some(console), true) = (console(), mode != UNKNOWN) {
         // SAFETY: `console` is open.
         unsafe { SetConsoleMode(console.as_raw_handle() as Handle, mode | EXTENDED) };
+    }
+    let mode = ORIGINAL_OUTPUT.load(Ordering::Relaxed);
+    if mode != UNKNOWN {
+        // The cursor was hidden, and what comes next must not stick to the panel.
+        println!("\x1b[?25h");
+        // SAFETY: as in `show_colors`.
+        unsafe { SetConsoleMode(std::io::stdout().as_raw_handle() as Handle, mode) };
     }
     0 // carry on closing
 }
@@ -474,6 +530,9 @@ mod tests {
 
     #[test]
     fn the_windows_voice_exists() {
+        if std::env::var_os("CI").is_some() {
+            return; // build servers have no sound
+        }
         let mut speaker = Speaker::new();
         assert!(speaker.say("Silence.", 0));
         assert!(speaker.say("More silence.", 0));

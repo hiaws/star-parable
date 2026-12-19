@@ -1,0 +1,14 @@
+name: Idea for an alert
+description: Something the narrator should tell you about
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should it say, and when?
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: What could it use for that?
+      description: Facts from docs/facts.md, or the notice on your HUD, if you know them.

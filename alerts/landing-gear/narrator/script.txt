@@ -1,0 +1,22 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+# The ground is close, though, so name the landing gear early. About 4 seconds.
+#
+# gear_up    about to land, but the landing gear is not out
+# gear_down  the landing gear comes out, after a warning
+
+gear_up_1 | [tired] The landing gear is still up, so put it down, please.
+gear_up_2 | [sighs] The landing gear, please, I really shouldn't have to ask.
+gear_up_3 | [flatly] You're landing without the landing gear, which is certainly one way to do it.
+gear_up_4 | [resigned] The pilot forgot the landing gear, and the narrator was not even surprised.
+gear_up_5 | [annoyed] The landing gear goes out before the landing, that's why it's called that.
+gear_up_6 | [dryly] No landing gear, then, so I suppose we're landing on the paint.
+
+gear_down_1 | [relieved] The landing gear is coming out. [warmly] Thank you.
+gear_down_2 | [pleased] There's the landing gear, just in time for the ground.
+gear_down_3 | [warmly] The pilot remembered the landing gear, with only a little help.
+gear_down_4 | [exhales] Landing gear, at last, so now you may land.
+gear_down_5 | [smugly] The landing gear came out, and the paint was saved.

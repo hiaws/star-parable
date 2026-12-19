@@ -1,0 +1,29 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+#
+# very_low     less than 17 percent hydrogen fuel. The game itself warns at 25 and at 0
+# refuelled    more than half of it is back, after a warning
+# quantum_low  less than 10 percent quantum fuel
+
+very_low_1 | [tired] The fuel is running low, so please refuel before I have to bring it up again.
+very_low_2 | [sighs] The pilot was low on fuel, and the narrator had to be the one to mention it.
+very_low_3 | [dryly] The ship was almost out of fuel, and the pilot did not want to spend the rest of the story drifting.
+very_low_4 | [resigned] We're running low on fuel, and I suppose I'm the only one who looks at the gauge.
+very_low_5 | [irritated] The fuel is almost gone, and I would refuel now, because walking home is not an option.
+very_low_6 | [annoyed] You're low on fuel, so find somewhere to refuel, preferably before the engines stop.
+
+refuelled_1 | [relieved] The ship has fuel again, so this story can finally go somewhere.
+refuelled_2 | [warmly] The pilot refuelled in time, and nobody had to get out and push.
+refuelled_3 | [pleased] There's plenty of fuel again. [dryly] I do enjoy a story that moves.
+refuelled_4 | [smugly] The pilot found some fuel, exactly where I would have put it.
+refuelled_5 | [sarcastic] You refuelled, all by yourself, and I only had to mention it a few times.
+
+quantum_low_1 | [tired] The quantum fuel is running low, so please refuel before you plan another jump.
+quantum_low_2 | [sighs] Your quantum fuel is nearly gone, and without it, everything is tediously far away.
+quantum_low_3 | [dryly] The quantum fuel was almost empty, so the pilot refuelled, instead of spending several years on the way home.
+quantum_low_4 | [resigned] We're low on quantum fuel, and I'm not telling stories all the way home.
+quantum_low_5 | [irritated] Quantum fuel is nearly empty, so find a place to refuel now, while you still can.
+quantum_low_6 | [sarcastic] You're running out of quantum fuel, but I'm sure being stranded out here will be lovely.

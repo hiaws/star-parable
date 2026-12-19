@@ -1,0 +1,382 @@
+//! The window: a log, and below it a small panel that shows how things are right now.
+//!
+//! The panel is erased before anything is logged and drawn again below it, so the log
+//! scrolls as usual. Without a real window, such as when the output goes to a file, there
+//! is no panel and no color, and only the log is left.
+
+use crate::win;
+use std::cell::RefCell;
+use std::io::Write;
+
+const MIN_WIDTH: usize = 40;
+const MIN_HEIGHT: usize = 10;
+const MAX_TITLE: usize = 24;
+pub const KEYS: &str = "A alerts  +- volume  V voice  F filter  T test  B block  U unblock  I facts";
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Style {
+    Plain,
+    Dim,
+    Good,   // on, or a danger that is over
+    Notice, // an alert that can wait
+    Warn,
+    Urgent,
+}
+
+impl Style {
+    fn code(self) -> &'static str {
+        match self {
+            Style::Plain => "",
+            Style::Dim => "\x1b[90m",
+            Style::Good => "\x1b[92m",
+            Style::Notice => "\x1b[96m",
+            Style::Warn => "\x1b[93m",
+            Style::Urgent => "\x1b[97;41m",
+        }
+    }
+}
+
+/// Parts of a line, each with its own color.
+type Line = Vec<(Style, String)>;
+
+/// When an alert last spoke, and what it said.
+#[derive(Clone)]
+pub struct Trigger {
+    pub time: String,
+    pub text: String,
+    pub style: Style,
+}
+
+/// What the panel shows about one alert.
+pub struct Row {
+    pub title: String,
+    pub on: bool,
+    pub blocked: Vec<String>, // its blocked rules
+    pub last: Option<Trigger>,
+    pub speaking: bool,
+}
+
+/// Everything the panel shows.
+pub struct Panel {
+    pub rows: Vec<Row>,
+    pub connected: bool,
+    pub settings: String,
+    pub typing: Option<String>, // a question, and what the player has typed so far
+}
+
+#[derive(Default)]
+struct Screen {
+    panel: bool,      // whether the window can show one
+    lines: Vec<Line>, // what it shows right now
+    size: (usize, usize),
+    typing: bool,
+}
+
+thread_local!(static SCREEN: RefCell<Screen> = RefCell::default());
+
+/// Switches the panel on, if the window can show one.
+pub fn start() {
+    let panel = win::show_colors() && win::window_size().is_some();
+    SCREEN.with(|screen| screen.borrow_mut().panel = panel);
+}
+
+/// Whether there is a panel to show things in.
+pub fn has_panel() -> bool {
+    SCREEN.with(|screen| screen.borrow().panel)
+}
+
+/// Adds lines to the log.
+pub fn log(style: Style, text: &str) {
+    SCREEN.with(|screen| screen.borrow_mut().log(style, text));
+}
+
+/// Shows a part of a question and its answer in the log. With a panel, they are in there.
+pub fn echo(text: &str) {
+    if !has_panel() {
+        print!("{text}");
+        let _ = std::io::stdout().flush();
+    }
+}
+
+/// Brings the panel up to date.
+pub fn show(panel: &Panel) {
+    SCREEN.with(|screen| screen.borrow_mut().show(panel));
+}
+
+/// Takes the panel away until the next `show`, to ask something in the log.
+pub fn hide() {
+    SCREEN.with(|screen| {
+        let mut screen = screen.borrow_mut();
+        let erased = screen.erase();
+        screen.lines.clear();
+        if screen.panel {
+            write(&(erased + "\x1b[?25h"));
+        }
+    });
+}
+
+impl Screen {
+    fn log(&mut self, style: Style, text: &str) {
+        if !self.panel {
+            return println!("{text}");
+        }
+        let mut output = self.erase();
+        for line in text.split('\n') {
+            paint(&mut output, style, &clean(line));
+            output.push_str("\r\n");
+        }
+        self.draw(&mut output);
+        write(&output);
+    }
+
+    fn show(&mut self, panel: &Panel) {
+        let size = match win::window_size().filter(|_| self.panel) {
+            Some(size) => size,
+            None => return,
+        };
+        let lines = lay_out(panel, size);
+        let typing = panel.typing.is_some();
+        if lines == self.lines && size == self.size && typing == self.typing {
+            return; // nothing flickers while nothing changes
+        }
+        let mut output = self.erase();
+        self.lines = lines;
+        self.size = size;
+        self.typing = typing;
+        self.draw(&mut output);
+        write(&output);
+    }
+
+    /// Goes back to where the panel starts, and clears everything from there. If the window
+    /// has become narrower since, Windows has broken its lines into several.
+    fn erase(&self) -> String {
+        if self.lines.is_empty() {
+            return String::new();
+        }
+        let width = win::window_size().map_or(self.size.0, |(width, _)| width).max(1);
+        let rows: usize = self.lines.iter().map(|line| ((length(line) + width - 1) / width).max(1)).sum();
+        match rows - 1 {
+            0 => "\r\x1b[J".into(),
+            up => format!("\r\x1b[{up}A\x1b[J"),
+        }
+    }
+
+    /// The cursor stays at the end of the last line, where the player types.
+    fn draw(&self, output: &mut String) {
+        for (number, line) in self.lines.iter().enumerate() {
+            if number > 0 {
+                output.push_str("\r\n");
+            }
+            line.iter().for_each(|(style, text)| paint(output, *style, text));
+        }
+        if !self.lines.is_empty() {
+            output.push_str(if self.typing { "\x1b[?25h" } else { "\x1b[?25l" });
+        }
+    }
+}
+
+/// In one go, so that nobody sees the panel missing.
+fn write(output: &str) {
+    let mut window = std::io::stdout().lock();
+    let _ = window.write_all(output.as_bytes());
+    let _ = window.flush();
+}
+
+fn paint(output: &mut String, style: Style, text: &str) {
+    match style.code() {
+        "" => output.push_str(text),
+        code => output.extend([code, text, "\x1b[0m"]),
+    }
+}
+
+/// Names and notices come from files: they must not control the window.
+fn clean(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).collect()
+}
+
+/// How many columns a character takes. Chinese and the like take two.
+fn columns(c: char) -> usize {
+    if c >= '\u{1100}' && !('\u{2000}'..'\u{2e80}').contains(&c) {
+        2
+    } else {
+        1
+    }
+}
+
+fn length(line: &Line) -> usize {
+    line.iter().flat_map(|(_, text)| text.chars()).map(columns).sum()
+}
+
+/// The first of these characters that fit into this many columns.
+fn fitting(text: impl Iterator<Item = char>, mut left: usize) -> impl Iterator<Item = char> {
+    text.take_while(move |c| {
+        let fits = columns(*c) <= left;
+        left = left.saturating_sub(columns(*c));
+        fits
+    })
+}
+
+/// As much of the text as fits.
+fn cut(text: &str, width: usize) -> String {
+    let text = clean(text);
+    if text.chars().map(columns).sum::<usize>() <= width {
+        return text;
+    }
+    let short: String = fitting(text.chars(), width.saturating_sub(1)).collect();
+    if width == 0 {
+        short
+    } else {
+        short.trim_end().to_string() + "…"
+    }
+}
+
+/// The text, filled up with spaces.
+fn pad(text: &str, width: usize) -> String {
+    let text = cut(text, width);
+    let used: usize = text.chars().map(columns).sum();
+    text + &" ".repeat(width - used)
+}
+
+/// The panel for a window of this size. It never takes more than half of it, and no line
+/// reaches the right edge, so that none breaks.
+fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
+    let width = width.saturating_sub(1);
+    let last = match &panel.typing {
+        // The end is what the player is typing.
+        Some(typing) => {
+            let typing = clean(typing);
+            let end: Vec<char> = fitting(typing.chars().rev(), width.saturating_sub(1)).collect();
+            vec![(Style::Plain, end.into_iter().rev().collect())]
+        }
+        None => vec![(Style::Dim, cut(KEYS, width))],
+    };
+    if width < MIN_WIDTH || height < MIN_HEIGHT {
+        return vec![last];
+    }
+    let mut lines = vec![vec![(Style::Dim, "─".repeat(width))]];
+
+    // Without enough space, the ones that are on matter more.
+    let space = height / 2 - 3; // the other lines of the panel
+    let mut shown: Vec<usize> = (0..panel.rows.len()).collect();
+    if shown.len() > space {
+        shown.sort_by_key(|&row| !panel.rows[row].on);
+        shown.truncate(space - 1);
+        shown.sort_unstable();
+    }
+    let titles = panel.rows.iter().map(|row| clean(&row.title).chars().map(columns).sum());
+    let title = titles.max().unwrap_or(0).min(MAX_TITLE).min(width - 30);
+    for &row in &shown {
+        lines.push(lay_out_row(&panel.rows[row], title, width));
+    }
+    if shown.len() < panel.rows.len() {
+        let more = format!("  {} more, press A to see all", panel.rows.len() - shown.len());
+        lines.push(vec![(Style::Dim, cut(&more, width))]);
+    }
+
+    let (style, status) = match panel.connected {
+        true => (Style::Good, "● connected"),
+        false => (Style::Warn, "○ waiting for the game"),
+    };
+    let left = width - status.chars().count();
+    lines.push(vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings), left))]);
+    lines.push(last);
+    lines
+}
+
+/// One alert: whether it is on, when it last spoke, and what it said.
+fn lay_out_row(row: &Row, title: usize, width: usize) -> Line {
+    let (style, state) = match row.on {
+        true => (Style::Good, "● on "),
+        false => (Style::Dim, "○ off"),
+    };
+    let mut line = vec![
+        (style, format!("{state}  ")),
+        (if row.on { Style::Plain } else { Style::Dim }, format!("{}  ", pad(&row.title, title))),
+    ];
+    let time = row.last.as_ref().map_or("-", |last| &last.time);
+    line.push((Style::Dim, format!("{time:8}  ")));
+    let left = width - length(&line);
+    if row.on && !row.blocked.is_empty() {
+        line.push((Style::Warn, cut(&format!("[{}] blocked", row.blocked.join("], [")), left)));
+    } else if let Some(last) = &row.last {
+        let style = if row.speaking { last.style } else { Style::Dim };
+        line.push((style, cut(&last.text, left)));
+    }
+    line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(title: &str, on: bool) -> Row {
+        Row { title: title.into(), on, blocked: Vec::new(), last: None, speaking: false }
+    }
+
+    fn panel(rows: Vec<Row>) -> Panel {
+        Panel { rows, connected: true, settings: "volume 50%".into(), typing: None }
+    }
+
+    fn texts(panel: &Panel, size: (usize, usize)) -> Vec<String> {
+        let text = |line: &Line| line.iter().map(|(_, text)| text.as_str()).collect::<String>();
+        lay_out(panel, size).iter().map(|line| text(line).trim_end().to_string()).collect()
+    }
+
+    #[test]
+    fn shows_every_alert() {
+        let mut fuel = row("Fuel", true);
+        let text = "Fuel at 16 percent.";
+        fuel.last = Some(Trigger { time: "21:43:10".into(), text: text.into(), style: Style::Notice });
+        let mut panel = panel(vec![fuel, row("Contracts", false)]);
+        let lines = texts(&panel, (100, 30));
+        assert_eq!(lines[1], "● on   Fuel       21:43:10  Fuel at 16 percent.");
+        assert_eq!(lines[2], "○ off  Contracts  -");
+        assert_eq!(lines[3], "● connected  volume 50%");
+        assert_eq!(lines[4], KEYS);
+        panel.rows[0].blocked = vec!["very_low".into()];
+        panel.typing = Some("Number: 4".into());
+        let lines = texts(&panel, (100, 30));
+        assert_eq!(lines[1], "● on   Fuel       21:43:10  [very_low] blocked");
+        assert_eq!(lines[4], "Number: 4");
+    }
+
+    #[test]
+    fn only_colors_what_speaks_right_now() {
+        let last = Some(Trigger { time: "21:43:10".into(), text: "Missile.".into(), style: Style::Urgent });
+        let mut panel = panel(vec![Row { last, speaking: true, ..row("Ship damage", true) }]);
+        assert_eq!(lay_out(&panel, (100, 30))[1].last(), Some(&(Style::Urgent, "Missile.".into())));
+        panel.rows[0].speaking = false;
+        assert_eq!(lay_out(&panel, (100, 30))[1].last(), Some(&(Style::Dim, "Missile.".into())));
+    }
+
+    #[test]
+    fn fits_any_window() {
+        let mut rows: Vec<Row> =
+            (0..30).map(|n| row(&format!("外星人 alert number {n}"), n % 2 == 1)).collect();
+        rows[1].last =
+            Some(Trigger { time: "21:43:10".into(), text: "很长 ".repeat(80), style: Style::Warn });
+        rows[3].blocked = vec!["a_rule".into(); 30];
+        let mut panel = panel(rows);
+        panel.settings = "long ".repeat(50);
+        for typing in [None, Some("外 question? ".repeat(30) + "answer")] {
+            panel.typing = typing;
+            for width in (0..60).chain([79, 80, 120, 200]) {
+                for height in (0..24).chain([30, 50, 79, 80]) {
+                    let lines = lay_out(&panel, (width, height));
+                    assert!(lines.len() <= (height / 2).max(1), "{width} x {height}");
+                    assert!(lines.iter().all(|line| length(line) < width.max(1)), "{width} x {height}");
+                }
+            }
+        }
+        assert!(texts(&panel, (60, 30)).last().unwrap().ends_with("answer"));
+        let lines = texts(&panel, (60, 30));
+        assert!(lines[1..12].iter().all(|line| line.starts_with("● on")), "{lines:?}");
+        assert_eq!(lines[12], "  19 more, press A to see all");
+    }
+
+    #[test]
+    fn names_cannot_control_the_window() {
+        let panel = panel(vec![row("\x1b[2JFuel\r\n\t", true)]);
+        assert_eq!(texts(&panel, (100, 30))[1], "● on   [2JFuel  -");
+    }
+}

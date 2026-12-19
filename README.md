@@ -1,63 +1,198 @@
-# Helmet Alert
+<div align="center">
 
-A rude voice that warns you when you are in bad air without your helmet, or when your oxygen is
-running low in Star Citizen. It only warns: it never presses anything.
+<img src=".github/banner.jpg" alt="A pilot on an airless moon holds their breath, with the helmet under one arm. Next to them stand an old desk, an open book, a cup of tea and a radio microphone. The chair is empty." width="100%">
 
-Unofficial, free fan project. Not endorsed or supported by Roberts Space Industries or Cloud Imperium
-Games.
+**A narrator for Star Citizen who speaks up when you are about to ruin his story.**
 
-How to set it up and use it: [player-readme.txt](player-readme.txt).
+[Install](#install) · [What he watches](#what-he-watches) · [Make your own alerts](#make-your-own-alerts) · [Is it safe?](#what-it-does-and-what-it-doesnt) · [Build it](#build-it-yourself)
+
+</div>
+
+*This is the story of a pilot who took off their helmet in a place with no air.*
+
+The Star Parable reads the game's telemetry and its log file, and tells you about the things that end stories
+early: no air and no helmet, a missile while you cannot drop decoys, a landing without landing gear. If you
+ignore him, he takes it personally. Once the danger is over, he is relieved, and takes the credit.
+
+| When | What he says |
+|---|---|
+| No air, helmet off | "The pilot put the helmet on, because there was no air." |
+| Still off | "I said the pilot put the helmet ON." |
+| A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" |
+| No landing gear | "The landing gear, please, I really shouldn't have to ask." |
+| Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." |
+| You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
+| The missile is gone | "The missile is gone, and I was never worried." |
+
+He has 136 lines, and remembers all evening how often you forgot your helmet.
+
+> This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
+> Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
+> story inspired it.
+
+## Install
+
+You need Windows 10 or 11 (64-bit), on the same PC as the game.
+
+1. Download `StarParable.zip` from the Releases page of this repository and unzip the whole folder anywhere.
+2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
+
+Windows may warn about an unknown publisher, because the file is not signed. You don't have to trust it:
+[build it yourself](#build-it-yourself).
+
+## What he watches
+
+| Alert | Speaks when | Voice |
+|---|---|---|
+| **Suffocation** | The air is not breathable and your helmet is off, or your oxygen runs low | Narrator, or a rude one |
+| **Ship damage** | A missile is coming while you are in NAV mode, the shields stay down, or the hull is badly damaged | Narrator |
+| **Landing gear** | You are about to land without it | Narrator |
+| **Fuel** | Hydrogen or quantum fuel runs low | Narrator |
+| **Food and water** | You are about to starve or die of thirst | Narrator |
+| **Law** | Your CrimeStat went up | Narrator |
+| Quantum travel (off at first) | You are about to arrive | Windows |
+| Contracts (off at first) | One is complete or failed, and what you were paid | Windows |
+
+"Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
+
+**He knows when to be quiet:**
+
+- **He doesn't repeat the game.** It announces every missile, so he only warns you in NAV mode, where you cannot
+  drop decoys. It announces lost shields, so he only speaks if they are still down 10 seconds later.
+- **He only raises his voice when you could die.** Landing gear, fuel, food and the law get a weary sigh.
+- **You have the last word.** Press **A** to switch any alert on or off. If one goes wild, for example after a game
+  patch, press **B** to block whatever spoke last until you close the program.
+
+## The window
+
+A log of everything he said, colored by how urgent it was. Below it, you see at a glance which alerts are on and
+when each one last spoke:
+
+```text
+21:43:10  ! Helmet off. No air.
+21:43:14  ! Helmet on
+─────────────────────────────────────────────────────────────────────────────
+○ off  Contracts       -
+● on   Fuel            21:20:51  Fuel at 16 percent. Land or call for a refuel.
+● on   Ship damage     21:31:07  [hull] blocked
+● on   Suffocation     21:43:14  Helmet on
+● connected  volume 50%  voice narrator
+A alerts  +- volume  V voice  F filter  T test  B block  U unblock  I facts
+```
+
+## Make your own alerts
+
+Underneath is a tool for spoken alerts of any kind. Every alert is a folder with a small text file and, if you
+like, sounds. You can change the ones that come with it and make your own, without programming:
+
+```ini
+title = Fuel
+
+[low]
+when = fuel < 25
+say = Fuel at {fuel} percent.
+```
+
+Put the folder into `my-alerts`, and it works at once, without a restart.
+
+| Guide | What is in it |
+|---|---|
+| [Making alerts](docs/making-alerts.md) | How the files work, step by step |
+| [Facts and moments](docs/facts.md) | Everything an alert can use |
+| [Sounding like the narrator](docs/narrator-voice.md) | How to write and record lines with ElevenLabs that fit ours, with the same narrator or a voice of your own |
+
+Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## What it does, and what it doesn't
+
+- **It only speaks.** It never presses anything and cannot send the game a command. CIG's developer terms
+  do not allow telemetry to set off an action in the game.
+- **Your data stays on your PC.** It reads the telemetry and `Game.log` of your game. It sends nothing
+  anywhere, records nothing, and connects only to the game on the same PC.
+- **What it saves:** the telemetry passphrase, encrypted for your Windows account, and your choice of
+  volume, voice, filter and alerts, in `%LOCALAPPDATA%\StarParable`. Other programs that run under your
+  account could decrypt the passphrase.
+- **Don't bet your life on it.** A game patch can change the telemetry or the log, and alerts can then be
+  wrong or missing. CIG does not document `Game.log`, and its developer terms do not clearly allow reading
+  it. The state of your helmet, contracts and law come from there.
+- The notices that Contracts and Law look for are those of the English game.
 
 ## Build it yourself
 
-You don't have to trust an .exe from a stranger. You need Windows 10 or 11 (64-bit) and
-[Rust](https://rustup.rs) 1.64 or newer; its installer also offers the Microsoft build tools it needs.
-Then, in this folder:
+You need [Rust](https://rustup.rs) 1.64 or newer; its installer also offers the Microsoft build tools it
+needs. Then, in this folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This runs the tests and makes `dist\HelmetAlert.zip`. There are no dependencies beyond Rust's standard
-library, so the build downloads nothing and this repository is all the code there is.
+This runs the tests and makes `dist\StarParable.zip`, and `dist\StarParable` to use right away. There are no
+dependencies beyond Rust's standard library, so the build downloads nothing and this repository is all
+the code there is. What you put in `dist\StarParable\my-alerts` stays there when you build again, and is never
+packed.
 
-The script prints the SHA-256 of `HelmetAlert.exe`. The build time is not stored in the file, so the same
-source gives the same hash with the same versions of Rust, the Microsoft build tools and the Windows SDK.
-With other versions the hash differs, and that alone means nothing. The original is built with Rust
-1.64.0, MSVC 14.16.27023 and Windows SDK 10.0.17763.0.
+The script prints the SHA-256 of `StarParable.exe`. The build time is not stored in the file, so the same source
+gives the same hash with the same versions of Rust, the Microsoft build tools and the Windows SDK. With
+other versions the hash differs, and that alone means nothing.
 
-## What to check
+## How it works
+
+```mermaid
+flowchart LR
+    T[Telemetry<br>20 times a second] --> F[Facts<br>fuel = 24, helmet = off]
+    T --> M[Moments<br>downed, contract complete]
+    L[Game.log] --> F
+    L --> M
+    A[alert.ini files] --> E[Engine<br>who speaks, and when]
+    F --> E
+    M --> E
+    E --> V[Voice<br>a sound, or the Windows voice]
+```
+
+<details>
+<summary><b>Which file does what</b></summary>
 
 | File | What it does |
 |---|---|
 | [src/main.rs](src/main.rs) | Finds the game, follows it, handles keys and options |
-| [src/http2.rs](src/http2.rs) | The only network code. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
+| [src/alerts.rs](src/alerts.rs) | Reads the alert files |
+| [src/condition.rs](src/condition.rs) | Conditions, such as `helmet is on and oxygen < 90` |
+| [src/engine.rs](src/engine.rs) | Decides when which alert speaks |
+| [src/facts.rs](src/facts.rs) | What is known about the game right now |
+| [src/telemetry.rs](src/telemetry.rs) | Turns telemetry into facts |
+| [src/gamelog.rs](src/gamelog.rs) | What happens in `Game.log`, and whether the helmet is on |
+| [src/voice.rs](src/voice.rs), [src/wav.rs](src/wav.rs) | Which sound to play, and its volume |
+| [src/screen.rs](src/screen.rs) | The window: the log, and the panel below it |
+| [src/settings.rs](src/settings.rs) | The only code that writes files |
+| [src/http2.rs](src/http2.rs), [src/hpack.rs](src/hpack.rs) | The only network code. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
 | [src/win.rs](src/win.rs) | Every direct call to Windows, and the only `unsafe` code |
-| [src/settings.rs](src/settings.rs) | The only code that writes files: the passphrase, encrypted with Windows DPAPI, and the volume |
-| [src/gamelog.rs](src/gamelog.rs) | Reads from `Game.log` whether the helmet is on |
-| [src/telemetry.rs](src/telemetry.rs) | Picks five values out of the game's telemetry |
-| [src/alarm.rs](src/alarm.rs) | What to warn about, and when |
-| [src/voice.rs](src/voice.rs) | Which line to play, and the volume |
-| [src/hpack.rs](src/hpack.rs) | Decodes HTTP/2 headers |
+| [tools/prepare-recordings.ps1](tools/prepare-recordings.ps1) | Makes new recordings as loud as ours. The program does not use it |
 
-- The program does not send the passphrase anywhere but to the game. While it looks for the game's port, it
-  asks without the passphrase, and only ports that `StarCitizen.exe` itself has open. With `--port` you
-  choose the port, and it trusts you.
-- The game's telemetry connection is not encrypted. Leave *Local Services Access* on *Local Only*.
-- Any program that runs under your Windows account can decrypt the saved passphrase.
+</details>
 
-## Limits
+The passphrase goes nowhere but to the game. While it looks for the game's port, it asks without the
+passphrase, and only ports that `StarCitizen.exe` itself has open. With `--port` you choose the port, and it
+trusts you. The telemetry connection is not encrypted, so leave *Local Services Access* on *Local Only*.
 
-- The field numbers match Star Citizen SDK 5.0.4. A game patch can change them.
-- CIG does not document `Game.log`. A patch can break how the helmet is read, and CIG's developer terms do
-  not clearly allow reading the file.
+## Help and privacy questions
+
+Open an issue in this repository. For anything that should not be public, see [SECURITY.md](SECURITY.md).
 
 ## Licences
 
-The telemetry field numbers come from the API definitions in CIG's Star Citizen SDK, which is under the
-[Star Citizen Developer Terms and Licence](licenses/Star%20Citizen%20SDK%20-%20LICENSE.txt): free,
-non-commercial use for Star Citizen only. Finished builds contain Rust's standard library
-([MIT](licenses/Rust%20-%20LICENSE-MIT.txt) or Apache 2.0). The voice was generated with ElevenLabs, voice
-"AGEIS-7".
+- **The code, documentation and alert files:** [MIT](LICENSE).
+- **The telemetry field numbers** come from the API definitions in CIG's Star Citizen SDK 5.0.4. They were
+  rewritten as a table in [src/telemetry.rs](src/telemetry.rs). They are under the
+  [Star Citizen Developer Terms and Licence](licenses/Star%20Citizen%20SDK%20-%20LICENSE.txt), see also its
+  [notice](licenses/Star%20Citizen%20SDK%20-%20NOTICE.txt): free, non-commercial use for Star Citizen only.
+  That limits what you can do with The Star Parable as a whole, too.
+- **The recordings** are not under MIT. They were generated with [ElevenLabs](https://elevenlabs.io)
+  (elevenlabs.io), voices "Giles - Aristocratic British Narrator" and "AGEIS-7", and are meant for use with
+  The Star Parable.
+- **The picture at the top** was generated with Google's Nano Banana for this project.
+- **Finished builds** contain Rust's standard library ([MIT](licenses/Rust%20-%20LICENSE-MIT.txt) or Apache
+  2.0).
 
-The author has not chosen a licence for the rest of the code yet.
+Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium
+Rights LLC. The Stanley Parable belongs to its owners. Nothing from either game is included: no sounds, no
+voices and no lines.

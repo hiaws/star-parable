@@ -1,0 +1,771 @@
+//! Decides when which alert speaks.
+
+use crate::alerts::{Alert, Moment, Priority, Rule};
+use crate::facts::Facts;
+use std::collections::{HashMap, HashSet};
+
+const KEEP_SECONDS: f64 = 10.0; // news older than this is not worth telling any more
+const FLICKER_SECONDS: f64 = 1.0; // the longest break while something begins
+
+/// What to say now.
+#[derive(Debug, PartialEq)]
+pub struct Call {
+    pub alert: usize,
+    pub rule: usize,
+    pub again: bool,        // said before, and it has not ended since
+    pub fed_up: bool,       // it has happened too often
+    pub found: Vec<String>, // what each * in the pattern stands for
+}
+
+/// What can be heard at the moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Speaking {
+    pub rule: Option<(usize, usize)>, // alert and rule. None for a sound that the player tries out
+    pub priority: Priority,
+}
+
+/// What we remember about one rule. Times are in seconds.
+#[derive(Default)]
+struct Memory {
+    since: Option<f64>, // it began then, and is not over yet
+    seen: f64,
+    last: Option<f64>,                   // when we last spoke
+    count: u32,                          // how often we spoke since it began
+    answer: Option<f64>, // a rule that follows may answer: when what we spoke about was last true
+    times: u32,          // how many times it happened this session
+    waiting: Option<(f64, Vec<String>)>, // a moment that we have not told yet
+}
+
+#[derive(Default)]
+pub struct Engine {
+    memories: HashMap<Name, Memory>,
+    last: Option<Name>, // who spoke last
+    blocked: HashSet<Name>,
+}
+
+/// An alert and a rule, so that what we know about them outlives a reload.
+type Name = (String, String);
+
+impl Engine {
+    /// Starts over, for example after the game crashed, but remembers how often each
+    /// thing happened.
+    pub fn restart(&mut self) {
+        for memory in self.memories.values_mut() {
+            *memory = Memory { times: memory.times, ..Memory::default() };
+        }
+    }
+
+    /// Keeps the rule that spoke last quiet from now on, and says which one it is. None if
+    /// nothing has spoken yet, or if it is blocked already.
+    pub fn block_last(&mut self) -> Option<Name> {
+        let name = self.last.clone()?;
+        if !self.blocked.insert(name.clone()) {
+            return None;
+        }
+        if let Some(memory) = self.memories.get_mut(&name) {
+            *memory = Memory { times: memory.times, ..Memory::default() }; // nothing answers it any more
+        }
+        Some(name)
+    }
+
+    /// Lets everything speak again. False if nothing was blocked.
+    pub fn unblock(&mut self) -> bool {
+        !std::mem::take(&mut self.blocked).is_empty()
+    }
+
+    pub fn is_blocked(&self, alert: &Alert, rule: &Rule) -> bool {
+        self.blocked.contains(&(alert.id.clone(), rule.name.clone()))
+    }
+
+    /// What to say now, if anything. `speaking` must be None when it is quiet.
+    pub fn tick(
+        &mut self,
+        alerts: &[Alert],
+        facts: &Facts,
+        moments: &[Moment],
+        now: f64,
+        speaking: Option<Speaking>,
+    ) -> Option<Call> {
+        let mut best: Option<(Priority, Call)> = None;
+        for (a, alert) in alerts.iter().enumerate().filter(|(_, alert)| alert.on) {
+            for (r, rule) in alert.rules.iter().enumerate() {
+                if self.is_blocked(alert, rule) {
+                    continue;
+                }
+                // What says nothing need not wait until it is quiet.
+                let speaking = speaking.filter(|_| !rule.silent);
+                let holds = rule.when.as_ref().map_or(Some(true), |when| when.holds(facts)) == Some(true);
+                let answers = !rule.follows.is_empty();
+                let found = if answers {
+                    let mut cancelled =
+                        moments.iter().flat_map(|m| rule.cancel.iter().map(move |cancel| cancel.matches(m)));
+                    if cancelled.any(|found| found.is_some()) {
+                        self.answered(alert, rule);
+                    }
+                    if rule.follows.iter().all(|&f| self.is_blocked(alert, &alert.rules[f])) {
+                        self.memory(alert, rule).since = None; // also if it was about to speak
+                        continue;
+                    }
+                    let asked = rule.follows.iter().any(|&f| self.asks(alert, &alert.rules[f], rule, now));
+                    let due = self.memory(alert, rule).answer(rule, asked, holds, now);
+                    // It may cut off what it answers, but no other warning.
+                    let free = speaking.map_or(true, |speaking| {
+                        let answered =
+                            speaking.rule.map_or(false, |(b, f)| b == a && rule.follows.contains(&f));
+                        answered || speaking.priority < rule.priority
+                    });
+                    (due && free).then(Vec::new)
+                } else if !rule.on.is_empty() {
+                    self.memory(alert, rule).moment(rule, holds, moments, now, speaking)
+                } else {
+                    self.memory(alert, rule).state(rule, holds, now, speaking).then(Vec::new)
+                };
+                if rule.silent {
+                    if found.is_some() {
+                        self.spoke(alert, rule, now);
+                    }
+                    continue;
+                }
+                // The highest priority wins, then an answer, then the order of the files.
+                let better = best.as_ref().map_or(true, |(priority, call)| {
+                    rule.priority > *priority || rule.priority == *priority && answers && call.alert == a
+                });
+                if let (Some(found), true) = (found, better) {
+                    best =
+                        Some((rule.priority, Call { alert: a, rule: r, again: false, fed_up: false, found }));
+                }
+            }
+        }
+        let (_, mut call) = best?;
+        let alert = &alerts[call.alert];
+        let rule = &alert.rules[call.rule];
+        self.last = Some((alert.id.clone(), rule.name.clone()));
+        let (again, fed_up) = self.spoke(alert, rule, now);
+        call.again = again;
+        call.fed_up = fed_up;
+        Some(call)
+    }
+
+    /// Remembers that this rule speaks now. Whether it is a repeat, and once too often.
+    fn spoke(&mut self, alert: &Alert, rule: &Rule, now: f64) -> (bool, bool) {
+        self.answered(alert, rule);
+        let goes_on = goes_on(rule);
+        let memory = self.memory(alert, rule);
+        let again = goes_on && memory.count > 0;
+        if !again {
+            memory.times += 1;
+        }
+        let too_many = memory.times - 1 + if goes_on { memory.count } else { 0 };
+        memory.count += 1;
+        memory.last = Some(now);
+        memory.answer = Some(now);
+        memory.waiting = None;
+        (again, !rule.fed_up.is_empty() && too_many >= rule.patience)
+    }
+
+    /// Nothing that follows the same rules as this one may speak any more.
+    fn answered(&mut self, alert: &Alert, rule: &Rule) {
+        for &followed in &rule.follows {
+            self.memory(alert, &alert.rules[followed]).answer = None;
+            for other in alert.rules.iter().filter(|other| other.follows.contains(&followed)) {
+                self.memory(alert, other).since = None;
+            }
+        }
+    }
+
+    /// Whether `followed` has spoken, and `rule` may still answer it.
+    fn asks(&mut self, alert: &Alert, followed: &Rule, rule: &Rule, now: f64) -> bool {
+        let limit = rule.within.or_else(|| goes_on(followed).then_some(followed.ends));
+        let answer = self.memory(alert, followed).answer;
+        answer.map_or(false, |then| limit.map_or(true, |limit| now - then < limit))
+    }
+
+    fn memory(&mut self, alert: &Alert, rule: &Rule) -> &mut Memory {
+        self.memories.entry((alert.id.clone(), rule.name.clone())).or_default()
+    }
+}
+
+/// Whether a rule is about something that lasts, and not about a moment.
+fn goes_on(rule: &Rule) -> bool {
+    rule.on.is_empty() && rule.follows.is_empty()
+}
+
+impl Memory {
+    /// Whether to speak about something that goes on for a while.
+    fn state(&mut self, rule: &Rule, holds: bool, now: f64, speaking: Option<Speaking>) -> bool {
+        if !holds {
+            // A value can flicker: a short break does not end it. Before it has spoken, only a
+            // very short one: two moments far apart are not something that lasts.
+            let ends = if self.count == 0 { rule.ends.min(FLICKER_SECONDS) } else { rule.ends };
+            if now - self.seen >= ends {
+                *self = Memory { times: self.times, answer: self.answer, ..Memory::default() };
+            }
+            return false;
+        }
+        self.seen = now;
+        if self.count > 0 && self.answer.is_some() {
+            self.answer = Some(now);
+        }
+        let since = *self.since.get_or_insert(now);
+        let busy = speaking.map_or(false, |speaking| rule.priority <= speaking.priority);
+        if busy && self.last.is_some() {
+            self.last = Some(now); // the pause starts when it is quiet
+        }
+        let rested = match self.last {
+            None => true,
+            Some(last) => {
+                let pause = rule.repeat.get(self.count as usize - 1).or(rule.repeat.last());
+                pause.map_or(false, |pause| now - last >= *pause)
+            }
+        };
+        !busy && rested && now - since >= rule.after
+    }
+
+    /// The same for a rule that follows another, which `asked` for it. Once this has
+    /// begun, it does not matter that the other one is over.
+    fn answer(&mut self, rule: &Rule, asked: bool, holds: bool, now: f64) -> bool {
+        if !holds {
+            self.since = None;
+        } else if asked && self.since.is_none() {
+            self.since = Some(now);
+        }
+        self.since.map_or(false, |since| now - since >= rule.after)
+    }
+
+    /// The same for something that just happened. While something else plays, it waits.
+    fn moment(
+        &mut self,
+        rule: &Rule,
+        holds: bool,
+        moments: &[Moment],
+        now: f64,
+        speaking: Option<Speaking>,
+    ) -> Option<Vec<String>> {
+        let found = moments.iter().find_map(|moment| rule.on.iter().find_map(|on| on.matches(moment)));
+        let pause = rule.repeat.first().copied().unwrap_or(0.0);
+        let rested = self.last.map_or(true, |last| now - last >= pause);
+        if let (Some(found), true) = (found, holds && rested) {
+            self.waiting = Some((now, found));
+        }
+        if self.waiting.as_ref().map_or(false, |(then, _)| now - then > KEEP_SECONDS) {
+            self.waiting = None;
+        }
+        let busy = speaking.map_or(false, |speaking| rule.priority <= speaking.priority);
+        self.waiting.as_ref().filter(|_| !busy).map(|(_, found)| found.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::alerts::{from_text, load};
+    use crate::facts::Value;
+
+    /// Runs alerts against a made-up game, four ticks a second.
+    struct Game {
+        alerts: Vec<Alert>,
+        engine: Engine,
+        facts: Facts,
+        now: f64,
+        line: f64, // how long each line takes to say
+        speaking: Option<(f64, Speaking)>,
+    }
+
+    impl Game {
+        fn new(alerts: Vec<Alert>) -> Game {
+            let (engine, facts) = (Engine::default(), Facts::default());
+            Game { alerts, engine, facts, now: 0.0, line: 0.0, speaking: None }
+        }
+
+        fn number(&mut self, name: &str, value: f64) {
+            self.facts.set(name, Some(Value::Number(value)));
+        }
+
+        fn word(&mut self, name: &str, value: &str) {
+            self.facts.set(name, Some(Value::Text(value.into())));
+        }
+
+        fn breathable(&mut self, yes: bool) {
+            self.facts.set("breathable", Some(Value::YesNo(yes)));
+        }
+
+        fn helmet(&mut self, state: Option<&str>) {
+            self.facts.set("helmet", state.map(|state| Value::Text(state.into())));
+        }
+
+        fn tick(&mut self, moments: &[Moment]) -> Option<String> {
+            self.now += 0.25;
+            self.speaking = self.speaking.filter(|(ends, _)| self.now < *ends);
+            let speaking = self.speaking.map(|(_, speaking)| speaking);
+            let call = self.engine.tick(&self.alerts, &self.facts, moments, self.now, speaking)?;
+            let rule = &self.alerts[call.alert].rules[call.rule];
+            let speaking = Speaking { rule: Some((call.alert, call.rule)), priority: rule.priority };
+            self.speaking = Some((self.now + self.line, speaking));
+            let mood = match (call.again, call.fed_up) {
+                (_, true) => " fed up",
+                (true, _) => " again",
+                _ => "",
+            };
+            Some(format!("{}{mood}{}", rule.name, call.found.join("+")))
+        }
+
+        /// What is said in the next seconds, with the time since now.
+        fn run(&mut self, seconds: f64) -> Vec<(f64, String)> {
+            let start = self.now;
+            let mut said = Vec::new();
+            while self.now < start + seconds {
+                said.extend(self.tick(&[]).map(|what| (self.now - start, what)));
+            }
+            said
+        }
+    }
+
+    fn said(expected: &[(f64, &str)]) -> Vec<(f64, String)> {
+        expected.iter().map(|(at, what)| (*at, what.to_string())).collect()
+    }
+
+    /// The supplied alert, in good air and without a helmet.
+    fn suffocation() -> Game {
+        let text = include_str!("../alerts/suffocation/alert.ini");
+        let mut game = Game::new(vec![from_text("suffocation", text)]);
+        game.number("oxygen", 100.0);
+        game.breathable(true);
+        game.helmet(Some("off"));
+        game
+    }
+
+    #[test]
+    fn suffocation_warns_quickly_then_slower() {
+        let mut game = suffocation();
+        assert_eq!(game.run(5.0), []);
+        game.breathable(false);
+        let expected = [
+            (0.75, "helmet_off"),
+            (1.75, "helmet_off again"),
+            (2.75, "helmet_off again"),
+            (3.75, "helmet_off fed up"),
+            (8.75, "helmet_off fed up"),
+        ];
+        assert_eq!(game.run(13.0), said(&expected));
+        // With lines of 3 seconds, three warnings start within the 10 seconds without air.
+        let mut game = suffocation();
+        game.line = 3.0;
+        game.breathable(false);
+        assert_eq!(game.run(10.0).len(), 3);
+    }
+
+    #[test]
+    fn suffocation_stays_fed_up_all_session() {
+        let mut game = suffocation();
+        let forget = |game: &mut Game| {
+            game.breathable(false);
+            let calls: Vec<String> = game.run(3.0).into_iter().map(|(_, what)| what).collect();
+            game.breathable(true);
+            assert_eq!(game.run(2.0), said(&[(1.25, "air_again")]));
+            calls
+        };
+        let (fresh, again, fed_up) = ("helmet_off", "helmet_off again", "helmet_off fed up");
+        assert_eq!(forget(&mut game), [fresh, again, again]);
+        assert_eq!(forget(&mut game), [fresh, again, fed_up]);
+        game.engine.restart(); // the game crashed
+        assert_eq!(forget(&mut game), [fresh, fed_up, fed_up]);
+        assert_eq!(forget(&mut game), [fed_up, fed_up, fed_up]);
+    }
+
+    /// The supplied alerts for a ship that has no problems.
+    fn ship() -> Game {
+        let supplied = |id: &str, text: &str| {
+            let mut alert = from_text(id, text);
+            alert.on = true;
+            alert
+        };
+        let mut game = Game::new(vec![
+            supplied("fuel", include_str!("../alerts/fuel/alert.ini")),
+            supplied("ship-damage", include_str!("../alerts/ship-damage/alert.ini")),
+            supplied("landing-gear", include_str!("../alerts/landing-gear/alert.ini")),
+        ]);
+        for name in ["fuel", "shields", "hull"] {
+            game.number(name, 100.0);
+        }
+        for (name, yes) in [("power.shields", true), ("power.engines", true), ("landed", false)] {
+            game.facts.set(name, Some(Value::YesNo(yes)));
+        }
+        game.word("warning.missile", "ok");
+        game.word("master_mode", "scm");
+        game
+    }
+
+    #[test]
+    fn relief_comes_once_after_a_warning() {
+        let mut game = ship();
+        assert_eq!(game.run(60.0), []);
+        for (name, bad, better, good, warning, relief) in [
+            ("shields", 0.0, 30.0, 80.0, "shields_down", "shields_back"),
+            ("hull", 40.0, 70.0, 100.0, "hull", "hull_fixed"),
+            ("fuel", 5.0, 30.0, 90.0, "very_low", "refuelled"),
+        ] {
+            game.number(name, bad);
+            let calls = game.run(12.0);
+            assert!(calls.len() == 1 && calls[0].1 == warning, "{calls:?}");
+            game.number(name, better); // a little better is not enough yet
+            assert_eq!(game.run(100.0), [], "{name}");
+            game.number(name, good);
+            let calls: Vec<String> = game.run(100.0).into_iter().map(|(_, what)| what).collect();
+            assert_eq!(calls, [relief]);
+        }
+        game.word("master_mode", "nav");
+        game.word("warning.missile", "major");
+        assert_eq!(game.run(1.0), said(&[(0.25, "missile")]));
+        game.word("warning.missile", "ok");
+        assert_eq!(game.run(1.0), []);
+        game.word("warning.missile", "major"); // the next one
+        assert_eq!(game.run(2.5).len(), 1);
+        game.word("warning.missile", "ok");
+        assert_eq!(game.run(60.0), said(&[(3.25, "missile_gone")]));
+    }
+
+    #[test]
+    fn relief_for_the_landing_gear_is_quick() {
+        let mut game = ship();
+        for (name, value) in [("ground_distance", 20.0), ("speed", 10.0), ("climb", -2.0)] {
+            game.number(name, value);
+        }
+        game.word("gear", "retracted");
+        game.line = 3.0;
+        assert_eq!(game.run(8.0), said(&[(1.25, "gear_up")])); // he does not nag
+        game.engine.restart();
+        assert_eq!(game.run(1.5), said(&[(1.25, "gear_up")]));
+        game.word("gear", "deploying");
+        assert_eq!(game.run(1.0), said(&[(0.5, "gear_down")])); // it cuts the warning off
+        game.word("gear", "deployed");
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn relief_never_cuts_off_another_warning() {
+        let mut game = ship();
+        game.number("shields", 0.0);
+        assert_eq!(game.run(12.0).len(), 1);
+        game.line = 5.0;
+        game.word("master_mode", "nav");
+        game.word("warning.missile", "major");
+        assert_eq!(game.run(1.0), said(&[(0.25, "missile")]));
+        game.number("shields", 100.0);
+        game.word("warning.missile", "ok");
+        assert_eq!(game.run(2.0), []); // the missile is still being told
+        assert!(game.run(30.0).iter().any(|(_, what)| what == "shields_back"));
+    }
+
+    /// As in a recording of the game: ships report 0 for things that are only switched off.
+    #[test]
+    fn taking_off_is_no_emergency() {
+        let mut game = ship();
+        let power = |game: &mut Game, on: bool| {
+            for name in ["power.shields", "power.engines"] {
+                game.facts.set(name, Some(Value::YesNo(on)));
+            }
+        };
+        for name in ["shields", "fuel", "quantum_fuel", "hull"] {
+            game.facts.set(name, None);
+        }
+        power(&mut game, false);
+        game.facts.set("landed", Some(Value::YesNo(true)));
+        for name in ["shields", "fuel", "quantum_fuel"] {
+            game.number(name, 0.0);
+        }
+        assert_eq!(game.run(60.0), []);
+        game.number("fuel", 100.0);
+        game.number("quantum_fuel", 100.0);
+        power(&mut game, true);
+        assert_eq!(game.run(5.0), []);
+        game.facts.set("landed", Some(Value::YesNo(false)));
+        assert_eq!(game.run(10.0), []);
+        game.number("shields", 100.0);
+        game.facts.set("power.shields", Some(Value::YesNo(false))); // NAV mode
+        game.number("shields", 0.0);
+        assert_eq!(game.run(60.0), []);
+        game.facts.set("power.shields", Some(Value::YesNo(true))); // SCM mode again
+        assert_eq!(game.run(0.25), []);
+        game.number("shields", 3.0);
+        assert_eq!(game.run(60.0), []);
+        // To NAV and back within seconds: both changes look like a hit for a moment.
+        game.number("shields", 2.0);
+        assert_eq!(game.run(0.25), []);
+        game.facts.set("power.shields", Some(Value::YesNo(false)));
+        game.number("shields", 0.0);
+        assert_eq!(game.run(10.0), []);
+        game.facts.set("power.shields", Some(Value::YesNo(true)));
+        assert_eq!(game.run(0.25), []);
+        game.number("shields", 50.0);
+        assert_eq!(game.run(5.0), []);
+        game.number("shields", 0.0); // now somebody shot them down
+        assert_eq!(game.run(60.0), said(&[(10.75, "shields_down")])); // once is enough
+    }
+
+    /// The game itself says that a missile is coming and that the shields are down.
+    #[test]
+    fn the_game_is_not_repeated() {
+        let mut game = ship();
+        game.word("warning.missile", "major");
+        assert_eq!(game.run(20.0), []);
+        game.word("master_mode", "nav"); // no decoys in this mode
+        assert_eq!(game.run(1.0), said(&[(0.25, "missile")]));
+        game.word("master_mode", "scm");
+        assert_eq!(game.run(20.0), []);
+        game.word("warning.missile", "ok");
+        game.run(60.0);
+        game.number("shields", 0.0);
+        assert_eq!(game.run(8.0), []);
+        game.number("shields", 10.0); // the pilot got away
+        assert_eq!(game.run(8.0), []);
+        game.number("shields", 0.0); // and came back
+        assert_eq!(game.run(8.0), []);
+        assert_eq!(game.run(30.0), said(&[(2.25, "shields_down")]));
+    }
+
+    #[test]
+    fn fuel_speaks_once_between_the_warnings_of_the_game() {
+        let mut game = ship();
+        for fuel in [75.0, 50.0, 25.0, 17.0] {
+            game.number("fuel", fuel);
+            assert_eq!(game.run(60.0), [], "{fuel}");
+        }
+        game.number("fuel", 16.9);
+        assert_eq!(game.run(600.0), said(&[(0.75, "very_low")]));
+        game.number("fuel", 0.0);
+        assert_eq!(game.run(600.0), []);
+    }
+
+    #[test]
+    fn a_silent_rule_is_not_the_last_one() {
+        let text = "[a]\nwhen = fuel < 5\n[b]\nwhen = hull < 5\nsilent = yes\n\
+                    [c]\nfollows = b\nwhen = hull < 5\nafter = 2";
+        let mut game = Game::new(vec![from_text("x", text)]);
+        game.number("fuel", 0.0);
+        assert_eq!(game.run(1.0).len(), 1);
+        game.number("hull", 0.0);
+        assert_eq!(game.run(1.0), []);
+        assert_eq!(game.engine.block_last(), Some(("x".into(), "a".into())));
+        assert_eq!(game.run(5.0), said(&[(1.75, "c")]));
+    }
+
+    #[test]
+    fn another_ship_is_not_a_repaired_one() {
+        let mut game = ship();
+        game.number("hull", 20.0);
+        game.number("fuel", 5.0);
+        assert_eq!(game.run(5.0).len(), 2);
+        game.tick(&[Moment::Event(4)]); // left the seat
+        game.number("hull", 100.0);
+        game.number("fuel", 100.0);
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn oxygen_is_fine_again() {
+        let mut game = suffocation();
+        game.helmet(Some("on"));
+        game.number("oxygen", 50.0);
+        assert_eq!(game.run(1.0), said(&[(0.75, "oxygen_low")]));
+        game.number("oxygen", 80.0);
+        assert_eq!(game.run(20.0), []);
+        game.number("oxygen", 99.0);
+        assert_eq!(game.run(20.0), said(&[(1.25, "oxygen_ok")]));
+    }
+
+    #[test]
+    fn a_wild_alert_can_be_blocked() {
+        let mut game = ship();
+        assert_eq!(game.engine.block_last(), None); // nothing has spoken
+        game.word("master_mode", "nav");
+        game.word("warning.missile", "major");
+        assert!(game.run(20.0).len() > 3);
+        assert_eq!(game.engine.block_last(), Some(("ship-damage".into(), "missile".into())));
+        assert_eq!(game.engine.block_last(), None); // only once
+        assert_eq!(game.run(20.0), []);
+        game.engine.restart(); // the game crashed
+        assert_eq!(game.run(20.0), []);
+        game.word("warning.missile", "ok"); // no relief without a warning
+        assert_eq!(game.run(20.0), []);
+        assert!(game.engine.unblock());
+        game.word("warning.missile", "major");
+        assert_eq!(game.run(1.0).len(), 1);
+        game.word("warning.missile", "ok");
+        assert_eq!(game.run(1.0), []); // the relief is about to come
+        assert!(game.engine.block_last().is_some());
+        assert_eq!(game.run(20.0), []);
+        game.number("shields", 0.0); // the rest of the alert still works
+        assert_eq!(game.run(12.0), said(&[(10.75, "shields_down")]));
+        assert!(game.engine.unblock());
+        assert!(!game.engine.unblock());
+        game.word("warning.missile", "major");
+        assert_eq!(game.run(1.0), said(&[(0.25, "missile")]));
+    }
+
+    #[test]
+    fn a_missile_does_not_wait_for_other_warnings() {
+        let mut game = ship();
+        game.line = 6.0;
+        game.number("fuel", 5.0);
+        assert_eq!(game.run(1.0), said(&[(0.75, "very_low")]));
+        game.number("shields", 0.0);
+        game.facts.set("power.shields", Some(Value::YesNo(true)));
+        assert_eq!(game.run(12.0), said(&[(10.75, "shields_down")]));
+        game.word("master_mode", "nav");
+        game.facts.set("warning.missile", Some(Value::Text("major".into())));
+        assert_eq!(game.run(1.0), said(&[(0.25, "missile")]));
+    }
+
+    #[test]
+    fn suffocation_tells_the_cases_apart() {
+        let mut game = suffocation();
+        game.breathable(false);
+        game.number("oxygen", 10.0);
+        assert_eq!(game.run(1.0), said(&[(0.75, "helmet_off")])); // the helmet says what to do
+        game.helmet(None);
+        assert_eq!(game.run(1.0), said(&[(0.75, "check_helmet")]));
+        game.helmet(Some("on"));
+        assert_eq!(game.run(2.0), said(&[(0.25, "helmet_on"), (0.75, "oxygen_low")]));
+        game.number("oxygen", 20.0); // rising: no need to worry
+        assert_eq!(game.run(20.0), []);
+        game.number("oxygen", 15.0);
+        assert_eq!(game.run(1.0), said(&[(0.75, "oxygen_low")]));
+        game.breathable(true);
+        game.helmet(Some("off")); // good air again: oxygen lags behind, but the danger is over
+        assert_eq!(game.run(10.0), []);
+    }
+
+    #[test]
+    fn putting_the_helmet_on_gets_one_answer() {
+        let mut game = suffocation();
+        game.line = 5.0;
+        game.helmet(Some("on"));
+        game.breathable(false);
+        assert_eq!(game.run(5.0), []); // nobody had to ask
+        game.helmet(Some("off"));
+        assert_eq!(game.run(1.0).len(), 1);
+        game.helmet(Some("on"));
+        assert_eq!(game.run(30.0), said(&[(0.25, "helmet_on")])); // it cuts the warning off
+        game.helmet(Some("off"));
+        assert_eq!(game.run(1.0).len(), 1);
+        game.breathable(true);
+        game.run(2.0);
+        game.helmet(Some("on")); // later, in good air
+        assert_eq!(game.run(5.0), []);
+    }
+
+    #[test]
+    fn reaching_air_without_the_helmet_gets_one_answer() {
+        let mut game = suffocation();
+        game.line = 3.0;
+        let warn = |game: &mut Game| {
+            game.breathable(false);
+            assert_eq!(game.run(1.0).len(), 1);
+            game.breathable(true);
+        };
+        warn(&mut game);
+        assert_eq!(game.run(20.0), said(&[(1.25, "air_again")])); // it cuts the warning off
+        game.helmet(Some("on"));
+        assert_eq!(game.run(5.0), []);
+        // The helmet goes on just after reaching the air: only one of the two speaks.
+        game.helmet(Some("off"));
+        warn(&mut game);
+        assert_eq!(game.run(0.5), []);
+        game.helmet(Some("on"));
+        assert_eq!(game.run(20.0), said(&[(0.25, "helmet_on")]));
+        // Nobody was warned, or we cannot tell whether the helmet is off.
+        game.helmet(Some("off"));
+        game.breathable(false);
+        game.run(0.25);
+        game.breathable(true);
+        assert_eq!(game.run(5.0), []);
+        warn(&mut game);
+        game.helmet(None);
+        assert_eq!(game.run(5.0), []);
+    }
+
+    #[test]
+    fn waking_up_in_a_hospital_is_not_reaching_air() {
+        for event in [1, 2, 5] {
+            for early in [true, false] {
+                let mut game = suffocation();
+                game.breathable(false);
+                game.run(5.0);
+                if early {
+                    game.tick(&[Moment::Event(event)]);
+                }
+                game.breathable(true);
+                game.run(0.5);
+                if !early {
+                    game.tick(&[Moment::Event(event)]);
+                }
+                assert_eq!(game.run(10.0), [], "event {event}, early: {early}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_flicker_is_not_a_new_warning() {
+        let mut game = suffocation();
+        game.breathable(false);
+        game.run(0.75);
+        game.breathable(true);
+        game.run(0.5);
+        game.breathable(false);
+        assert_eq!(game.run(1.0), said(&[(0.5, "helmet_off again")]));
+    }
+
+    #[test]
+    fn a_higher_priority_cuts_in() {
+        let mut game = Game::new(vec![
+            from_text("a", "[fuel]\nwhen = fuel < 20\nrepeat = 2\n[chat]\nwhen = fuel < 20\npriority = low"),
+            from_text("b", "[shields]\nwhen = shields < 20\npriority = high"),
+        ]);
+        game.line = 4.0;
+        game.number("fuel", 10.0);
+        assert_eq!(game.run(2.0), said(&[(0.75, "fuel")]));
+        game.number("shields", 10.0);
+        // "shields" speaks once, because it has no "repeat". The others wait for the end.
+        let expected = [(0.75, "shields"), (4.75, "chat"), (6.5, "fuel again")];
+        assert_eq!(game.run(12.0), said(&expected));
+    }
+
+    #[test]
+    fn tells_about_moments_once() {
+        let text = "[done]\non = notice Done: *\nwhen = fuel > 5\n[downed]\non = event downed\nrepeat = 60";
+        let mut game = Game::new(vec![from_text("a", text)]);
+        let done = |what: &str| [Moment::Notice(format!("Done: {what}"))];
+        let downed = [Moment::Event(6)];
+        assert_eq!(game.tick(&done("x")), None); // fuel is unknown
+        game.number("fuel", 10.0);
+        assert_eq!(game.tick(&[]), None);
+        assert_eq!(game.tick(&done("x")).unwrap(), "donex");
+        assert_eq!(game.run(5.0), []);
+        assert_eq!(game.tick(&done("y")).unwrap(), "doney");
+        assert_eq!(game.tick(&downed).unwrap(), "downed");
+        assert_eq!(game.tick(&downed), None); // too soon
+        for (line, expected) in [(5.0, 1), (15.0, 0)] {
+            game.run(60.0);
+            game.line = line;
+            assert!(game.tick(&done("x")).is_some());
+            assert_eq!(game.tick(&downed), None); // it waits, but not for long
+            assert_eq!(game.run(20.0).len(), expected);
+        }
+    }
+
+    #[test]
+    fn an_alert_can_be_off() {
+        let mut game = suffocation();
+        game.alerts[0].on = false;
+        game.breathable(false);
+        assert_eq!(game.run(5.0), []);
+    }
+
+    #[test]
+    fn the_supplied_alerts_are_fine() {
+        let (alerts, problems) = load(&["alerts".into()]);
+        assert_eq!(problems, Vec::<String>::new());
+        assert!(alerts.iter().any(|alert| alert.id == "suffocation" && alert.on));
+        assert!(alerts.iter().all(|alert| !alert.about.is_empty() && alert.title != alert.id));
+    }
+}

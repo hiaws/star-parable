@@ -1,13 +1,13 @@
 [package]
-name = "helmet-alert"
-version = "2.0.0"
+name = "star-parable"
+version = "3.0.0"
 edition = "2021"
 rust-version = "1.64"
-description = "Warns you out loud when you are in bad air without your helmet in Star Citizen. Unofficial."
+description = "Spoken alerts for Star Citizen, told by a narrator who takes it personally. Unofficial."
 publish = false
 
 [[bin]]
-name = "HelmetAlert"
+name = "StarParable"
 path = "src/main.rs"
 
 # On purpose: no dependencies, so this repository is all the code there is to read.

@@ -1,0 +1,52 @@
+# Contributing
+
+## An alert
+
+1. Make it in `my-alerts` until you like it: [docs/making-alerts.md](docs/making-alerts.md).
+2. Copy its folder to `alerts`. Give it a `title` and an `about`, and `enabled = no` unless it is urgent.
+3. Run `build.ps1`. Its tests also check every alert.
+4. Open a pull request and say whether you tried it in the game, and in which version.
+
+It must not rely on lines in `Game.log` about other players. For sounds, the rules below count too.
+
+## A voice, or more lines for the narrator
+
+1. Write and record them as in [docs/narrator-voice.md](docs/narrator-voice.md).
+2. Put the `.wav` files in the folder of the alert and the voice, such as `alerts/fuel/narrator`. Number them
+   on from ours.
+3. Add every line to the `script.txt` there, with its tags. For a new voice, make that file and say at the top
+   which model and voice you used.
+4. Run `build.ps1`, listen to your lines with `StarParable.exe --test --filter NAME`, and open a pull request.
+
+Only add sounds that you may give away, and say where they come from. For ElevenLabs, that means a paid plan:
+what the free plan makes must not be used commercially and needs a credit in the title. Sounds or voices from
+the game, from The Stanley Parable or of real people who did not agree cannot be accepted.
+
+## A bug
+
+Open an issue with the version of the game, what you expected and what happened. Text from its window
+helps. Read it before you post it, and don't post your `Game.log`: it contains your name and those of other
+players. Never post your telemetry passphrase.
+
+## Code
+
+- No dependencies, so that anyone can read all of it.
+- It must work with Rust 1.64. Run `cargo fmt` before you commit.
+- The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off
+  the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for.
+- If you add a fact in `src/telemetry.rs`, update the table in `docs/facts.md` with the output of
+  `StarParable.exe --facts`. A test compares them.
+- Something new for a rule goes into `set` in `src/alerts.rs` and the table in `docs/making-alerts.md`. A
+  new key goes into `HELP` in `src/main.rs`, `KEYS` in `src/screen.rs` and `player-readme.txt`.
+
+## A release
+
+For maintainers:
+
+1. Set the new `version` in `Cargo.toml` and run `cargo check`, which brings `Cargo.lock` up to date.
+   `build.ps1` refuses to build without that.
+2. Add a section for the version at the top of `CHANGELOG.md`, written for players.
+3. Run `build.ps1` and try `dist\StarParable` in the game.
+4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
+   `StarParable.zip` and makes a draft release with it.
+5. Read the draft on GitHub and publish it.

@@ -1,34 +1,49 @@
-//! Warns out loud when the air is not breathable and your helmet is off.
+//! Speaks up when something happens in Star Citizen. What, when and how is up to the
+//! alerts: folders with an alert.ini and sounds. See docs/making-alerts.md.
 //!
-//! It only warns. CIG's developer terms do not allow telemetry to trigger a
-//! gameplay action, so you put the helmet on yourself (Alt+H).
+//! It only speaks. CIG's developer terms do not allow telemetry to trigger a
+//! gameplay action, so nothing in here can press a key or send the game a command.
 //!
 //! Where to look:
 //!   main.rs       finds the game, follows it, handles keys and options
-//!   alarm.rs      what to warn about, and when
-//!   voice.rs      which line to play, and the volume
-//!   telemetry.rs  the few values we read from the game's telemetry
-//!   gamelog.rs    whether the helmet is on, from Game.log
-//!   settings.rs   the saved passphrase and volume
+//!   alerts.rs     reads the alert files
+//!   condition.rs  conditions in them, such as: helmet is on and oxygen < 90
+//!   engine.rs     decides when which alert speaks
+//!   voice.rs      which sound to play
+//!   wav.rs        checks .wav files and changes their volume
+//!   facts.rs      what we know about the game right now
+//!   telemetry.rs  the facts from the game's telemetry
+//!   gamelog.rs    what happens in Game.log, and whether the helmet is on
+//!   screen.rs     the window: the log, and the panel below it
+//!   settings.rs   what the program remembers
 //!   http2.rs      the connection to the game, only ever to 127.0.0.1
 //!   hpack.rs      a part of HTTP/2
 //!   win.rs        every call to Windows, and the only `unsafe` code
 
 #![deny(unsafe_code)]
-#![allow(non_snake_case)] // the program is called HelmetAlert
+#![allow(non_snake_case)] // the program is called StarParable
 
-mod alarm;
+mod alerts;
+mod condition;
+mod engine;
+mod facts;
 mod gamelog;
 mod hpack;
 mod http2;
+mod screen;
 mod settings;
 mod telemetry;
 mod voice;
+mod wav;
 mod win;
 
-use alarm::Alarm;
-use gamelog::HelmetLog;
+use alerts::{Alert, File, Moment};
+use engine::Engine;
+use facts::Facts;
+use gamelog::{EventLog, HelmetLog, News};
 use http2::{Status, Stream};
+use screen::{log, Panel, Row, Style, Trigger};
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -36,32 +51,58 @@ use voice::Voice;
 
 const MENU: &str = "Options > Comms, FOIP, VR & Head Tracking, at the end of the list";
 const RETRY: Duration = Duration::from_secs(5);
+const SILENCE: Duration = Duration::from_secs(5); // the game normally sends about 20 messages a second
+const READ_LOG: f64 = 0.5; // seconds between looks at Game.log
+const READ_ALERTS: f64 = 2.0; // and at the files of the alerts
 const VOLUME_STEP: u8 = 5;
+const DEFAULT_VOICE: &str = "narrator";
+
+/// The name with the version, which a bug report needs.
+const NAME: &str = concat!("The Star Parable ", env!("CARGO_PKG_VERSION"));
 
 const HELP: &str = "\
-Warns you out loud in Star Citizen when the air is not breathable and your helmet is off.
+Spoken alerts for Star Citizen. Unofficial fan project.
 
-  HelmetAlert.exe [options]
+  StarParable.exe [options]
 
-  --volume 0-100   volume of the voice for this run (default: the last one you set, or 50)
-  --test           play every line once and exit
+  --volume 0-100   volume for this run (default: the last one you set, or 50)
+  --voice NAME     voice for this run (default: the last one you chose, or narrator)
+  --filter TEXT    only play sounds with this in their name, for this run
+  --test           play every sound once and exit
+  --check          check the files of all alerts and exit
+  --facts          list everything an alert can use and exit
   --port NUMBER    telemetry port (default: found by itself)
   --log FILE       path to Game.log (default: found by itself)
   --help           show this
 
-While it runs: + and - change the volume and remember it, T plays a line to try it.";
+While it runs, these keys work in its window. It remembers what you change:
 
+  + and -   change the volume
+  A         switch alerts on or off
+  V         next voice
+  T         play a random sound
+  F         only play sounds with a certain text in their name
+  B         block the last alert until you close the program, if it has gone wild
+  U         let blocked alerts speak again
+  I         show everything known right now
+
+Put your own sounds and alerts in the my-alerts folder. The guides are in the docs folder.";
+
+#[derive(Default)]
 struct Options {
     test: bool,
+    check: bool,
+    facts: bool,
     volume: Option<u8>,
+    voice: Option<String>,
+    filter: Option<String>,
     port: Option<u16>,
     log: Option<PathBuf>,
     game_exe: String,
 }
 
 fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Options>, String> {
-    let mut options =
-        Options { test: false, volume: None, port: None, log: None, game_exe: "StarCitizen.exe".into() };
+    let mut options = Options { game_exe: "StarCitizen.exe".into(), ..Options::default() };
     while let Some(arg) = args.next() {
         let (name, attached) = match arg.split_once('=') {
             Some((name, value)) => (name, Some(value.to_string())),
@@ -71,10 +112,14 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Option
         match name {
             "--help" | "-h" | "/?" => return Ok(None),
             "--test" => options.test = true,
+            "--check" => options.check = true,
+            "--facts" => options.facts = true,
             "--volume" => {
                 let volume = settings::parse_volume(&value()?);
                 options.volume = Some(volume.ok_or("--volume needs a number from 0 to 100.")?);
             }
+            "--voice" => options.voice = Some(value()?),
+            "--filter" => options.filter = Some(value()?),
             "--port" => {
                 let port = value()?.parse().ok().filter(|port| *port > 0);
                 options.port = Some(port.ok_or("--port needs a number from 1 to 65535.")?);
@@ -87,38 +132,366 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Option
     Ok(Some(options))
 }
 
+/// Where the game is: its process, the telemetry port and Game.log.
+type Place = (Option<u32>, u16, Option<PathBuf>);
+
+/// What the player is typing.
+enum Typing {
+    Filter,
+    Alert,
+}
+
+impl Typing {
+    fn question(&self) -> &'static str {
+        match self {
+            Typing::Filter => "Only play sounds with this in their name (just Enter for all): ",
+            Typing::Alert => "Number of an alert to switch on or off (just Enter for none): ",
+        }
+    }
+}
+
 struct App {
     options: Options,
+    roots: [PathBuf; 2], // the folders with alerts: ours, then the player's own
+    files: Vec<File>,
+    alerts: Vec<Alert>,
+    engine: Engine, // remembers the whole session, also when the game restarts
+    facts: Facts,
+    moments: Vec<Moment>, // what happened since the last step
     voice: Voice,
     volume: u8,
+    source: Option<(Option<u32>, Option<PathBuf>)>, // the game whose log we read
+    events: EventLog,
+    helmet: HelmetLog,
+    player: String,
+    start: Instant,
+    next_log_check: f64,
+    next_file_check: f64,
+    shown: Vec<String>, // the facts of each alert that we printed last
     said: String,
+    seen: bool,                         // we were connected before
+    lost: bool,                         // we were connected to the game that still runs
+    connected: bool,                    // we are right now
+    typing: Option<(Typing, String)>,   // what the player has typed so far
+    triggers: HashMap<String, Trigger>, // when each alert last spoke
 }
 
 impl App {
+    fn new(options: Options, roots: [PathBuf; 2]) -> App {
+        // --test plays everything, whatever filter is saved.
+        let saved = if options.test { String::new() } else { settings::filter() };
+        let filter = options.filter.clone().unwrap_or(saved);
+        let chosen = options.voice.clone().or_else(settings::voice).unwrap_or(DEFAULT_VOICE.into());
+        let mut app = App {
+            voice: Voice::new(roots[1].clone(), &chosen, &filter),
+            volume: options.volume.unwrap_or_else(settings::volume),
+            options,
+            roots,
+            files: Vec::new(),
+            alerts: Vec::new(),
+            engine: Engine::default(),
+            facts: Facts::default(),
+            moments: Vec::new(),
+            source: None,
+            events: EventLog::new(None),
+            helmet: HelmetLog::new(None),
+            player: String::new(),
+            start: Instant::now(),
+            next_log_check: 0.0,
+            next_file_check: 0.0,
+            shown: Vec::new(),
+            said: String::new(),
+            seen: false,
+            lost: false,
+            connected: false,
+            typing: None,
+            triggers: HashMap::new(),
+        };
+        app.load_alerts();
+        app
+    }
+
+    /// Reads the alerts and their sounds, if any file was added, changed or removed.
+    /// True if so.
+    fn load_alerts(&mut self) -> bool {
+        let files = alerts::files(&self.roots);
+        if files == self.files {
+            return false;
+        }
+        self.files = files;
+        let (alerts, problems) = alerts::load(&self.roots);
+        self.alerts = alerts;
+        let switched = settings::switched();
+        for alert in &mut self.alerts {
+            alert.on = switched.get(&alert.id).copied().unwrap_or(alert.on);
+        }
+        for problem in problems {
+            log(Style::Warn, &format!("This alert does not work. {problem}"));
+        }
+        self.voice.load(&self.alerts);
+        self.shown.clear();
+        true
+    }
+
+    fn describe_alerts(&self) -> String {
+        let on: Vec<&str> = self.alerts.iter().filter(|alert| alert.on).map(|a| a.title.as_str()).collect();
+        let on = if on.is_empty() { "none".into() } else { on.join(", ") };
+        format!("Alerts: {on} ({} in all, press A to change).", self.alerts.len())
+    }
+
+    /// Says which alerts and sounds there are. The alerts are also in the panel.
+    fn describe(&self) {
+        if !screen::has_panel() {
+            println!("{}", self.describe_alerts());
+        }
+        log(Style::Plain, &self.voice.describe());
+    }
+
+    /// Brings the panel below the log up to date.
+    fn show_panel(&self) {
+        if !screen::has_panel() {
+            return;
+        }
+        let speaking = self.voice.speaking(&self.alerts).and_then(|speaking| speaking.rule);
+        let row = |(number, alert): (usize, &Alert)| {
+            let blocked = alert.rules.iter().filter(|rule| self.engine.is_blocked(alert, rule));
+            Row {
+                title: alert.title.clone(),
+                on: alert.on,
+                blocked: blocked.map(|rule| rule.name.clone()).collect(),
+                last: self.triggers.get(&alert.id).cloned(),
+                speaking: speaking.map_or(false, |(alert, _)| alert == number),
+            }
+        };
+        screen::show(&Panel {
+            rows: self.alerts.iter().enumerate().map(row).collect(),
+            connected: self.connected,
+            settings: format!("volume {}%  {}", self.volume, self.voice.settings()),
+            typing: self.typing.as_ref().map(|(what, text)| format!("{}{text}", what.question())),
+        });
+    }
+
     /// Prints a message unless it was also the last one.
     fn tell(&mut self, message: &str) {
         if message != self.said {
-            println!("{message}");
+            log(Style::Plain, message);
             self.said = message.to_string();
         }
     }
 
     fn handle_keys(&mut self) {
         while let Some(key) = win::key_pressed() {
+            if let Some((what, text)) = self.typing.take() {
+                self.type_key(what, text, key);
+                continue;
+            }
             let volume = match key {
                 '+' | '=' => (self.volume + VOLUME_STEP).min(100),
                 '-' | '_' => self.volume.saturating_sub(VOLUME_STEP),
-                't' | 'T' => {
-                    self.voice.sample(self.volume);
+                _ => {
+                    self.handle_key(key);
                     continue;
                 }
-                '\u{3}' => win::quit(), // Ctrl+C
-                _ => continue,
             };
             self.volume = volume;
-            println!("Volume {volume}%{}", if volume == 0 { " (silent)" } else { "" });
-            if let Err(problem) = settings::save_volume(volume) {
-                println!("The volume was not saved. {problem}");
+            if !screen::has_panel() {
+                println!("Volume {volume}%{}", if volume == 0 { " (silent)" } else { "" });
+            }
+            saved(settings::save_volume(volume));
+        }
+        self.show_panel();
+    }
+
+    fn handle_key(&mut self, key: char) {
+        match key.to_ascii_lowercase() {
+            't' => self.voice.sample(self.volume),
+            'f' => self.ask(Typing::Filter),
+            'a' => {
+                log(Style::Plain, "");
+                for (number, alert) in self.alerts.iter().enumerate() {
+                    let on = if alert.on { "on " } else { "off" };
+                    log(Style::Plain, &format!("{:3}  {on}  {}: {}", number + 1, alert.title, alert.about));
+                    for rule in alert.rules.iter().filter(|rule| self.engine.is_blocked(alert, rule)) {
+                        log(
+                            Style::Plain,
+                            &format!("          [{}] is blocked. Press U to let it speak again.", rule.name),
+                        );
+                    }
+                }
+                self.ask(Typing::Alert);
+            }
+            'v' => match self.voice.next_voice().map(String::from) {
+                Some(voice) => {
+                    log(Style::Plain, &self.voice.describe());
+                    saved(settings::save_voice(&voice));
+                }
+                None => log(Style::Plain, "There is no other voice."),
+            },
+            'b' => match self.engine.block_last() {
+                Some(name) => {
+                    self.voice.stop(&name);
+                    let (id, rule) = name;
+                    let title = self.alerts.iter().find(|alert| alert.id == id).map_or(&id, |a| &a.title);
+                    log(
+                        Style::Plain,
+                        &format!("Blocked until you close this window: {title} [{rule}]. Press U to undo."),
+                    );
+                }
+                None => log(Style::Plain, "There is nothing to block: no alert has spoken since."),
+            },
+            'u' => match self.engine.unblock() {
+                true => log(Style::Plain, "All blocked alerts can speak again."),
+                false => log(Style::Plain, "Nothing is blocked."),
+            },
+            'i' => self.show_facts(),
+            '\u{3}' => win::quit(), // Ctrl+C
+            _ => {}
+        }
+    }
+
+    fn ask(&mut self, what: Typing) {
+        screen::echo(what.question());
+        self.typing = Some((what, String::new()));
+    }
+
+    /// One more key of an answer. It must not wait for the next one: alerts go on.
+    fn type_key(&mut self, what: Typing, mut text: String, key: char) {
+        match key {
+            '\r' | '\n' => {
+                screen::echo("\n");
+                return match what {
+                    Typing::Filter => {
+                        self.voice.set_filter(&text);
+                        log(Style::Plain, &self.voice.describe());
+                        saved(settings::save_filter(text.trim()));
+                    }
+                    Typing::Alert => self.switch_alert(text.trim()),
+                };
+            }
+            // Esc
+            '\u{1b}' => {
+                screen::echo("\n");
+                return log(Style::Plain, "Not changed.");
+            }
+            '\u{3}' => win::quit(), // Ctrl+C
+            '\u{8}' => {
+                if text.pop().is_some() {
+                    screen::echo("\u{8} \u{8}");
+                }
+            }
+            key if !key.is_control() => {
+                text.push(key);
+                screen::echo(&key.to_string());
+            }
+            _ => {}
+        }
+        self.typing = Some((what, text));
+    }
+
+    fn switch_alert(&mut self, number: &str) {
+        if number.is_empty() {
+            return log(Style::Plain, "Not changed.");
+        }
+        let index = number.parse::<usize>().ok().and_then(|number| number.checked_sub(1));
+        let alert = match index.and_then(|index| self.alerts.get_mut(index)) {
+            Some(alert) => alert,
+            None => return log(Style::Plain, "There is no alert with this number."),
+        };
+        alert.on = !alert.on;
+        log(Style::Plain, &format!("{} is now {}.", alert.title, if alert.on { "on" } else { "off" }));
+        let mut switched = settings::switched();
+        switched.insert(alert.id.clone(), alert.on);
+        saved(settings::save_switched(&switched));
+    }
+
+    fn show_facts(&self) {
+        let built_in = facts::built_in().into_iter().map(|(name, ..)| name.to_string());
+        let own = self.alerts.iter().flat_map(|alert| &alert.remembered).map(|own| own.fact.clone());
+        let (known, unknown): (Vec<String>, Vec<String>) =
+            built_in.chain(own).partition(|name| self.facts.get(name).is_some());
+        log(Style::Plain, "\nKnown right now:");
+        for name in known {
+            log(Style::Plain, &format!("  {name:20} {}", self.facts.text(&name)));
+        }
+        log(Style::Plain, &format!("Unknown: {}", unknown.join(", ")));
+    }
+
+    /// Looks at the log and the files if it is time, and lets the alerts speak.
+    fn step(&mut self) {
+        let now = self.start.elapsed().as_secs_f64();
+        if now >= self.next_file_check {
+            self.next_file_check = now + READ_ALERTS;
+            if self.load_alerts() {
+                self.describe();
+            }
+        }
+        if now >= self.next_log_check {
+            self.next_log_check = now + READ_LOG;
+            self.read_log();
+        }
+        let speaking = self.voice.speaking(&self.alerts);
+        let moments = std::mem::take(&mut self.moments);
+        if let Some(call) = self.engine.tick(&self.alerts, &self.facts, &moments, now, speaking) {
+            let alert = &self.alerts[call.alert];
+            let rule = &alert.rules[call.rule];
+            let text = rule.say.as_ref().map(|say| alerts::fill_in(say, &self.facts, &call.found));
+            if self.voice.speak(alert, rule, &call, text.as_deref(), self.volume) {
+                let text = text.unwrap_or_else(|| in_words(&rule.name));
+                let (time, style) = (win::clock(), style_of(alert, rule));
+                log(style, &format!("{time}  ! {text}"));
+                self.triggers.insert(alert.id.clone(), Trigger { time, text, style });
+            }
+        }
+    }
+
+    fn read_log(&mut self) {
+        let App { events, alerts, facts, moments, .. } = self;
+        events.update(|news| match news {
+            News::Restart => forget_own_facts(alerts, facts),
+            News::Past(moment) => alerts::remember(alerts, &moment, facts),
+            News::Happened(moment) => {
+                alerts::remember(alerts, &moment, facts);
+                moments.push(moment);
+            }
+        });
+        let worn = self.helmet.update(&self.player);
+        // Without telemetry, we don't know which character this is about.
+        let worn = worn.filter(|_| !self.player.is_empty());
+        let text = worn.map(|worn| facts::Value::Text(if worn { "on" } else { "off" }.into()));
+        self.facts.set("helmet", text);
+    }
+
+    /// Follows this log from now on.
+    fn follow_log(&mut self, pid: Option<u32>, log: Option<PathBuf>) {
+        let source = Some((pid, log));
+        if source != self.source {
+            let log = source.as_ref().and_then(|(_, log)| log.clone());
+            self.events = EventLog::new(log.clone());
+            self.helmet = HelmetLog::new(log);
+            forget_own_facts(&self.alerts, &mut self.facts);
+            self.source = source;
+        }
+    }
+
+    /// Without telemetry, nothing that it told us counts any more.
+    fn forget_telemetry(&mut self) {
+        self.connected = false;
+        for (name, ..) in facts::built_in() {
+            self.facts.set(name, None);
+        }
+        self.player.clear();
+    }
+
+    /// Prints the facts that alerts want to show, if they changed.
+    fn show_changes(&mut self) {
+        self.shown.resize(self.alerts.len(), String::new());
+        for (alert, shown) in self.alerts.iter().zip(&mut self.shown) {
+            let facts = alert.show.iter().map(|(name, full)| format!("{name} {}", self.facts.text(full)));
+            let line = facts.collect::<Vec<_>>().join(", ");
+            let known = alert.show.iter().any(|(_, full)| self.facts.get(full).is_some());
+            if alert.on && known && line != *shown {
+                log(Style::Dim, &format!("{}  {line}", win::clock()));
+                *shown = line;
             }
         }
     }
@@ -127,25 +500,33 @@ impl App {
         let end = Instant::now() + time;
         while Instant::now() < end {
             self.handle_keys();
+            self.step();
             std::thread::sleep(Duration::from_millis(50));
         }
     }
 
-    /// Finds the telemetry port and Game.log, or says what is missing. What the
-    /// player chose wins over what we find.
-    fn locate(&self) -> Result<(u16, Option<PathBuf>), String> {
+    /// Finds the game, or says what is missing. What the player chose wins over what we find.
+    fn locate(&mut self) -> Result<Place, String> {
         let games = win::games(&self.options.game_exe);
         let chosen_log = self.options.log.clone();
         if let Some(port) = self.options.port {
-            return Ok((port, chosen_log.or_else(|| games.into_iter().find_map(|game| game.log))));
+            let game = games.into_iter().next();
+            let pid = game.as_ref().map(|game| game.pid);
+            return Ok((pid, port, chosen_log.or_else(|| game?.log)));
         }
         if games.is_empty() {
-            return Err("Waiting for Star Citizen to start...".into());
+            return Err(self.no_game());
         }
+        // Alerts that only need the log work without telemetry.
+        let first = (Some(games[0].pid), chosen_log.clone().or_else(|| games[0].log.clone()));
         for game in games {
             if let Some(port) = game.ports.into_iter().find(|&port| is_telemetry(port)) {
-                return Ok((port, chosen_log.or(game.log)));
+                return Ok((Some(game.pid), port, chosen_log.or(game.log)));
             }
+        }
+        self.follow_log(first.0, first.1);
+        if self.lost {
+            return Err("Star Citizen stopped sending telemetry. Waiting for it...".into());
         }
         Err(format!(
             "Star Citizen is running, but sends no telemetry yet. If this does not change \
@@ -153,53 +534,70 @@ impl App {
         ))
     }
 
+    /// What to say while the game does not run.
+    fn no_game(&mut self) -> String {
+        self.lost = false;
+        match self.seen {
+            true => "Star Citizen is no longer running. Waiting for it to start again...",
+            false => "Waiting for Star Citizen to start...",
+        }
+        .into()
+    }
+
+    fn game_runs(&self) -> bool {
+        !win::games(&self.options.game_exe).is_empty()
+    }
+
     /// Follows the game until the connection ends, and says why it did.
-    fn watch(&mut self, port: u16, passphrase: &str, mut log: HelmetLog) -> Status {
-        let start = Instant::now();
+    fn watch(&mut self, port: u16, passphrase: &str) -> Status {
         let mut stream = match Stream::open(port, Some(passphrase)) {
             Ok(stream) => stream,
             Err(status) => return status,
         };
-        let mut alarm = Alarm::default();
-        let mut shown = None;
-        let mut next_log_check = 0.0;
-        let (mut last_oxygen, mut recovering) = (1.0, false);
+        self.engine.restart();
+        let mut heard = Instant::now();
         loop {
             self.handle_keys();
             let message = match stream.next(Duration::from_millis(100)) {
                 Ok(Some(message)) => message,
-                Ok(None) => continue,
+                Ok(None) => {
+                    // A crash can leave the connection open without a word.
+                    if heard.elapsed() >= SILENCE {
+                        heard = Instant::now();
+                        if !self.game_runs() {
+                            return Status::UNAVAILABLE;
+                        }
+                        self.connected = false;
+                        self.tell("Star Citizen is not responding. Waiting for it...");
+                    }
+                    continue;
+                }
                 Err(status) => return status,
             };
-            let actor = match telemetry::decode(&message) {
-                Some(actor) => actor,
+            heard = Instant::now();
+            let frame = match telemetry::decode(&message) {
+                Some(frame) => frame,
                 None => return Status::INTERNAL,
             };
-            self.tell("Connected to the game. Warnings start once your character is loaded.");
-            let actor = match actor {
-                Some(actor) => actor,
-                None => continue,
-            };
-            let now = start.elapsed().as_secs_f64();
-            if now >= next_log_check {
-                next_log_check = now + 0.5;
-                log.update(&actor.player_name);
+            self.tell("Connected to the game. Alerts start once your character is loaded.");
+            self.seen = true;
+            self.connected = true;
+            self.lost = true;
+            if !frame.player.is_empty() && frame.player != self.player {
+                self.player = frame.player;
+                self.next_log_check = 0.0; // now we can tell whose helmet is whose
             }
-            let oxygen =
-                if actor.oxygen_max == 0.0 { 1.0 } else { actor.oxygen as f64 / actor.oxygen_max as f64 };
-            if oxygen != last_oxygen {
-                recovering = oxygen > last_oxygen;
-                last_oxygen = oxygen;
+            for (name, value) in frame.facts {
+                self.facts.set(name, value);
             }
-            if shown != Some((actor.breathable, log.worn)) {
-                shown = Some((actor.breathable, log.worn));
-                let air = if actor.breathable { "ok" } else { "NOT breathable" };
-                let helmet = log.worn.map_or("unknown", |worn| if worn { "on" } else { "off" });
-                println!("{}  air {air}, helmet {helmet}", win::clock());
+            for event in frame.events {
+                let moment = Moment::Event(event);
+                alerts::remember(&self.alerts, &moment, &mut self.facts);
+                self.moments.push(moment);
             }
-            let found = alarm::warning(actor.breathable, oxygen, log.worn, recovering);
-            if let Some(warning) = alarm.due(found, now, self.voice.busy(found)) {
-                self.voice.warn(warning, self.volume);
+            self.step();
+            if frame.character {
+                self.show_changes();
             }
         }
     }
@@ -209,30 +607,44 @@ impl App {
             Some(passphrase) => passphrase,
             None => ask_passphrase()?,
         };
-        println!(
-            "Watching. Ctrl+C or closing this window stops it.\n\
-             Volume {}%. Press + or - to change it, T to hear a line.",
-            self.volume
-        );
+        screen::start();
+        log(Style::Plain, &format!("{NAME} is watching. Ctrl+C or closing this window stops it."));
+        self.describe();
+        if !screen::has_panel() {
+            println!("Volume {}%. Keys: {}", self.volume, screen::KEYS);
+        }
+        self.show_panel();
         let mut warned_about_log = false;
         loop {
             match self.locate() {
                 Err(problem) => self.tell(&problem),
-                Ok((port, log)) => {
+                Ok((pid, port, log)) => {
                     if !warned_about_log && !log.as_ref().map_or(false, |log| log.exists()) {
                         warned_about_log = true;
-                        println!(
-                            "Game.log was not found, so the helmet is unknown: you will hear warnings in \
-                             bad air even with it on. Use --log to say where the file is."
+                        screen::log(
+                            Style::Warn,
+                            "Game.log was not found, so your helmet and everything else in it is unknown: \
+                             you will hear warnings in bad air even with the helmet on. \
+                             Use --log to say where the file is.",
                         );
                     }
-                    // A fresh HelmetLog each time: the game may have restarted with a new log.
-                    match self.watch(port, &passphrase, HelmetLog::new(log)) {
+                    self.follow_log(pid, log);
+                    let status = self.watch(port, &passphrase);
+                    self.forget_telemetry();
+                    match status {
                         Status::UNAUTHENTICATED => {
-                            println!("The game refused the passphrase. It may have been regenerated.");
+                            screen::log(
+                                Style::Warn,
+                                "The game refused the passphrase. It may have been regenerated.",
+                            );
+                            screen::hide();
                             passphrase = ask_passphrase()?;
                             self.said.clear(); // so that "Connected" shows again
                             continue;
+                        }
+                        _ if self.seen && !self.game_runs() => {
+                            let message = self.no_game();
+                            self.tell(&message);
                         }
                         Status::OK => self.tell("The game closed the connection."),
                         Status::UNAVAILABLE => self.tell("No connection to the game. Waiting for it..."),
@@ -242,6 +654,38 @@ impl App {
             }
             self.wait(RETRY);
         }
+    }
+}
+
+/// Facts that alerts make from the log: they belong to the old one.
+fn forget_own_facts(alerts: &[Alert], facts: &mut Facts) {
+    for own in alerts.iter().flat_map(|alert| &alert.remembered) {
+        facts.set(&own.fact, None);
+    }
+}
+
+/// The name of a rule, for one that has only a recording: "air_again" becomes "Air again".
+fn in_words(name: &str) -> String {
+    let words = name.replace('_', " ");
+    let mut letters = words.chars();
+    letters.next().map_or(String::new(), |first| first.to_uppercase().chain(letters).collect())
+}
+
+/// The color of a rule in the log: how urgent it is, or that a danger is over.
+fn style_of(alert: &Alert, rule: &alerts::Rule) -> Style {
+    if rule.follows.iter().any(|&followed| !alert.rules[followed].silent) {
+        return Style::Good;
+    }
+    match rule.priority {
+        alerts::Priority::High => Style::Urgent,
+        alerts::Priority::Normal => Style::Warn,
+        alerts::Priority::Low => Style::Notice,
+    }
+}
+
+fn saved(result: Result<(), String>) {
+    if let Err(problem) = result {
+        log(Style::Warn, &format!("This was not saved. {problem}"));
     }
 }
 
@@ -297,23 +741,43 @@ fn read_hidden(prompt: &str) -> String {
     value
 }
 
+/// Lists all alerts. False if some don't work.
+fn check(roots: &[PathBuf]) -> bool {
+    let (alerts, problems) = alerts::load(roots);
+    for alert in &alerts {
+        println!("ok     {}", alert.id);
+    }
+    for problem in &problems {
+        println!("WRONG  {problem}");
+    }
+    problems.is_empty()
+}
+
 fn main() {
     let options = match parse_options(std::env::args().skip(1)) {
         Ok(Some(options)) => options,
-        Ok(None) => return println!("{HELP}"),
+        Ok(None) => return println!("{NAME}\n{HELP}"),
         Err(problem) => {
             eprintln!("{problem}\n\n{HELP}");
             std::process::exit(2);
         }
     };
-    let folder = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("voice")));
-    let mut voice = Voice::new(&folder.unwrap_or_else(|| "voice".into()));
-    let volume = options.volume.unwrap_or_else(settings::volume);
-    if options.test {
-        return voice.play_all(volume);
+    let folder = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
+    let folder = folder.unwrap_or_default();
+    let roots = [folder.join("alerts"), folder.join("my-alerts")];
+    if options.facts {
+        return print!("{}", facts::table());
+    }
+    if options.check {
+        std::process::exit(if check(&roots) { 0 } else { 1 });
+    }
+    let test = options.test;
+    let mut app = App::new(options, roots);
+    if test {
+        return app.voice.play_all(app.volume);
     }
     win::select_with_mouse(false);
-    if let Err(problem) = (App { options, voice, volume, said: String::new() }).run() {
+    if let Err(problem) = app.run() {
         eprintln!("{problem}");
         std::process::exit(1);
     }
@@ -328,10 +792,17 @@ mod tests {
     }
 
     #[test]
+    fn rules_in_words() {
+        assert_eq!(in_words("air_again"), "Air again");
+        assert_eq!(in_words(""), "");
+    }
+
+    #[test]
     fn options() {
         let options = parse("--volume 40% --port=3000 --log C:\\Game.log").unwrap().unwrap();
         assert_eq!((options.volume, options.port, options.test), (Some(40), Some(3000), false));
         assert_eq!(options.log, Some("C:\\Game.log".into()));
+        assert_eq!(parse("--filter=sigh").unwrap().unwrap().filter, Some("sigh".into()));
         assert_eq!(parse("").unwrap().unwrap().volume, None);
         assert!(parse("--help").unwrap().is_none());
         for bad in ["--volume", "--volume 101", "--volume loud", "--port 0", "--port 70000", "--loud"] {

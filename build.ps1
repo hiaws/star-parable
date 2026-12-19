@@ -1,6 +1,8 @@
-# Tests and builds the program, and packs dist\HelmetAlert.zip.
+# Tests and builds the program, and packs dist\StarParable.zip.
 #
 #   powershell -ExecutionPolicy Bypass -File build.ps1
+#
+# Alerts and sounds in the my-alerts folder in dist stay there, and are never packed.
 #
 # It downloads nothing and changes nothing outside this folder, apart from short-lived
 # test files in your temp folder.
@@ -8,17 +10,11 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-# Windows cannot replace a program while it runs.
-$running = Get-Process HelmetAlert -ErrorAction SilentlyContinue
-if ($running.Path -contains "$PSScriptRoot\dist\HelmetAlert\HelmetAlert.exe") {
-    throw 'Close the Helmet Alert that runs from the dist folder first.'
-}
-
 cargo test --locked --quiet
 if ($LASTEXITCODE -ne 0) { throw 'The tests failed.' }
 cargo build --release --locked --target x86_64-pc-windows-msvc
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
-$exe = 'target\x86_64-pc-windows-msvc\release\HelmetAlert.exe'
+$exe = 'target\x86_64-pc-windows-msvc\release\StarParable.exe'
 
 # A build must not tell others who built it.
 $bytes = [IO.File]::ReadAllBytes("$PSScriptRoot\$exe")
@@ -27,15 +23,35 @@ foreach ($encoding in [Text.Encoding]::GetEncoding(28591), [Text.Encoding]::Unic
     if ($found -ge 0) { throw "Not packed: the path of your user folder is in $exe" }
 }
 
-$app = 'dist\HelmetAlert'
-if (Test-Path $app) { Remove-Item $app -Recurse -Force }
-New-Item -ItemType Directory $app | Out-Null
-Copy-Item $exe $app
-Copy-Item player-readme.txt "$app\README.txt"
-Copy-Item voice, licenses $app -Recurse
-Compress-Archive $app dist\HelmetAlert.zip -Force
+# Pack a fresh copy, so that nobody's own sounds end up in the .zip.
+$package = 'target\package\StarParable'
+if (Test-Path $package) { Remove-Item $package -Recurse -Force }
+New-Item -ItemType Directory "$package\my-alerts", 'dist' -Force | Out-Null
+Copy-Item $exe $package
+Copy-Item player-readme.txt "$package\README.txt"
+Copy-Item my-alerts-readme.txt "$package\my-alerts\README.txt"
+Copy-Item alerts, docs, licenses, tools $package -Recurse
+Copy-Item LICENSE "$package\licenses\The Star Parable - LICENSE.txt"
+Compress-Archive $package 'dist\StarParable.zip' -Force
 
-$zip = Get-Item dist\HelmetAlert.zip
+# Update the copy to use here, all but the player's own alerts.
+$app = 'dist\StarParable'
+$running = Get-Process StarParable -ErrorAction SilentlyContinue
+if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
+    # Windows cannot replace a program while it runs.
+    Write-Warning "$app is still the old version, because it is running. Close it and run this again."
+} else {
+    New-Item -ItemType Directory "$app\my-alerts" -Force | Out-Null
+    Copy-Item "$package\my-alerts\README.txt" "$app\my-alerts"
+    # Only touches what changed: a sound that is open in a player must not stop the rest.
+    robocopy $package $app /MIR /XD my-alerts /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) {
+        Write-Warning "$app is incomplete: a file in it is in use. Close what uses it and run this again."
+    }
+    $global:LASTEXITCODE = 0 # robocopy counts with it, so 1 is fine
+}
+
+$zip = Get-Item 'dist\StarParable.zip'
 "{0}  {1:N1} MB, the program is {2:N0} KB" -f $zip.FullName, ($zip.Length / 1e6), ($bytes.Length / 1e3)
 "Built with $(rustc --version)"
-"SHA-256 of HelmetAlert.exe: $((Get-FileHash $exe).Hash)"
+"SHA-256 of StarParable.exe: $((Get-FileHash $exe).Hash)"

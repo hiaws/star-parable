@@ -1,17 +1,30 @@
-//! What the program remembers, in %LOCALAPPDATA%\HelmetAlert: the passphrase,
-//! encrypted for this Windows account, and the volume.
+//! What the program remembers, in %LOCALAPPDATA%\StarParable: the passphrase, encrypted
+//! for this Windows account, the volume, the voice, the filter for sounds, and which
+//! alerts the player switched on or off.
 
 use crate::win;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-pub const DEFAULT_VOLUME: u8 = 50;
+const DEFAULT_VOLUME: u8 = 50;
+const FOLDER: &str = "StarParable";
+const OLDER_FOLDER: &str = "HelmetAlert"; // what the program was called up to version 2
 
-fn file(name: &str) -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("HelmetAlert").join(name))
+fn file(folder: &str, name: &str) -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(folder).join(name))
+}
+
+/// Also looks where the program kept them under its earlier name.
+fn read(name: &str) -> Option<Vec<u8>> {
+    [FOLDER, OLDER_FOLDER].into_iter().find_map(|folder| std::fs::read(file(folder, name)?).ok())
+}
+
+fn read_text(name: &str) -> Option<String> {
+    String::from_utf8(read(name)?).ok()
 }
 
 fn save(name: &str, data: &[u8]) -> Result<(), String> {
-    let path = file(name).ok_or("Windows does not say where to keep settings.")?;
+    let path = file(FOLDER, name).ok_or("Windows does not say where to keep settings.")?;
     path.parent()
         .map_or(Ok(()), std::fs::create_dir_all)
         .and_then(|_| std::fs::write(&path, data))
@@ -20,7 +33,7 @@ fn save(name: &str, data: &[u8]) -> Result<(), String> {
 
 /// None if there is none yet, or if another account or PC saved it.
 pub fn passphrase() -> Option<String> {
-    let data = win::decrypt(&std::fs::read(file("passphrase.dpapi")?).ok()?)?;
+    let data = win::decrypt(&read("passphrase.dpapi")?)?;
     String::from_utf8(data).ok().filter(|value| check(value).is_ok())
 }
 
@@ -43,12 +56,43 @@ fn check(value: &str) -> Result<(), String> {
 }
 
 pub fn volume() -> u8 {
-    let saved = file("volume.txt").and_then(|path| std::fs::read_to_string(path).ok());
-    saved.and_then(|text| parse_volume(&text)).unwrap_or(DEFAULT_VOLUME)
+    read_text("volume.txt").and_then(|text| parse_volume(&text)).unwrap_or(DEFAULT_VOLUME)
 }
 
 pub fn save_volume(volume: u8) -> Result<(), String> {
     save("volume.txt", volume.to_string().as_bytes())
+}
+
+/// What a sound must have in its name to play. Empty for all.
+pub fn filter() -> String {
+    read_text("filter.txt").unwrap_or_default()
+}
+
+pub fn save_filter(filter: &str) -> Result<(), String> {
+    save("filter.txt", filter.as_bytes())
+}
+
+pub fn voice() -> Option<String> {
+    read_text("voice.txt")
+}
+
+pub fn save_voice(voice: &str) -> Result<(), String> {
+    save("voice.txt", voice.as_bytes())
+}
+
+/// The alerts that the player switched on or off.
+pub fn switched() -> BTreeMap<String, bool> {
+    parse_switched(&read_text("alerts.txt").unwrap_or_default())
+}
+
+pub fn save_switched(switched: &BTreeMap<String, bool>) -> Result<(), String> {
+    let line = |(id, on): (&String, &bool)| format!("{id}={}\r\n", if *on { "on" } else { "off" });
+    save("alerts.txt", switched.iter().map(line).collect::<String>().as_bytes())
+}
+
+fn parse_switched(text: &str) -> BTreeMap<String, bool> {
+    let lines = text.lines().filter_map(|line| line.rsplit_once('='));
+    lines.map(|(id, on)| (id.to_string(), on.trim() == "on")).collect()
 }
 
 /// A volume from 0 to 100. A percent sign is fine.
@@ -67,6 +111,12 @@ mod tests {
         for bad in ["", "101", "-5", "loud", "7.5"] {
             assert_eq!(parse_volume(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn switches() {
+        let switched = parse_switched("fuel=on\r\na=b=off\r\nnonsense\r\n");
+        assert_eq!(switched.into_iter().collect::<Vec<_>>(), [("a=b".into(), false), ("fuel".into(), true)]);
     }
 
     #[test]

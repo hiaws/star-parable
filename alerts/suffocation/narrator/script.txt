@@ -1,0 +1,75 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Without air the pilot has about 10 seconds to live. Keep the warnings short: about 3
+# seconds, with the helmet mentioned early. The stories come once the helmet is on.
+#
+# helmet_off  the first warning          still_off   again, if the helmet stays off
+# fed_up      when the pilot keeps forgetting it, all session long
+# helmet_on   the helmet is back on
+# air_again   there is air again, but the helmet is still off
+# oxygen_low  must never mention the helmet: it plays while the helmet is on
+# oxygen_ok   oxygen is back to normal after oxygen_low. Must not mention the helmet either
+
+helmet_off_1 | [warmly] The pilot put the helmet on, because there was no air.
+helmet_off_2 | [calmly] With no air here, the pilot put the helmet on.
+helmet_off_3 | [matter of fact] The helmet was off, and there was no air.
+helmet_off_4 | [concerned] Helmet on, please, there's no air here.
+helmet_off_5 | [politely] Put your helmet on, there's no air here.
+helmet_off_6 | [cheerfully] The helmet went on, because there was no air.
+helmet_off_7 | [dryly] The pilot wanted to breathe, so the helmet went on.
+helmet_off_8 | [curious] The pilot noticed there was no air, and no helmet.
+
+still_off_1 | [irritated] The helmet is still off, and there's still no air.
+still_off_2 | [irritated] I said the pilot put the helmet ON.
+still_off_3 | [worried] Your helmet, please, you're running out of breath!
+still_off_4 | [urgently] The helmet goes on your head, now, please!
+still_off_5 | [nervous] The pilot really did need that helmet on.
+still_off_6 | [urgently] Put the helmet on, or this story ends here!
+still_off_7 | [impatiently] Still no helmet! Press Alt and H, quickly!
+
+fed_up_1 | [exasperated] Helmet! Again! There is no air, so put it on!
+fed_up_2 | [tired] Here we are again, no air and no helmet.
+fed_up_3 | [angry] How many times must I say it? Put the helmet on!
+fed_up_4 | [flatly] No helmet, again. You do know you need air?
+fed_up_5 | [sarcastic] Oh, wonderful, you forgot the helmet again.
+fed_up_6 | [exasperated] I keep telling you, the helmet goes ON!
+fed_up_7 | [resigned] You forgot the helmet again, and there's no air.
+fed_up_8 | [pleading] Please, just once, put the helmet on without being told!
+
+check_helmet_1 | [cautiously] There's no air here, so check your helmet is on.
+check_helmet_2 | [worried] Check your helmet, please, there's no air here.
+check_helmet_3 | [calmly] The pilot checked the helmet, because there was no air.
+
+helmet_on_1 | [relieved] The pilot put the helmet on and could breathe again, just as I said at the beginning. [warmly] Thank you. Now, where were we?
+helmet_on_2 | [exhales] The helmet was on. [smugly] The pilot would later claim that this was their own idea, but we both know who said it first.
+helmet_on_3 | [warmly] And so the pilot put the helmet on, and lived, which makes the rest of this story so much easier to write.
+helmet_on_4 | [pleased] There, the helmet is on, and you can breathe. [short pause] [dryly] That wasn't so difficult, was it?
+helmet_on_5 | [delighted] The helmet went on! [clears throat] I mean, [calmly] the pilot put the helmet on, exactly as planned, and the narrator was not worried at all.
+helmet_on_6 | [relieved] Good, the helmet is on. [warmly] The pilot carried on with the adventure, and promised never, EVER to take it off again in a place with no air.
+helmet_on_7 | [warmly] The pilot had forgotten to wear a helmet, and there was no air, [short pause] so the pilot put the helmet on immediately.
+helmet_on_8 | [warmly] The helmet was not on the pilot's head, which is where a helmet has to be when there's no air, [short pause] and so that's exactly where the pilot put it.
+helmet_on_9 | [cheerfully] No helmet, and no air. [short pause] Most people would have panicked, but the pilot simply put the helmet on, and everything was fine.
+
+air_again_1 | [surprised] Oh, there's air here. [dryly] The pilot ignored everything I said about the helmet, and simply went somewhere with air instead.
+air_again_2 | [relieved] You can breathe again, because there's air in here. [irritated] The helmet is still off, though, and don't think I haven't noticed.
+air_again_3 | [flatly] The pilot never did put the helmet on, and found some air instead, which is not how I wrote this scene, but fine.
+air_again_4 | [sarcastic] Well done, you made it to breathable air without your helmet. [sighs] I'd still like you to wear it next time.
+air_again_5 | [warmly] The pilot reached a place with air just in time, [short pause] [smugly] and will remember to put the helmet on before going back out.
+air_again_6 | [exhales] There's air in here, so you're safe for now. [serious] But your helmet is still off, so please put it on before you leave.
+air_again_7 | [annoyed] I asked for one thing, which was the helmet, and you went and found some air instead. [resigned] I suppose that works too.
+air_again_8 | [delighted] Air! Lovely, breathable air! [clears throat] [calmly] The helmet was still off, but the pilot had got away with it, this time.
+
+oxygen_low_1 | [concerned] The pilot was running low on oxygen, and decided that finding more oxygen was now much more important than whatever the pilot was doing before.
+oxygen_low_2 | [warmly] Oxygen was running low. [short pause] The pilot noticed this straight away, stopped everything, and went to get some more.
+oxygen_low_3 | [dryly] Your oxygen is getting low, and I should mention that there's no version of this story where you run out of oxygen and it ends well.
+oxygen_low_4 | [worried] The pilot's oxygen was low, and getting lower. [nervous] The narrator was trying very hard to stay calm about this, and would feel much better if the pilot found some oxygen.
+oxygen_low_5 | [matter of fact] Oxygen was low. [sarcastic] The pilot could keep exploring, of course, and admire the lovely view, [serious] or the pilot could get more oxygen, and live to see the next one.
+oxygen_low_6 | [irritated] Oxygen is low, and nobody seems to be doing anything about it. [sighs] Please find some more, before I have to write a sad ending.
+
+oxygen_ok_1 | [relieved] Your oxygen is back to normal, and so is my heartbeat.
+oxygen_ok_2 | [exhales] There's enough oxygen again. [warmly] The pilot took a deep breath, and so did the narrator.
+oxygen_ok_3 | [warmly] The pilot had plenty of oxygen again, and so the story could go on.
+oxygen_ok_4 | [dryly] Your oxygen is fine again, which saves me from writing a very sad ending.
+oxygen_ok_5 | [smugly] The pilot got more oxygen, as sensible people do, and felt much better.
