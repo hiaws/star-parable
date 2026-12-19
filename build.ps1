@@ -8,6 +8,12 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
+# Windows cannot replace a program while it runs.
+$running = Get-Process HelmetAlert -ErrorAction SilentlyContinue
+if ($running.Path -contains "$PSScriptRoot\dist\HelmetAlert\HelmetAlert.exe") {
+    throw 'Close the Helmet Alert that runs from the dist folder first.'
+}
+
 cargo test --locked --quiet
 if ($LASTEXITCODE -ne 0) { throw 'The tests failed.' }
 cargo build --release --locked --target x86_64-pc-windows-msvc

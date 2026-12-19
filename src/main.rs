@@ -43,7 +43,7 @@ Warns you out loud in Star Citizen when the air is not breathable and your helme
 
   HelmetAlert.exe [options]
 
-  --volume 0-100   volume of the voice for this run (default: the last one you set, or 75)
+  --volume 0-100   volume of the voice for this run (default: the last one you set, or 50)
   --test           play every line once and exit
   --port NUMBER    telemetry port (default: found by itself)
   --log FILE       path to Game.log (default: found by itself)

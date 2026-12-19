@@ -40,7 +40,7 @@ Leave the window open while you play. Close it to stop.
 
 VOLUME
 ------
-It starts at 75% of the recordings' full volume. Click the Helmet Alert window, then:
+It starts at 50% of the recordings' full volume. Click the Helmet Alert window, then:
 
   +  louder
   -  quieter

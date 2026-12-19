@@ -4,7 +4,7 @@
 use crate::win;
 use std::path::PathBuf;
 
-pub const DEFAULT_VOLUME: u8 = 75;
+pub const DEFAULT_VOLUME: u8 = 50;
 
 fn file(name: &str) -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("HelmetAlert").join(name))
