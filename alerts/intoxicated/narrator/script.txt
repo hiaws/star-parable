@@ -1,0 +1,23 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+# The game does not say whether it was a drink or a drug, so he does not either.
+#
+# mild         flying a ship while mildly intoxicated. He is still gentle about it
+# intoxicated  flying a ship while intoxicated
+
+mild_1 | [politely] You're slightly intoxicated, so let's keep the ship slightly away from everything.
+mild_2 | [dryly] The pilot was only mildly intoxicated, which is how these stories always begin.
+mild_3 | [sighs] A little intoxicated, and already flying, so I'll keep one eye open.
+mild_4 | [curious] Are we a little intoxicated, or does the ship always fly like this?
+mild_5 | [warmly] You're a bit intoxicated, and I'm sure you feel like an excellent pilot.
+mild_6 | [flatly] Just a little intoxicated, said the pilot, and the narrator wrote it down.
+
+intoxicated_1 | [dryly] You're intoxicated, and you're flying, and I'm the one who has to watch.
+intoxicated_2 | [sighs] The pilot is intoxicated, so if the stars look double, that's not my fault.
+intoxicated_3 | [politely] Intoxicated people shouldn't fly, and I'm saying this to nobody in particular.
+intoxicated_4 | [flatly] The pilot was intoxicated, and from here on, the story wobbles a little.
+intoxicated_5 | [resigned] We're flying intoxicated, so please aim for the middle one of the three stations.
+intoxicated_6 | [annoyed] I wrote a sober pilot into this story, and this one is clearly intoxicated.

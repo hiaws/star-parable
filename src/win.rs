@@ -130,10 +130,69 @@ extern "system" {
     ) -> i32;
 }
 
+#[link(name = "winhttp")]
+extern "system" {
+    fn WinHttpOpen(
+        agent: *const u16,
+        access: u32,
+        proxy: *const u16,
+        bypass: *const u16,
+        flags: u32,
+    ) -> Handle;
+    fn WinHttpSetTimeouts(session: Handle, resolve: i32, connect: i32, send: i32, receive: i32) -> i32;
+    fn WinHttpConnect(session: Handle, host: *const u16, port: u16, reserved: u32) -> Handle;
+    fn WinHttpOpenRequest(
+        connection: Handle,
+        verb: *const u16,
+        path: *const u16,
+        version: *const u16,
+        referrer: *const u16,
+        types: *const *const u16,
+        flags: u32,
+    ) -> Handle;
+    fn WinHttpSetOption(handle: Handle, option: u32, value: *const c_void, size: u32) -> i32;
+    fn WinHttpSendRequest(
+        request: Handle,
+        headers: *const u16,
+        headers_size: u32,
+        body: *const c_void,
+        body_size: u32,
+        total: u32,
+        context: usize,
+    ) -> i32;
+    fn WinHttpReceiveResponse(request: Handle, reserved: *const c_void) -> i32;
+    fn WinHttpQueryHeaders(
+        request: Handle,
+        what: u32,
+        name: *const u16,
+        value: *mut c_void,
+        size: *mut u32,
+        index: *mut u32,
+    ) -> i32;
+    fn WinHttpCloseHandle(handle: Handle) -> i32;
+}
+
+#[link(name = "shell32")]
+extern "system" {
+    fn ShellExecuteW(
+        window: Handle,
+        verb: *const u16,
+        file: *const u16,
+        parameters: *const u16,
+        folder: *const u16,
+        show: i32,
+    ) -> Handle;
+}
+
 // From the C runtime, which is built in.
 extern "C" {
     fn _kbhit() -> i32;
     fn _getwch() -> u16;
+}
+
+/// A text as Windows wants it.
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain([0]).collect()
 }
 
 /// The time of day, as 23:59:59.
@@ -291,6 +350,75 @@ unsafe fn take_blob(ok: i32, blob: Blob) -> Option<Vec<u8>> {
     Some(data)
 }
 
+// ---------------------------------------------------------------- the internet
+
+/// A connection or request of WinHTTP, closed once it is no longer needed.
+struct Http(Handle);
+
+impl Http {
+    fn new(handle: Handle) -> Option<Http> {
+        (!handle.is_null()).then_some(Http(handle))
+    }
+}
+
+impl Drop for Http {
+    fn drop(&mut self) {
+        // SAFETY: `new` made sure that it is a handle, and it is closed exactly once.
+        unsafe { WinHttpCloseHandle(self.0) };
+    }
+}
+
+/// Where a web server sends those who ask for this page. Asks over HTTPS and goes nowhere
+/// else. Windows checks the certificate. Sends no cookies, and only the program's name.
+pub fn redirect(host: &str, path: &str) -> Option<String> {
+    const PATIENCE: i32 = 10_000; // milliseconds, for each step
+    let (agent, host, verb, path) = (wide("StarParable"), wide(host), wide("HEAD"), wide(path));
+    let features: u32 = 1 | 2 | 4; // no cookies, no following of redirects, no logging in
+    let mut address = [0u16; 512];
+    let mut size = std::mem::size_of_val(&address) as u32; // in bytes
+
+    // SAFETY: all texts end with 0 and outlive the calls, `features` and `address` have the
+    // sizes given, and the handles are closed in reverse order.
+    unsafe {
+        let session = Http::new(WinHttpOpen(agent.as_ptr(), 4, null(), null(), 0))?; // 4 = the usual proxy
+        WinHttpSetTimeouts(session.0, PATIENCE, PATIENCE, PATIENCE, PATIENCE);
+        let connection = Http::new(WinHttpConnect(session.0, host.as_ptr(), 443, 0))?;
+        let request = Http::new(WinHttpOpenRequest(
+            connection.0,
+            verb.as_ptr(),
+            path.as_ptr(),
+            null(),
+            null(),
+            null(),
+            0x0080_0000, // WINHTTP_FLAG_SECURE
+        ))?;
+        let features = &features as *const u32 as *const c_void;
+        let answered = WinHttpSetOption(request.0, 63, features, 4) != 0 // WINHTTP_OPTION_DISABLE_FEATURE
+            && WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) != 0
+            && WinHttpReceiveResponse(request.0, null()) != 0
+            && WinHttpQueryHeaders(
+                request.0,
+                33, // WINHTTP_QUERY_LOCATION
+                null(),
+                address.as_mut_ptr() as *mut c_void,
+                &mut size,
+                null_mut(),
+            ) != 0;
+        if !answered {
+            return None;
+        }
+    }
+    String::from_utf16(address.get(..size as usize / 2)?).ok()
+}
+
+/// Opens a web page in the player's browser. Only for addresses that are part of the program.
+pub fn open_page(address: &str) -> bool {
+    let (verb, address) = (wide("open"), wide(address));
+    // SAFETY: both texts end with 0 and outlive the call. 1 = SW_SHOWNORMAL
+    let result = unsafe { ShellExecuteW(null_mut(), verb.as_ptr(), address.as_ptr(), null(), null(), 1) };
+    result as usize > 32
+}
+
 // ---------------------------------------------------------------- sound
 
 const SND_ASYNC: u32 = 0x1;
@@ -342,7 +470,7 @@ impl Speaker {
         };
         self.voice = Some(voice);
         self.stop();
-        let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
+        let text = wide(text);
         // SAFETY: `voice` is an ISpVoice that is never released. In sapi51.h, Speak is
         // entry 20 of its function table and SetVolume is entry 30. Windows copies the text.
         unsafe {

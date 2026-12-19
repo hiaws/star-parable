@@ -1,0 +1,29 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# falling      no thrust, but still high up. He wonders, and slowly gets worried
+# falling_low  no thrust, and the ground is close. Now it is urgent, so keep it short
+# thrust_back  there is thrust again, and the fall is over
+
+falling_1 | [curious] Are we falling? Because it looks a lot like falling, and there's no thrust.
+falling_2 | [cautiously] I don't want to alarm anybody, but we have no thrust, and we're going down.
+falling_3 | [nervous] There's no thrust, and we're falling, and I do hope this is on purpose.
+falling_4 | [politely] Excuse me, are we falling? There doesn't seem to be any thrust.
+falling_5 | [surprised] Oh, we're falling, without any thrust, and nobody told the narrator.
+falling_6 | [concerned] The ship has no thrust, so this isn't flying any more, it's falling.
+falling_7 | [dryly] The pilot was falling, without thrust, but still had time to do something about it.
+
+falling_low_1 | [alarmed] We're falling, and there's no thrust! Do something!
+falling_low_2 | [urgently] No thrust, and the ground is coming! Restart the engines!
+falling_low_3 | [panicked] We're falling! Get the engines back, or get out!
+falling_low_4 | [shouting] The ground! It's getting closer, and we have NO thrust!
+falling_low_5 | [worried] We're falling, and I haven't written an ending for this! Engines, please!
+falling_low_6 | [urgently] Thrust! We need thrust, or we're going to hit the ground!
+falling_low_7 | [alarmed] No thrust, and not much sky left, so get those engines running!
+
+thrust_back_1 | [relieved] We have thrust again, and I can stop holding on to my desk.
+thrust_back_2 | [exhales] There's thrust again, so the ground will have to wait.
+thrust_back_3 | [warmly] The pilot got the thrust back, and the narrator had never doubted it.
+thrust_back_4 | [smugly] And the ship flew again, exactly as I had written it.
+thrust_back_5 | [pleased] There's the thrust, so we're flying now, which I much prefer to falling.

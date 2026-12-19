@@ -16,6 +16,7 @@
 //!   gamelog.rs    what happens in Game.log, and whether the helmet is on
 //!   screen.rs     the window: the log, and the panel below it
 //!   settings.rs   what the program remembers
+//!   update.rs     whether there is a new release
 //!   http2.rs      the connection to the game, only ever to 127.0.0.1
 //!   hpack.rs      a part of HTTP/2
 //!   win.rs        every call to Windows, and the only `unsafe` code
@@ -33,6 +34,7 @@ mod http2;
 mod screen;
 mod settings;
 mod telemetry;
+mod update;
 mod voice;
 mod wav;
 mod win;
@@ -46,6 +48,7 @@ use screen::{log, Panel, Row, Style, Trigger};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use voice::Voice;
 
@@ -68,6 +71,7 @@ Spoken alerts for Star Citizen. Unofficial fan project.
   --volume 0-100   volume for this run (default: the last one you set, or 50)
   --voice NAME     voice for this run (default: the last one you chose, or narrator)
   --filter TEXT    only play sounds with this in their name, for this run
+  --updates on/off look for a new release at every start, or never again (default: on)
   --test           play every sound once and exit
   --check          check the files of all alerts and exit
   --facts          list everything an alert can use and exit
@@ -79,12 +83,13 @@ While it runs, these keys work in its window. It remembers what you change:
 
   + and -   change the volume
   A         switch alerts on or off
-  V         next voice
+  V         next voice, if you have added one
   T         play a random sound
   F         only play sounds with a certain text in their name
   B         block the last alert until you close the program, if it has gone wild
   U         let blocked alerts speak again
   I         show everything known right now
+  N         open the download page, if there is a new release
 
 Put your own sounds and alerts in the my-alerts folder. The guides are in the docs folder.";
 
@@ -98,6 +103,7 @@ struct Options {
     filter: Option<String>,
     port: Option<u16>,
     log: Option<PathBuf>,
+    updates: Option<bool>,
     game_exe: String,
 }
 
@@ -125,6 +131,13 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Option
                 options.port = Some(port.ok_or("--port needs a number from 1 to 65535.")?);
             }
             "--log" => options.log = Some(value()?.into()),
+            "--updates" => {
+                options.updates = Some(match value()?.as_str() {
+                    "on" => true,
+                    "off" => false,
+                    _ => return Err("--updates needs on or off.".into()),
+                });
+            }
             "--game-exe" => options.game_exe = value()?, // for tests
             _ => return Err(format!("Unknown option: {arg}")),
         }
@@ -174,6 +187,8 @@ struct App {
     connected: bool,                    // we are right now
     typing: Option<(Typing, String)>,   // what the player has typed so far
     triggers: HashMap<String, Trigger>, // when each alert last spoke
+    release: Option<Receiver<String>>,  // will say if there is a new one
+    new_version: Option<String>,
 }
 
 impl App {
@@ -206,6 +221,8 @@ impl App {
             connected: false,
             typing: None,
             triggers: HashMap::new(),
+            release: None,
+            new_version: None,
         };
         app.load_alerts();
         app
@@ -266,7 +283,9 @@ impl App {
         screen::show(&Panel {
             rows: self.alerts.iter().enumerate().map(row).collect(),
             connected: self.connected,
-            settings: format!("volume {}%  {}", self.volume, self.voice.settings()),
+            settings: format!("volume {}%{}", self.volume, self.voice.settings()),
+            other_voice: self.voice.other_voice(),
+            new_version: self.new_version.clone(),
             typing: self.typing.as_ref().map(|(what, text)| format!("{}{text}", what.question())),
         });
     }
@@ -344,6 +363,11 @@ impl App {
                 false => log(Style::Plain, "Nothing is blocked."),
             },
             'i' => self.show_facts(),
+            'n' if self.new_version.is_some() => {
+                if !update::open_page() {
+                    log(Style::Plain, "Windows could not open the download page in a browser.");
+                }
+            }
             '\u{3}' => win::quit(), // Ctrl+C
             _ => {}
         }
@@ -416,8 +440,22 @@ impl App {
         log(Style::Plain, &format!("Unknown: {}", unknown.join(", ")));
     }
 
+    /// Says once if there is a new release. He doesn't: it can wait.
+    fn look_for_release(&mut self) {
+        if let Some(version) = self.release.as_ref().and_then(|release| release.try_recv().ok()) {
+            let mine = env!("CARGO_PKG_VERSION");
+            log(
+                Style::Notice,
+                &format!("Version {version} is out, and this is {mine}. Press N to open the download page."),
+            );
+            self.new_version = Some(version);
+            self.release = None;
+        }
+    }
+
     /// Looks at the log and the files if it is time, and lets the alerts speak.
     fn step(&mut self) {
+        self.look_for_release();
         let now = self.start.elapsed().as_secs_f64();
         if now >= self.next_file_check {
             self.next_file_check = now + READ_ALERTS;
@@ -607,11 +645,17 @@ impl App {
             Some(passphrase) => passphrase,
             None => ask_passphrase()?,
         };
+        if let Some(on) = self.options.updates {
+            saved(settings::save_updates(on));
+        }
+        if self.options.updates.unwrap_or_else(settings::updates) {
+            self.release = Some(update::look());
+        }
         screen::start();
         log(Style::Plain, &format!("{NAME} is watching. Ctrl+C or closing this window stops it."));
         self.describe();
         if !screen::has_panel() {
-            println!("Volume {}%. Keys: {}", self.volume, screen::KEYS);
+            println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.other_voice()));
         }
         self.show_panel();
         let mut warned_about_log = false;
@@ -802,6 +846,9 @@ mod tests {
         let options = parse("--volume 40% --port=3000 --log C:\\Game.log").unwrap().unwrap();
         assert_eq!((options.volume, options.port, options.test), (Some(40), Some(3000), false));
         assert_eq!(options.log, Some("C:\\Game.log".into()));
+        assert_eq!(options.updates, None);
+        assert_eq!(parse("--updates off").unwrap().unwrap().updates, Some(false));
+        assert!(parse("--updates maybe").is_err());
         assert_eq!(parse("--filter=sigh").unwrap().unwrap().filter, Some("sigh".into()));
         assert_eq!(parse("").unwrap().unwrap().volume, None);
         assert!(parse("--help").unwrap().is_none());

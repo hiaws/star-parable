@@ -383,6 +383,10 @@ mod tests {
             supplied("fuel", include_str!("../alerts/fuel/alert.ini")),
             supplied("ship-damage", include_str!("../alerts/ship-damage/alert.ini")),
             supplied("landing-gear", include_str!("../alerts/landing-gear/alert.ini")),
+            supplied("take-off", include_str!("../alerts/take-off/alert.ini")),
+            supplied("intoxicated", include_str!("../alerts/intoxicated/alert.ini")),
+            supplied("falling", include_str!("../alerts/falling/alert.ini")),
+            supplied("temperature", include_str!("../alerts/temperature/alert.ini")),
         ]);
         for name in ["fuel", "shields", "hull"] {
             game.number(name, 100.0);
@@ -439,6 +443,200 @@ mod tests {
         assert_eq!(game.run(1.0), said(&[(0.5, "gear_down")])); // it cuts the warning off
         game.word("gear", "deployed");
         assert_eq!(game.run(60.0), []);
+    }
+
+    /// The landing gear holds the ship at about 30 m/s.
+    #[test]
+    fn climbing_with_the_landing_gear_out_is_mocked_once() {
+        let mut game = ship();
+        game.word("gear", "deployed");
+        let fly = |game: &mut Game, speed: f64, climb: f64, seconds: f64| {
+            game.number("speed", speed);
+            game.number("climb", climb);
+            game.run(seconds)
+        };
+        // A hop as in a recording of the game, a slow climb, level flight, landing, and no limit.
+        for (speed, climb, seconds) in
+            [(22.0, 22.0, 2.0), (30.0, 30.0, 4.0), (10.0, 10.0, 60.0), (30.0, 0.0, 60.0), (30.0, -30.0, 60.0)]
+        {
+            assert_eq!(fly(&mut game, speed, climb, seconds), [], "{speed} {climb}");
+        }
+        assert_eq!(fly(&mut game, 120.0, 80.0, 60.0), []);
+        assert_eq!(fly(&mut game, 29.8, 20.0, 60.0), said(&[(5.25, "still_out")]));
+        assert_eq!(fly(&mut game, 0.0, 0.0, 10.0), []); // a short stop is the same climb
+        assert_eq!(fly(&mut game, 29.8, 20.0, 10.0), []);
+        game.word("gear", "retracting");
+        assert_eq!(game.run(1.0), said(&[(0.5, "gear_in")]));
+        game.word("gear", "retracted");
+        assert_eq!(fly(&mut game, 30.0, 20.0, 60.0), []);
+        game.word("gear", "deployed"); // the next take-off
+        assert_eq!(game.run(10.0), said(&[(5.25, "still_out")]));
+        game.number("speed", 0.0);
+        game.run(60.0);
+        game.word("gear", "retracting"); // too late to be about the climb
+        assert_eq!(game.run(5.0), []);
+    }
+
+    /// Stands on the ground for a while, and then flies for this long.
+    fn depart(game: &mut Game, seconds: f64) -> Vec<(f64, String)> {
+        game.word("role", "pilot");
+        game.facts.set("landed", Some(Value::YesNo(true)));
+        assert_eq!(game.run(10.0), []);
+        game.facts.set("landed", Some(Value::YesNo(false)));
+        game.run(seconds)
+    }
+
+    #[test]
+    fn leaving_unprepared_is_mocked_once() {
+        let mut game = ship();
+        assert_eq!(depart(&mut game, 60.0), []); // a ship without decoy launchers or quantum drive
+        game.number("decoys", 24.0);
+        game.number("quantum_fuel", 100.0);
+        assert_eq!(depart(&mut game, 60.0), []);
+        for (name, low, remark) in [
+            ("fuel", 30.0, "left_fuel"),
+            ("quantum_fuel", 20.0, "left_fuel"),
+            ("decoys", 0.0, "left_decoys"),
+            ("hull", 60.0, "left_damaged"),
+        ] {
+            game.number(name, low);
+            assert_eq!(depart(&mut game, 20.0), said(&[(8.25, remark)]), "{name}");
+            assert_eq!(depart(&mut game, 900.0), [], "{name}"); // a second stop on the same trip
+            game.number(name, 100.0);
+            assert_eq!(depart(&mut game, 900.0), [], "{name}"); // too late to be about the first one
+        }
+        // It only counts what was missing at the start.
+        assert_eq!(depart(&mut game, 30.0), []);
+        game.number("decoys", 0.0);
+        game.number("fuel", 30.0);
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn turning_back_to_restock_is_mocked_too() {
+        let mut game = ship();
+        game.number("decoys", 24.0);
+        game.number("fuel", 30.0);
+        assert_eq!(depart(&mut game, 50.0), said(&[(8.25, "left_fuel")]));
+        game.facts.set("landed", Some(Value::YesNo(true)));
+        assert_eq!(game.run(20.0), []);
+        // Switching the ship off and on is not refuelling.
+        game.number("fuel", 0.0);
+        assert_eq!(game.run(5.0), []);
+        game.number("fuel", 30.0);
+        assert_eq!(game.run(5.0), []);
+        // The player walks to a terminal, and back to the ship.
+        game.facts.set("landed", None);
+        game.facts.set("fuel", None);
+        game.facts.set("decoys", None);
+        assert_eq!(game.run(60.0), []);
+        game.facts.set("landed", Some(Value::YesNo(true)));
+        game.number("decoys", 24.0);
+        game.number("fuel", 100.0);
+        assert_eq!(game.run(10.0), said(&[(2.25, "restocked")]));
+        assert_eq!(depart(&mut game, 1000.0), []);
+        // Back much later, that is simply the next stop.
+        game.number("fuel", 30.0);
+        assert_eq!(depart(&mut game, 100.0), said(&[(8.25, "left_fuel")]));
+        game.facts.set("landed", Some(Value::YesNo(true)));
+        assert_eq!(game.run(5.0), []);
+        game.number("fuel", 100.0);
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn open_doors_are_one_remark() {
+        let mut game = ship();
+        game.word("doors", "open");
+        game.number("fuel", 30.0); // the doors are enough for one take-off
+        assert_eq!(depart(&mut game, 30.0), said(&[(8.25, "doors_open")]));
+        game.word("doors", "closed");
+        assert_eq!(game.run(60.0), said(&[(0.75, "doors_closed")]));
+        game.word("doors", "open"); // in flight, it is on purpose
+        assert_eq!(game.run(60.0), []);
+        // They were still closing.
+        let mut game = ship();
+        game.word("doors", "open");
+        assert_eq!(depart(&mut game, 7.0), []);
+        game.word("doors", "closed");
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn only_intoxicated_pilots_are_mocked() {
+        let mut game = ship();
+        game.number("intoxication", 2.0);
+        game.word("role", "gunner");
+        assert_eq!(game.run(60.0), []);
+        game.number("intoxication", 0.0);
+        assert_eq!(depart(&mut game, 60.0), []);
+        game.number("intoxication", 1.0);
+        assert_eq!(depart(&mut game, 60.0), said(&[(3.25, "mild")]));
+        game.number("intoxication", 2.0); // one more
+        assert_eq!(depart(&mut game, 60.0), said(&[(3.25, "intoxicated")]));
+        game.number("intoxication", 1.0); // sobering up
+        assert_eq!(depart(&mut game, 700.0), []);
+        game.number("intoxication", 0.0);
+        assert_eq!(game.run(60.0), []);
+        game.number("intoxication", 3.0); // knocked out
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn falling_without_thrust_gets_urgent_near_the_ground() {
+        let mut game = ship();
+        let names = |calls: Vec<(f64, String)>| calls.into_iter().map(|(_, what)| what).collect::<Vec<_>>();
+        game.word("warning.thrusters", "ok");
+        game.number("altitude", 30000.0);
+        game.number("climb", -300.0);
+        assert_eq!(game.run(30.0), []); // a steep descent with working engines
+        game.facts.set("power.engines", Some(Value::YesNo(false)));
+        assert_eq!(game.run(30.0), said(&[(1.25, "falling")])); // the ground is still too far away to measure
+        game.number("ground_distance", 6000.0);
+        assert_eq!(game.run(5.0), []);
+        game.number("ground_distance", 4000.0); // 13 seconds left
+        assert_eq!(
+            game.run(8.0),
+            said(&[(0.75, "falling_low"), (3.75, "falling_low again"), (6.75, "falling_low again")])
+        );
+        game.facts.set("power.engines", Some(Value::YesNo(true)));
+        assert_eq!(game.run(3.0), []); // still sinking
+        game.number("climb", 0.0);
+        assert_eq!(game.run(60.0), said(&[(1.25, "thrust_back")]));
+        // Broken thrusters, and slower.
+        game.word("warning.thrusters", "major");
+        game.number("climb", -100.0);
+        assert_eq!(game.run(20.0), said(&[(1.25, "falling")]));
+        game.number("ground_distance", 1900.0);
+        assert_eq!(names(game.run(3.0)), ["falling_low"]);
+        game.facts.set("landed", Some(Value::YesNo(true))); // more or less
+        game.number("climb", 0.0);
+        game.word("warning.thrusters", "ok");
+        assert_eq!(game.run(100.0), []);
+        // Switching off in space or a little above the ground.
+        game.facts.set("landed", Some(Value::YesNo(false)));
+        game.facts.set("power.engines", Some(Value::YesNo(false)));
+        game.number("climb", -10.0);
+        assert_eq!(game.run(60.0), []);
+        game.facts.set("ground_distance", None);
+        game.facts.set("altitude", None);
+        game.number("climb", -500.0);
+        assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn temperature_is_a_quiet_notice() {
+        let mut game = ship();
+        for normal in [0.0, 36.5, 35.5, 38.0] {
+            game.number("body_temperature", normal);
+            assert_eq!(game.run(60.0), [], "{normal}");
+        }
+        for (value, notice) in [(34.5, "cold"), (39.0, "hot")] {
+            game.number("body_temperature", value);
+            assert_eq!(game.run(600.0), said(&[(10.25, notice)]));
+            game.number("body_temperature", 36.5);
+            assert_eq!(game.run(600.0), said(&[(5.25, "normal_again")]));
+        }
     }
 
     #[test]

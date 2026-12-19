@@ -48,7 +48,8 @@ THE WINDOW
 The log shows what he said and when: red is urgent, yellow and blue can wait a little, and
 green means that a danger is over. Below it, a small panel shows which alerts are on, when
 each one last spoke, and whether the game is connected. It needs a window of at least 41
-columns and 10 rows. In a low one, it leaves out some alerts. Press A to see all of them.
+columns and 10 rows, and from about 90 columns on, it shows the alerts in two columns. In a
+low window, it leaves out some alerts. Press A to see all of them.
 
 
 KEYS
@@ -57,7 +58,7 @@ Click the window, then:
 
   A      switch alerts on or off
   + -    louder and quieter. It starts at 50% of the recordings' full volume
-  V      next voice: the narrator, or a rude one for Suffocation
+  V      next voice, if you have added one of your own
   T      play a random sound. Each one comes once before any comes again
   F      only play sounds with a certain text in their name: type it and press Enter.
          Press F and just Enter to play all again
@@ -65,10 +66,11 @@ Click the window, then:
          It stays quiet until you close this program, even if the game crashes
   U      let everything that you blocked speak again
   I      show everything that is known right now
+  N      open the download page. Only there if a new version is out
 
 It remembers what you change, except for B. To set something for one run only:
 
-  .\StarParable.exe --volume 40 --voice rude --filter sigh
+  .\StarParable.exe --volume 40 --filter helmet
 
 The filter never silences an alert. If it leaves no sound that fits, another one plays.
 
@@ -111,7 +113,11 @@ YOUR DATA
 ---------
 - It reads the telemetry of your game, with your player name to find your lines in the
   log, and Game.log.
-- Nothing is sent anywhere or recorded. It connects only to the game on this PC.
+- None of that is recorded or sent anywhere.
+- At every start, it asks GitHub for the number of the latest version, and tells you if yours
+  is older. It downloads nothing. GitHub sees your IP address, as with any website, and
+  nothing about you or your game. To switch this off for good, start it once like this:
+    .\StarParable.exe --updates off
 - The passphrase is stored encrypted for your Windows account, next to your other choices,
   in %LOCALAPPDATA%\StarParable. Other programs running under your account could still
   decrypt it.
@@ -121,8 +127,7 @@ YOUR DATA
 
 CREDITS
 -------
-Voices: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator"
-and "AGEIS-7".
+Voice: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator".
 The telemetry field numbers come from the API definitions in CIG's Star Citizen SDK 5.0.4.
 See the licenses folder. Nothing from Star Citizen or The Stanley Parable is included: no
 sounds, no voices and no lines.

@@ -1,0 +1,30 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# The weather is nobody's fault, so he does not mock anybody here. He calmly tells what
+# happens, and what would help.
+#
+# cold          the body temperature is too low
+# hot           the body temperature is too high
+# normal_again  it is normal again, after one of these. We do not know which, so do not say it
+
+cold_1 | [calmly] It's getting very cold, and the pilot's body temperature is dropping.
+cold_2 | [concerned] The cold is getting to you, and a ship or a station would help.
+cold_3 | [matter of fact] The pilot is freezing, and needs shelter or a warmer suit.
+cold_4 | [calmly] The pilot slowly began to freeze, and started to look for shelter.
+cold_5 | [warmly] You're getting too cold, so please warm up before you carry on.
+cold_6 | [matter of fact] Your body temperature is too low, so find somewhere warm soon.
+
+hot_1 | [calmly] It's getting very hot, and the pilot's body temperature is rising.
+hot_2 | [concerned] The heat is getting to you, and a ship or a station would help.
+hot_3 | [matter of fact] The pilot is overheating, and needs shelter or a lighter suit.
+hot_4 | [calmly] The heat slowly wore the pilot down, and it was time to find shelter.
+hot_5 | [warmly] You're getting too hot, so please cool down before you carry on.
+hot_6 | [matter of fact] Your body temperature is too high, so find somewhere cool soon.
+
+normal_again_1 | [warmly] Your body temperature is back to normal, and the journey continues.
+normal_again_2 | [calmly] The pilot had recovered, and the temperature was comfortable again.
+normal_again_3 | [relieved] That's better, your body temperature is normal again.
+normal_again_4 | [pleased] The pilot was neither too cold nor too hot, and the story went on.
+normal_again_5 | [matter of fact] Your body temperature is normal, so you can carry on.

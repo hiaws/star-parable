@@ -1,6 +1,6 @@
 //! What the program remembers, in %LOCALAPPDATA%\StarParable: the passphrase, encrypted
-//! for this Windows account, the volume, the voice, the filter for sounds, and which
-//! alerts the player switched on or off.
+//! for this Windows account, the volume, the voice, the filter for sounds, which alerts
+//! the player switched on or off, and whether to look for new releases.
 
 use crate::win;
 use std::collections::BTreeMap;
@@ -78,6 +78,15 @@ pub fn voice() -> Option<String> {
 
 pub fn save_voice(voice: &str) -> Result<(), String> {
     save("voice.txt", voice.as_bytes())
+}
+
+/// Whether to look for new releases.
+pub fn updates() -> bool {
+    read_text("updates.txt").map_or(true, |text| text.trim() != "off")
+}
+
+pub fn save_updates(on: bool) -> Result<(), String> {
+    save("updates.txt", if on { b"on" } else { b"off" })
 }
 
 /// The alerts that the player switched on or off.

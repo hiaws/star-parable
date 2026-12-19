@@ -20,11 +20,13 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | Still off | "I said the pilot put the helmet ON." |
 | A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" |
 | No landing gear | "The landing gear, please, I really shouldn't have to ask." |
+| Climbing with the landing gear still out | "I see the landing gear is still out, in case the sky turns out to have a floor." |
+| Leaving without refuelling | "We took off without refuelling, because planning is for other people." |
 | Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." |
 | You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
 | The missile is gone | "The missile is gone, and I was never worried." |
 
-He has 136 lines, and remembers all evening how often you forgot your helmet.
+He has 232 lines, and remembers all evening how often you forgot your helmet.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
 > Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
@@ -44,11 +46,15 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 
 | Alert | Speaks when | Voice |
 |---|---|---|
-| **Suffocation** | The air is not breathable and your helmet is off, or your oxygen runs low | Narrator, or a rude one |
+| **Suffocation** | The air is not breathable and your helmet is off, or your oxygen runs low | Narrator |
 | **Ship damage** | A missile is coming while you are in NAV mode, the shields stay down, or the hull is badly damaged | Narrator |
-| **Landing gear** | You are about to land without it | Narrator |
+| **Falling** | Your ship falls towards the ground without thrust. High up he wonders, close to the ground he shouts | Narrator |
+| **Landing gear** | You are about to land without it, or climb away with it still out and wonder why you are so slow | Narrator |
+| **Take-off** | You leave with open doors, little fuel, hardly any decoys or a damaged ship. If you turn around at once to fix that, he notices | Narrator |
 | **Fuel** | Hydrogen or quantum fuel runs low | Narrator |
 | **Food and water** | You are about to starve or die of thirst | Narrator |
+| **Temperature** | Your body gets dangerously cold or hot | Narrator |
+| **Intoxicated** | You fly a ship although you are intoxicated | Narrator |
 | **Law** | Your CrimeStat went up | Narrator |
 | Quantum travel (off at first) | You are about to arrive | Windows |
 | Contracts (off at first) | One is complete or failed, and what you were paid | Windows |
@@ -59,7 +65,8 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 
 - **He doesn't repeat the game.** It announces every missile, so he only warns you in NAV mode, where you cannot
   drop decoys. It announces lost shields, so he only speaks if they are still down 10 seconds later.
-- **He only raises his voice when you could die.** Landing gear, fuel, food and the law get a weary sigh.
+- **He only raises his voice when you could die.** Landing gear, fuel, food and the law get a weary
+  sigh, and leaving unprepared gets one remark, not one per stop.
 - **You have the last word.** Press **A** to switch any alert on or off. If one goes wild, for example after a game
   patch, press **B** to block whatever spoke last until you close the program.
 
@@ -71,13 +78,15 @@ when each one last spoke:
 ```text
 21:43:10  ! Helmet off. No air.
 21:43:14  ! Helmet on
-─────────────────────────────────────────────────────────────────────────────
-○ off  Contracts       -
-● on   Fuel            21:20:51  Fuel at 16 percent. Land or call for a refuel.
-● on   Ship damage     21:31:07  [hull] blocked
-● on   Suffocation     21:43:14  Helmet on
-● connected  volume 50%  voice narrator
-A alerts  +- volume  V voice  F filter  T test  B block  U unblock  I facts
+─────────────────────────────────────────────────────────────────────────────────────────────────────────
+○ off  Contracts       -                            │ ● on   Law             -
+● on   Falling         -                            │ ○ off  Quantum travel  -
+● on   Food and water  -                            │ ● on   Ship damage     21:31:07  [hull] blocked
+● on   Fuel            21:20:51  Fuel at 16 percen… │ ● on   Suffocation     21:43:14  Helmet on
+● on   Intoxicated     -                            │ ● on   Take-off        -
+● on   Landing gear    21:24:30  Gear down          │ ● on   Temperature     -
+● connected  volume 50%
+A alerts  +- volume  F filter  T test  B block  U unblock  I facts
 ```
 
 ## Make your own alerts
@@ -107,10 +116,14 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 
 - **It only speaks.** It never presses anything and cannot send the game a command. CIG's developer terms
   do not allow telemetry to set off an action in the game.
-- **Your data stays on your PC.** It reads the telemetry and `Game.log` of your game. It sends nothing
-  anywhere, records nothing, and connects only to the game on the same PC.
+- **Your data stays on your PC.** It reads the telemetry and `Game.log` of your game, and neither
+  records nor sends any of it.
+- **It looks for new releases.** At every start, it asks GitHub for the number of the latest one, and tells you if
+  yours is older. Press **N** then to open the download page. It never downloads anything itself. GitHub sees
+  your IP address, as with any website, and nothing about you or your game. To switch this off for good, start it
+  once with `--updates off`.
 - **What it saves:** the telemetry passphrase, encrypted for your Windows account, and your choice of
-  volume, voice, filter and alerts, in `%LOCALAPPDATA%\StarParable`. Other programs that run under your
+  volume, voice, filter, alerts and release check, in `%LOCALAPPDATA%\StarParable`. Other programs that run under your
   account could decrypt the passphrase.
 - **Don't bet your life on it.** A game patch can change the telemetry or the log, and alerts can then be
   wrong or missing. CIG does not document `Game.log`, and its developer terms do not clearly allow reading
@@ -164,7 +177,8 @@ flowchart LR
 | [src/voice.rs](src/voice.rs), [src/wav.rs](src/wav.rs) | Which sound to play, and its volume |
 | [src/screen.rs](src/screen.rs) | The window: the log, and the panel below it |
 | [src/settings.rs](src/settings.rs) | The only code that writes files |
-| [src/http2.rs](src/http2.rs), [src/hpack.rs](src/hpack.rs) | The only network code. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
+| [src/http2.rs](src/http2.rs), [src/hpack.rs](src/hpack.rs) | The connection to the game. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
+| [src/update.rs](src/update.rs) | The only code that uses the internet. It asks GitHub for the number of the latest release |
 | [src/win.rs](src/win.rs) | Every direct call to Windows, and the only `unsafe` code |
 | [tools/prepare-recordings.ps1](tools/prepare-recordings.ps1) | Makes new recordings as loud as ours. The program does not use it |
 
@@ -187,7 +201,7 @@ Open an issue in this repository. For anything that should not be public, see [S
   [notice](licenses/Star%20Citizen%20SDK%20-%20NOTICE.txt): free, non-commercial use for Star Citizen only.
   That limits what you can do with The Star Parable as a whole, too.
 - **The recordings** are not under MIT. They were generated with [ElevenLabs](https://elevenlabs.io)
-  (elevenlabs.io), voices "Giles - Aristocratic British Narrator" and "AGEIS-7", and are meant for use with
+  (elevenlabs.io), voice "Giles - Aristocratic British Narrator", and are meant for use with
   The Star Parable.
 - **The picture at the top** was generated with Google's Nano Banana for this project.
 - **Finished builds** contain Rust's standard library ([MIT](licenses/Rust%20-%20LICENSE-MIT.txt) or Apache

@@ -76,13 +76,29 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `missile_gone` | No missile is coming any more | 7 to 11 | 2.5 to 4.3 |
 | | `shields_back` | The shields have recovered | 8 to 12 | 2.7 to 3.7 |
 | | `hull_fixed` | The ship is repaired | 12 to 18 | 3.6 to 5.4 |
+| falling | `falling` | Falling without thrust, but still high up | 11 to 15 | 4.3 to 5.6 |
+| | `falling_low` | The same, close to the ground | 8 to 12 | 3.3 to 4.5 |
+| | `thrust_back` | There is thrust again, and the fall is over | 10 to 13 | 3.5 to 4.8 |
 | landing-gear | `gear_up` | About to land without it | 10 to 14 | 3.5 to 4.8 |
 | | `gear_down` | It comes out at last | 8 to 11 | 3.0 to 4.6 |
+| | `still_out` | Climbing away with it still out | 13 to 18 | 3.9 to 6.1 |
+| | `gear_in` | It goes in at last | 12 | 4.0 to 4.3 |
+| take-off | `left_fuel` | Took off with less than 35 percent fuel | 11 to 14 | 3.7 to 5.0 |
+| | `left_decoys` | Took off with fewer than 5 decoys | 11 to 14 | 3.9 to 5.8 |
+| | `left_damaged` | Took off with less than 75 percent of the hull | 11 to 14 | 3.8 to 5.3 |
+| | `doors_open` | Took off with open doors | 11 to 14 | 3.3 to 5.0 |
+| | `doors_closed` | Closed them after that | 8 to 14 | 3.3 to 4.6 |
+| | `restocked` | Turned around, and now nothing is missing | 11 to 16 | 3.8 to 5.8 |
 | fuel | `very_low` | Less than 17 percent is left | 14 to 21 | 4.6 to 5.8 |
 | | `quantum_low` | Less than 10 percent quantum fuel is left | 14 to 19 | 4.3 to 6.7 |
 | | `refuelled` | The tank is at least half full again | 12 to 15 | 4.1 to 5.0 |
 | food-and-water | `hungry` | Less than 10 percent food is left | 12 to 18 | 4.2 to 6.0 |
 | | `thirsty` | Less than 10 percent water is left | 10 to 15 | 4.1 to 4.8 |
+| intoxicated | `mild` | Flying while mildly intoxicated | 12 to 13 | 4.4 to 6.3 |
+| | `intoxicated` | Flying while intoxicated | 12 to 14 | 4.7 to 5.9 |
+| temperature | `cold` | The body temperature is below 35 degrees | 11 to 14 | 3.8 to 4.2 |
+| | `hot` | It is above 38.5 degrees | 11 to 14 | 3.8 to 4.5 |
+| | `normal_again` | It is normal again | 8 to 14 | 3.0 to 4.5 |
 | law | `crime_stat` | Your CrimeStat went up | 7 to 17 | 3.4 to 5.6 |
 
 In short: about **3 seconds while somebody can still die**, and up to 9 once the danger is over. That
@@ -128,10 +144,12 @@ Somebody who always shouts is ignored when it matters, and gets on your nerves b
 
 | What is at stake | How he sounds | Tags | Example |
 |---|---|---|---|
-| Your life: no air, a missile, no shields, a broken hull | Alarmed, with exclamation marks | `[urgently]` `[alarmed]` `[panicked]` `[shouting]` `[worried]` | `[panicked] Missile! Get out of nav mode, quickly!` |
-| Everything else: landing gear, fuel, food, water, the law | Weary and mildly annoyed, with full stops | `[tired]` `[sighs]` `[resigned]` `[annoyed]` `[flatly]` `[dryly]` | `[sighs] The landing gear, please, I really shouldn't have to ask.` |
+| Your life: no air, a missile, no shields, a broken hull, the ground coming closer | Alarmed, with exclamation marks | `[urgently]` `[alarmed]` `[panicked]` `[shouting]` `[worried]` | `[panicked] Missile! Get out of nav mode, quickly!` |
+| Nothing yet, but soon: falling from high up | Puzzled, then worried | `[curious]` `[politely]` `[nervous]` `[concerned]` | `[politely] Excuse me, are we falling? There doesn't seem to be any thrust.` |
+| Your health, and it's nobody's fault: too cold or too hot | Calm, and without any mockery | `[calmly]` `[matter of fact]` `[concerned]` `[warmly]` | `[warmly] You're getting too cold, so please warm up before you carry on.` |
+| Everything else: landing gear, take-off, fuel, food, water, the law | Weary and mildly annoyed, with full stops | `[tired]` `[sighs]` `[resigned]` `[annoyed]` `[flatly]` `[dryly]` | `[sighs] The landing gear, please, I really shouldn't have to ask.` |
 
-The problem still comes first in both. Only the voice is different.
+The problem still comes first in all of them. Only the voice is different.
 
 ## Recording with ElevenLabs
 

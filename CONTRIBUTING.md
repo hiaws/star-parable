@@ -33,11 +33,12 @@ players. Never post your telemetry passphrase.
 - No dependencies, so that anyone can read all of it.
 - It must work with Rust 1.64. Run `cargo fmt` before you commit.
 - The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off
-  the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for.
+  the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for. The one
+  connection to the internet, in `src/update.rs`, only asks GitHub for the number of the latest release.
 - If you add a fact in `src/telemetry.rs`, update the table in `docs/facts.md` with the output of
   `StarParable.exe --facts`. A test compares them.
 - Something new for a rule goes into `set` in `src/alerts.rs` and the table in `docs/making-alerts.md`. A
-  new key goes into `HELP` in `src/main.rs`, `KEYS` in `src/screen.rs` and `player-readme.txt`.
+  new key goes into `HELP` in `src/main.rs`, `keys` in `src/screen.rs` and `player-readme.txt`.
 
 ## A release
 
@@ -49,4 +50,5 @@ For maintainers:
 3. Run `build.ps1` and try `dist\StarParable` in the game.
 4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
    `StarParable.zip` and makes a draft release with it.
-5. Read the draft on GitHub and publish it.
+5. Read the draft on GitHub and publish it as the latest release. From then on, everybody who starts an older
+   version, from 3.1.0 on, is told about it.

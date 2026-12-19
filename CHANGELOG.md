@@ -1,5 +1,21 @@
 # Changes
 
+## 3.1.0
+
+- The landing gear alert also notices when you forget to put it away. If you climb for more than 5 seconds at
+  the 30 m/s that the landing gear allows, the narrator has a remark about it, once per climb.
+- New alert "Take-off": a remark if you leave with open doors, little fuel, hardly any decoys or a damaged ship.
+  If you turn around within a minute and fix it, he has something to say about that, too. After a
+  remark, it stays quiet until you were in the air for 15 minutes without landing.
+- New alert "Intoxicated": a gentle remark if you fly mildly intoxicated, and a less gentle one if you had more.
+- New alert "Falling": your ship sinks fast with the engines off or the thrusters broken. High above the ground
+  he only wonders whether you are falling, and below 2 km he gets urgent.
+- New alert "Temperature": a calm notice when your body gets dangerously cold or hot, and when it is normal again.
+- It tells you when a new version is out, and N opens the download page. It asks GitHub once at every start, and
+  downloads nothing. `--updates off` switches that off for good.
+- The window shows the alerts in two columns if it is wide enough.
+- The rude voice is gone. You can still add voices of your own, and V appears among the keys once there is one.
+
 ## 3.0.0
 
 Helmet Alert is now called The Star Parable, and the helmet is just one of its alerts.

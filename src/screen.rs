@@ -11,7 +11,14 @@ use std::io::Write;
 const MIN_WIDTH: usize = 40;
 const MIN_HEIGHT: usize = 10;
 const MAX_TITLE: usize = 24;
-pub const KEYS: &str = "A alerts  +- volume  V voice  F filter  T test  B block  U unblock  I facts";
+const MIN_TEXT: usize = 8; // what each alert says needs this much space for two columns
+const BETWEEN: &str = " │ "; // the columns
+
+/// The keys that do something. V only does if there is another voice.
+pub fn keys(other_voice: bool) -> String {
+    let voice = if other_voice { "V voice  " } else { "" };
+    format!("A alerts  +- volume  {voice}F filter  T test  B block  U unblock  I facts")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Style {
@@ -48,6 +55,7 @@ pub struct Trigger {
 }
 
 /// What the panel shows about one alert.
+#[derive(Default)]
 pub struct Row {
     pub title: String,
     pub on: bool,
@@ -61,6 +69,8 @@ pub struct Panel {
     pub rows: Vec<Row>,
     pub connected: bool,
     pub settings: String,
+    pub other_voice: bool, // whether there is one to change to
+    pub new_version: Option<String>,
     pub typing: Option<String>, // a question, and what the player has typed so far
 }
 
@@ -248,25 +258,39 @@ fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
             let end: Vec<char> = fitting(typing.chars().rev(), width.saturating_sub(1)).collect();
             vec![(Style::Plain, end.into_iter().rev().collect())]
         }
-        None => vec![(Style::Dim, cut(KEYS, width))],
+        None => vec![(Style::Dim, cut(&keys(panel.other_voice), width))],
     };
     if width < MIN_WIDTH || height < MIN_HEIGHT {
         return vec![last];
     }
     let mut lines = vec![vec![(Style::Dim, "─".repeat(width))]];
 
+    let titles = panel.rows.iter().map(|row| clean(&row.title).chars().map(columns).sum());
+    let title = titles.max().unwrap_or(0).min(MAX_TITLE).min(width - 30);
+    let half = (width - BETWEEN.chars().count()) / 2;
+    let (columns, column) = match half >= length(&lay_out_row(&Row::default(), title, width)) + MIN_TEXT {
+        true => (2, half),
+        false => (1, width),
+    };
+
     // Without enough space, the ones that are on matter more.
     let space = height / 2 - 3; // the other lines of the panel
     let mut shown: Vec<usize> = (0..panel.rows.len()).collect();
-    if shown.len() > space {
+    if shown.len() > space * columns {
         shown.sort_by_key(|&row| !panel.rows[row].on);
-        shown.truncate(space - 1);
+        shown.truncate((space - 1) * columns);
         shown.sort_unstable();
     }
-    let titles = panel.rows.iter().map(|row| clean(&row.title).chars().map(columns).sum());
-    let title = titles.max().unwrap_or(0).min(MAX_TITLE).min(width - 30);
-    for &row in &shown {
-        lines.push(lay_out_row(&panel.rows[row], title, width));
+    // Down the left column first, then down the right one.
+    let (left, right) = shown.split_at((shown.len() + columns - 1) / columns);
+    for (number, &row) in left.iter().enumerate() {
+        let mut line = lay_out_row(&panel.rows[row], title, column);
+        if let Some(&row) = right.get(number) {
+            line.push((Style::Plain, " ".repeat(column - length(&line))));
+            line.push((Style::Dim, BETWEEN.into()));
+            line.extend(lay_out_row(&panel.rows[row], title, column));
+        }
+        lines.push(line);
     }
     if shown.len() < panel.rows.len() {
         let more = format!("  {} more, press A to see all", panel.rows.len() - shown.len());
@@ -278,7 +302,12 @@ fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
         false => (Style::Warn, "○ waiting for the game"),
     };
     let left = width - status.chars().count();
-    lines.push(vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings), left))]);
+    let mut line = vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings), left))];
+    if let Some(version) = &panel.new_version {
+        let left = width - length(&line);
+        line.push((Style::Notice, cut(&format!("  version {version} is out, press N"), left)));
+    }
+    lines.push(line);
     lines.push(last);
     lines
 }
@@ -297,7 +326,9 @@ fn lay_out_row(row: &Row, title: usize, width: usize) -> Line {
     line.push((Style::Dim, format!("{time:8}  ")));
     let left = width - length(&line);
     if row.on && !row.blocked.is_empty() {
-        line.push((Style::Warn, cut(&format!("[{}] blocked", row.blocked.join("], [")), left)));
+        let names = format!("[{}] blocked", row.blocked.join("], ["));
+        let fits = names.chars().map(columns).sum::<usize>() <= left;
+        line.push((Style::Warn, cut(if fits { &names } else { "blocked" }, left)));
     } else if let Some(last) = &row.last {
         let style = if row.speaking { last.style } else { Style::Dim };
         line.push((style, cut(&last.text, left)));
@@ -314,7 +345,14 @@ mod tests {
     }
 
     fn panel(rows: Vec<Row>) -> Panel {
-        Panel { rows, connected: true, settings: "volume 50%".into(), typing: None }
+        Panel {
+            rows,
+            connected: true,
+            settings: "volume 50%".into(),
+            other_voice: false,
+            new_version: None,
+            typing: None,
+        }
     }
 
     fn texts(panel: &Panel, size: (usize, usize)) -> Vec<String> {
@@ -328,16 +366,46 @@ mod tests {
         let text = "Fuel at 16 percent.";
         fuel.last = Some(Trigger { time: "21:43:10".into(), text: text.into(), style: Style::Notice });
         let mut panel = panel(vec![fuel, row("Contracts", false)]);
-        let lines = texts(&panel, (100, 30));
+        let lines = texts(&panel, (70, 30));
         assert_eq!(lines[1], "● on   Fuel       21:43:10  Fuel at 16 percent.");
         assert_eq!(lines[2], "○ off  Contracts  -");
         assert_eq!(lines[3], "● connected  volume 50%");
-        assert_eq!(lines[4], KEYS);
+        assert_eq!(lines[4], keys(false));
+        panel.other_voice = true;
         panel.rows[0].blocked = vec!["very_low".into()];
         panel.typing = Some("Number: 4".into());
-        let lines = texts(&panel, (100, 30));
+        let lines = texts(&panel, (70, 30));
         assert_eq!(lines[1], "● on   Fuel       21:43:10  [very_low] blocked");
         assert_eq!(lines[4], "Number: 4");
+        panel.typing = None;
+        panel.new_version = Some("3.2.0".into());
+        let lines = texts(&panel, (100, 30));
+        assert_eq!(lines[2], "● connected  volume 50%  version 3.2.0 is out, press N");
+        assert_eq!(lines[3], keys(true));
+    }
+
+    #[test]
+    fn uses_two_columns_if_the_window_is_wide_enough() {
+        let mut rows: Vec<Row> =
+            ["Falling", "Fuel", "Law", "Suffocation", "Take-off"].map(|t| row(t, true)).into();
+        let text = "No thrust. You are falling.";
+        rows[0].last = Some(Trigger { time: "21:43:10".into(), text: text.into(), style: Style::Urgent });
+        rows[1].blocked = vec!["very_low".into(), "quantum_low".into()];
+        let panel = panel(rows);
+        let expected = [
+            "● on   Falling      21:43:10  No thrust. You ar… │ ● on   Suffocation  -",
+            "● on   Fuel         -         blocked            │ ● on   Take-off     -",
+            "● on   Law          -",
+        ];
+        assert_eq!(texts(&panel, (100, 30))[1..4], expected);
+        assert_eq!(texts(&panel, (79, 30)).len(), 5 + 3); // one below the other
+        assert_eq!(
+            texts(&panel, (100, 10))[1..3],
+            [
+                expected[0].replace("Suffocation  -", "Fuel         -         blocked"),
+                "  3 more, press A to see all".into()
+            ]
+        );
     }
 
     #[test]
@@ -358,6 +426,7 @@ mod tests {
         rows[3].blocked = vec!["a_rule".into(); 30];
         let mut panel = panel(rows);
         panel.settings = "long ".repeat(50);
+        panel.new_version = Some("3.2.0".into());
         for typing in [None, Some("外 question? ".repeat(30) + "answer")] {
             panel.typing = typing;
             for width in (0..60).chain([79, 80, 120, 200]) {

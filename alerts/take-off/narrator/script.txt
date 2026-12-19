@@ -1,0 +1,54 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+#
+# left_fuel     took off with little hydrogen or quantum fuel. We do not know which
+# left_decoys   took off with hardly any decoys
+# left_damaged  took off with a damaged ship
+# restocked     turned around after one of these, and nothing is missing any more. We do not
+#               know what it was, so these lines do not say it
+# doors_open    took off with the doors open
+# doors_closed  closed them after that
+
+left_fuel_1 | [sighs] We took off without refuelling, because planning is for other people.
+left_fuel_2 | [dryly] The fuel was already low, and the pilot left anyway, full of confidence.
+left_fuel_3 | [sarcastic] Low on fuel before we've even left, so this should be a short story.
+left_fuel_4 | [tired] We've only just taken off, and the fuel is already low.
+left_fuel_5 | [politely] You could have refuelled before take-off, and I only mention it because we're low.
+left_fuel_6 | [resigned] Nobody refuelled the ship, so I've made the next chapter rather short.
+
+left_decoys_1 | [dryly] We're nearly out of decoys, and we left without asking for more.
+left_decoys_2 | [sighs] Almost no decoys on board, so let's hope that everybody likes us.
+left_decoys_3 | [sarcastic] The pilot left without restocking the decoys, because missiles only happen to others.
+left_decoys_4 | [tired] I counted the decoys, and it didn't take long, because there are hardly any.
+left_decoys_5 | [flatly] The decoys are nearly gone, and so, apparently, is the checklist.
+left_decoys_6 | [politely] You may want to restock the decoys, ideally before somebody shoots at us.
+
+left_damaged_1 | [tired] The ship was still damaged, and the pilot took off anyway.
+left_damaged_2 | [dryly] We left without repairs, because the holes let in such a nice breeze.
+left_damaged_3 | [sighs] You could have repaired the ship first, but I see we like it damaged.
+left_damaged_4 | [sarcastic] A damaged ship, taking off again, what could possibly go wrong?
+left_damaged_5 | [politely] The ship still needs repairs, and it would prefer them on the ground.
+left_damaged_6 | [resigned] Nobody repaired the ship, so please be gentle with what's left of it.
+
+restocked_1 | [smugly] Back already? I'm glad we flew all that way to get the ship ready.
+restocked_2 | [delighted] The ship is ready now, so let's pretend that the first take-off never happened.
+restocked_3 | [dryly] The pilot took off, turned around and got the ship ready, exactly as nobody had planned.
+restocked_4 | [sarcastic] What a lovely trip that was, up, down and straight to the service desk.
+restocked_5 | [pleased] Now the ship is ready, and it only took two attempts.
+restocked_6 | [warmly] The pilot came back for what was forgotten, [smugly] and the narrator said nothing, very loudly.
+
+doors_open_1 | [dryly] The doors are still open, in case anybody wants to get off early.
+doors_open_2 | [sighs] We're flying with the doors open, and the heating is on.
+doors_open_3 | [politely] You may want to close the doors, because space tends to come in.
+doors_open_4 | [flatly] The pilot closed the doors before take-off, or that's how I had written it.
+doors_open_5 | [annoyed] Were you born in a hangar? The doors are still open.
+doors_open_6 | [resigned] Nobody closed the doors, so if you've lost something, it's probably behind us.
+
+doors_closed_1 | [relieved] The doors are closed, and whatever fell out wasn't important.
+doors_closed_2 | [dryly] There, the doors are shut, and it's already much less windy.
+doors_closed_3 | [pleased] Doors closed, just like on a real spaceship.
+doors_closed_4 | [warmly] The pilot closed the doors, eventually, and the story could go on.
+doors_closed_5 | [smugly] The doors are closed now, and I'd like to thank myself for mentioning it.

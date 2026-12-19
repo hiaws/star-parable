@@ -144,11 +144,17 @@ impl Voice {
         Some(&self.chosen)
     }
 
-    /// The chosen voice and the filter, in short.
+    /// Whether there is another voice to change to.
+    pub fn other_voice(&self) -> bool {
+        self.voices().iter().any(|voice| *voice != self.chosen)
+    }
+
+    /// The chosen voice, if there is a choice, and the filter, in short.
     pub fn settings(&self) -> String {
+        let voice = if self.other_voice() { format!("  voice {}", self.chosen) } else { String::new() };
         match self.filter.as_str() {
-            "" => format!("voice {}", self.chosen),
-            filter => format!("voice {}  filter \"{filter}\"", self.chosen),
+            "" => voice,
+            filter => format!("{voice}  filter \"{filter}\""),
         }
     }
 
@@ -445,7 +451,7 @@ mod tests {
 
     #[test]
     fn changes_voices() {
-        let names = ["narrator/helmet_off_1", "rude/helmet_off_2", "boom"];
+        let names = ["narrator/helmet_off_1", "robin/helmet_off_2", "boom"];
         let (mut voice, alert) = voice(&names);
         let round = |voice: &mut Voice| {
             let mut round: Vec<_> = (0..2).map(|_| pick(voice, &alert, "helmet_off", "").unwrap()).collect();
@@ -453,15 +459,16 @@ mod tests {
             round
         };
         assert_eq!(round(&mut voice), ["boom", "helmet_off_1"]);
-        assert_eq!(voice.next_voice(), Some("rude"));
+        assert_eq!(voice.next_voice(), Some("robin"));
         assert_eq!(round(&mut voice), ["boom", "helmet_off_2"]);
         assert_eq!(voice.next_voice(), Some("narrator"));
         voice.chosen = "robot".into();
         voice.start_over();
-        assert!(voice.describe().starts_with("There is no voice \"robot\", only narrator, rude."));
+        assert!(voice.describe().starts_with("There is no voice \"robot\", only narrator, robin."));
         assert_eq!(round(&mut voice), ["boom", "helmet_off_1"]); // better another voice than none
-        voice.sounds.retain(|sound| sound.voice.as_deref() != Some("rude"));
+        voice.sounds.retain(|sound| sound.voice.as_deref() != Some("robin"));
         assert_eq!(voice.next_voice(), Some("narrator"));
+        assert!(!voice.other_voice() && voice.settings().is_empty());
         assert_eq!(voice.next_voice(), None);
     }
 
