@@ -16,11 +16,15 @@ cargo build --release --locked --target x86_64-pc-windows-msvc
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 $exe = 'target\x86_64-pc-windows-msvc\release\StarParable.exe'
 
-# A build must not tell others who built it.
+# A build must not tell others who built it. Rust's standard library brings paths from the machine
+# it was built on, such as C:\Users\runneradmin\.cargo\registry\... On GitHub's build machines that
+# is the same user folder. These are not ours: this project has no dependencies, so it puts nothing there.
 $bytes = [IO.File]::ReadAllBytes("$PSScriptRoot\$exe")
+$own = [regex]::Escape($env:USERPROFILE) + '(?!\\\.cargo\\registry\\)'
 foreach ($encoding in [Text.Encoding]::GetEncoding(28591), [Text.Encoding]::Unicode) {
-    $found = $encoding.GetString($bytes).IndexOf($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase)
-    if ($found -ge 0) { throw "Not packed: the path of your user folder is in $exe" }
+    if ([regex]::IsMatch($encoding.GetString($bytes), $own, 'IgnoreCase')) {
+        throw "Not packed: the path of your user folder is in $exe"
+    }
 }
 
 # Pack a fresh copy, so that nobody's own sounds end up in the .zip.
