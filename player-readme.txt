@@ -58,7 +58,8 @@ Click the window, then:
 
   A      switch alerts on or off
   + -    louder and quieter. It starts at 50% of the recordings' full volume
-  V      next voice, if you have added one of your own
+  V      next voice. Only there if you have the German download, which has both
+         languages, or have added a voice of your own
   T      play a random sound. Each one comes once before any comes again
   F      only play sounds with a certain text in their name: type it and press Enter.
          Press F and just Enter to play all again
@@ -127,7 +128,8 @@ YOUR DATA
 
 CREDITS
 -------
-Voice: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator".
+Voices: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator"
+and, in German, "Rupert - Your Proper Gentleman".
 The telemetry field numbers come from the API definitions in CIG's Star Citizen SDK 5.0.4.
 See the licenses folder. Nothing from Star Citizen or The Stanley Parable is included: no
 sounds, no voices and no lines.

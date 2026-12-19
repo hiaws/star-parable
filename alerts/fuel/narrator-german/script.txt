@@ -1,0 +1,64 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+#
+# very_low     less than 17 percent hydrogen fuel. The game itself warns at 25 and at 0
+# refuelled    more than half of it is back, after a warning
+# quantum_low  less than 10 percent quantum fuel
+
+# [tired] The fuel is running low, so please refuel before I have to bring it up again.
+very_low_1 | [tired] Der Treibstoff wird knapp, also tank bitte, bevor ich noch einmal davon anfangen muss.
+
+# [sighs] The pilot was low on fuel, and the narrator had to be the one to mention it.
+very_low_2 | [sighs] Der Pilot hatte kaum noch Treibstoff, und natürlich musste es wieder der Erzähler erwähnen.
+
+# [dryly] The ship was almost out of fuel, and the pilot did not want to spend the rest of the story drifting.
+very_low_3 | [dryly] Der Tank war fast leer, und der Pilot wollte nicht den Rest der Geschichte im All herumtreiben.
+
+# [resigned] We're running low on fuel, and I suppose I'm the only one who looks at the gauge.
+very_low_4 | [resigned] Uns geht der Treibstoff aus, und ich bin hier wohl der Einzige, der auf die Anzeige schaut.
+
+# [irritated] The fuel is almost gone, and I would refuel now, because walking home is not an option.
+very_low_5 | [irritated] Der Treibstoff ist fast weg, und ich würde jetzt tanken, denn zu Fuß geht es von hier nicht nach Hause.
+
+# [annoyed] You're low on fuel, so find somewhere to refuel, preferably before the engines stop.
+very_low_6 | [annoyed] Du hast kaum noch Treibstoff, also such dir eine Tankstelle, am besten, bevor die Triebwerke ausgehen.
+
+# [relieved] The ship has fuel again, so this story can finally go somewhere.
+refuelled_1 | [relieved] Das Schiff hat wieder Treibstoff, und diese Geschichte kommt endlich voran.
+
+# [warmly] The pilot refuelled in time, and nobody had to get out and push.
+refuelled_2 | [warmly] Der Pilot tankte rechtzeitig, und niemand musste aussteigen und schieben.
+
+# [pleased] There's plenty of fuel again. [dryly] I do enjoy a story that moves.
+refuelled_3 | [pleased] Treibstoff ist wieder genug da. [dryly] Ich mag Geschichten, in denen sich etwas bewegt.
+
+# [smugly] The pilot found some fuel, exactly where I would have put it.
+refuelled_4 | [smugly] Der Pilot fand Treibstoff, genau dort, wo ich ihn hingeschrieben hätte.
+
+# [sarcastic] You refuelled, all by yourself, and I only had to mention it a few times.
+refuelled_5 | [sarcastic] Du hast getankt, ganz von allein, und ich musste es nur ein paarmal erwähnen.
+
+# [tired] The quantum fuel is running low, so please refuel before you plan another jump.
+quantum_low_1 | [tired] Der Quantumtreibstoff wird knapp, also tank bitte, bevor du den nächsten Sprung planst.
+
+# [sighs] Your quantum fuel is nearly gone, and without it, everything is tediously far away.
+quantum_low_2 | [sighs] Dein Quantumtreibstoff ist fast weg, und ohne ihn ist alles furchtbar weit entfernt.
+
+# [dryly] The quantum fuel was almost empty, so the pilot refuelled, instead of spending several years on the way home.
+quantum_low_3 | [dryly] Der Quantumtank war fast leer, also tankte der Pilot, statt ein paar Jahre auf dem Heimweg zu verbringen.
+
+# [resigned] We're low on quantum fuel, and I'm not telling stories all the way home.
+quantum_low_4 | [resigned] Wir haben kaum noch Quantumtreibstoff, und ich erzähle nicht den ganzen Heimweg lang Geschichten.
+
+# [irritated] Quantum fuel is nearly empty, so find a place to refuel now, while you still can.
+quantum_low_5 | [irritated] Quantumtreibstoff ist fast keiner mehr da, also tank jetzt, solange du noch kannst.
+
+# [sarcastic] You're running out of quantum fuel, but I'm sure being stranded out here will be lovely.
+quantum_low_6 | [sarcastic] Dir geht der Quantumtreibstoff aus, aber hier draußen festzusitzen wird bestimmt herrlich.

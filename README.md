@@ -28,6 +28,9 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 
 He has 238 lines, and remembers all evening how often you forgot your helmet.
 
+He also speaks German, with 238 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
+läuft." That is a [separate download](#install). The window itself stays in English.
+
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
 > Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
 > story inspired it.
@@ -36,7 +39,9 @@ He has 238 lines, and remembers all evening how often you forgot your helmet.
 
 You need Windows 10 or 11 (64-bit), on the same PC as the game.
 
-1. Download `StarParable.zip` from the Releases page of this repository and unzip the whole folder anywhere.
+1. Download one of these from the Releases page of this repository, and unzip the whole folder anywhere:
+   - `StarParable.zip`: the narrator in English
+   - `StarParable-German.zip`: the narrator in English and German. Press **V** in the window to change
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
 
 Windows may warn about an unknown publisher, because the file is not signed. You don't have to trust it:
@@ -139,7 +144,7 @@ needs. Then, in this folder:
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This runs the tests and makes `dist\StarParable.zip`, and `dist\StarParable` to use right away. There are no
+This runs the tests and makes both downloads in `dist`, and `dist\StarParable` to use right away. There are no
 dependencies beyond Rust's standard library, so the build downloads nothing and this repository is all
 the code there is. What you put in `dist\StarParable\my-alerts` stays there when you build again, and is never
 packed.
@@ -201,8 +206,8 @@ Open an issue in this repository. For anything that should not be public, see [S
   [notice](licenses/Star%20Citizen%20SDK%20-%20NOTICE.txt): free, non-commercial use for Star Citizen only.
   That limits what you can do with The Star Parable as a whole, too.
 - **The recordings** are not under MIT. They were generated with [ElevenLabs](https://elevenlabs.io)
-  (elevenlabs.io), voice "Giles - Aristocratic British Narrator", and are meant for use with
-  The Star Parable.
+  (elevenlabs.io), voices "Giles - Aristocratic British Narrator" (English) and "Rupert - Your Proper
+  Gentleman" (German), and are meant for use with The Star Parable.
 - **The picture at the top** was generated with Google's Nano Banana for this project.
 - **Finished builds** contain Rust's standard library ([MIT](licenses/Rust%20-%20LICENSE-MIT.txt) or Apache
   2.0).

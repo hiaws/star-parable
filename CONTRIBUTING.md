@@ -49,6 +49,6 @@ For maintainers:
 2. Add a section for the version at the top of `CHANGELOG.md`, written for players.
 3. Run `build.ps1` and try `dist\StarParable` in the game.
 4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
-   `StarParable.zip` and makes a draft release with it.
+   `StarParable.zip` and `StarParable-German.zip` and makes a draft release with them.
 5. Read the draft on GitHub and publish it as the latest release. From then on, everybody who starts an older
    version, from 3.1.0 on, is told about it.

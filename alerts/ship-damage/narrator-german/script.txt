@@ -1,0 +1,129 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# These warnings interrupt a fight, so they name the problem at once. The game itself already
+# says that a missile is coming or that the shields are down, so ours say what to do about it.
+# Missile lines must be the shortest: about 3 to 4 seconds.
+#
+# missile       a missile is coming in NAV mode, where the pilot cannot drop decoys
+# shields_down  the shields have been down for 10 seconds
+# hull          less than half of the hull is left
+#
+# The relief once it is over. He has more time then.
+#
+# missile_gone  no missile is coming any more. It may have hit, so don't say that it missed
+# shields_back  the shields have recovered
+# hull_fixed    the ship is repaired
+
+# [urgently] Missile! You're in nav mode, so switch to SCM and use your decoys!
+missile_1 | [urgently] Rakete! Du bist im Nav-Modus, also schalt auf SCM und wirf Täuschkörper!
+
+# [alarmed] There's a missile coming, and you can't drop decoys in nav mode!
+missile_2 | [alarmed] Da kommt eine Rakete, und im Nav-Modus kannst du keine Täuschkörper werfen!
+
+# [panicked] Missile! Get out of nav mode, quickly!
+missile_3 | [panicked] Rakete! Raus aus dem Nav-Modus, schnell!
+
+# [shouting] Leave nav mode, now, there's a missile coming!
+missile_4 | [shouting] Raus aus dem Nav-Modus, sofort, da kommt eine Rakete!
+
+# [exasperated] A missile, and you're still in nav mode? Switch to SCM!
+missile_5 | [exasperated] Eine Rakete, und du bist immer noch im Nav-Modus? Schalt auf SCM!
+
+# [nervous] The pilot left nav mode at once, because a missile was coming!
+missile_6 | [nervous] Der Pilot verließ sofort den Nav-Modus, denn da kam eine Rakete!
+
+# [urgently] Switch to SCM, or your decoys won't work against that missile!
+missile_7 | [urgently] Schalt auf SCM, sonst helfen keine Täuschkörper gegen diese Rakete!
+
+# [pleading] Please leave nav mode, there's a missile, and you need your decoys!
+missile_8 | [pleading] Bitte verlass den Nav-Modus, da kommt eine Rakete, und du brauchst deine Täuschkörper!
+
+# [worried] Your shields are still down, so please get out of there!
+shields_down_1 | [worried] Deine Schilde sind immer noch unten, also bring dich bitte in Sicherheit!
+
+# [exasperated] The shields have been down for a while now, which means it's time to stop getting shot.
+shields_down_2 | [exasperated] Die Schilde sind schon eine ganze Weile weg, also lass dich bitte nicht länger treffen.
+
+# [nervous] The pilot still had no shields, and finally decided to leave the fight.
+shields_down_3 | [nervous] Der Pilot hatte noch immer keine Schilde und beschloss endlich, den Kampf zu verlassen.
+
+# [irritated] Your shields are still down, so turn away and let them recover.
+shields_down_4 | [irritated] Noch immer keine Schilde, also dreh ab, damit sie sich erholen können.
+
+# [dryly] The pilot carried on without any shields, and the narrator began to write a second ending.
+shields_down_5 | [dryly] Der Pilot machte ohne Schilde weiter, und der Erzähler begann, ein zweites Ende zu schreiben.
+
+# [urgently] You still have no shields, and every hit goes straight into the ship!
+shields_down_6 | [urgently] Du hast immer noch keine Schilde, und jeder Treffer geht direkt ins Schiff!
+
+# [worried] The ship is badly damaged, so please land it while it's still a ship.
+hull_1 | [worried] Das Schiff ist schwer beschädigt, also lande es bitte, solange es noch ein Schiff ist.
+
+# [urgently] Your hull is badly damaged, and it won't take much more of this!
+hull_2 | [urgently] Deine Hülle ist schwer beschädigt, und viel mehr hält sie nicht aus!
+
+# [dryly] Half of the ship is gone, and the pilot decided to look after the other half.
+hull_3 | [dryly] Das halbe Schiff ist weg, und der Pilot beschloss, auf die andere Hälfte besser aufzupassen.
+
+# [nervous] The ship is falling apart, so the pilot went to get it repaired.
+hull_4 | [nervous] Das Schiff fällt auseinander, und so flog der Pilot es zur Reparatur.
+
+# [exasperated] Look at the state of this ship! Get it repaired before it explodes!
+hull_5 | [exasperated] Sieh dir dieses Schiff an! Lass es reparieren, bevor es explodiert!
+
+# [serious] The hull is badly damaged, and this would be a very good moment to leave.
+hull_6 | [serious] Die Hülle ist schwer beschädigt, und jetzt wäre ein sehr guter Moment, um zu verschwinden.
+
+# [exhales] The missile is gone, and you're still here.
+missile_gone_1 | [exhales] Die Rakete ist weg, und du bist noch da.
+
+# [dryly] The missile is gone, and I was never worried.
+missile_gone_2 | [dryly] Keine Rakete mehr, und ich war natürlich nie beunruhigt.
+
+# [smugly] The pilot survived the missile, exactly as I wrote it.
+missile_gone_3 | [smugly] Der Pilot überlebte die Rakete, genau wie ich es geschrieben habe.
+
+# [relieved] That's the missile dealt with, well done.
+missile_gone_4 | [relieved] Das war es mit der Rakete, gut gemacht.
+
+# [tired] No more missile, so I would like to sit down now.
+missile_gone_5 | [tired] Die Rakete ist fort, und ich würde mich jetzt gern hinsetzen.
+
+# [surprised] You survived a missile! [clears throat] [calmly] As planned, of course.
+missile_gone_6 | [surprised] Du hast eine Rakete überlebt! [clears throat] [calmly] Wie geplant, selbstverständlich.
+
+# [relieved] The shields are back, so you may breathe out now.
+shields_back_1 | [relieved] Die Schilde sind wieder da, du darfst also ausatmen.
+
+# [warmly] Your shields have recovered, and so have I.
+shields_back_2 | [warmly] Deine Schilde haben sich erholt, und ich mich auch.
+
+# [pleased] The shields are up again, just as the pilot had planned.
+shields_back_3 | [pleased] Die Schilde stehen wieder, ganz wie der Pilot es geplant hatte.
+
+# [dryly] The shields are back, and there's no need to test them again.
+shields_back_4 | [dryly] Wir haben wieder Schilde, und du musst sie nicht gleich noch einmal testen.
+
+# [smugly] The shields came back, and the pilot took all the credit.
+shields_back_5 | [smugly] Die Schilde kamen zurück, und der Pilot heimste das ganze Lob ein.
+
+# [delighted] The ship is repaired! [dryly] It almost looks as if somebody knew how to fly it.
+hull_fixed_1 | [delighted] Das Schiff ist repariert! [dryly] Es sieht fast so aus, als könnte es jemand fliegen.
+
+# [relieved] The hull is repaired, and the ship is a whole ship again.
+hull_fixed_2 | [relieved] Die Hülle ist repariert, und das Schiff ist wieder ein ganzes Schiff.
+
+# [warmly] And so the ship was repaired, and nobody ever had to mention what had happened to it.
+hull_fixed_3 | [warmly] Und so wurde das Schiff repariert, und niemand musste je erwähnen, was damit passiert war.
+
+# [sarcastic] The ship is as good as new, and I'm sure it will stay that way for several minutes.
+hull_fixed_4 | [sarcastic] Das Schiff ist so gut wie neu, und das bleibt es bestimmt noch mehrere Minuten lang.
+
+# [pleased] Your ship is repaired, and it looks lovely. [serious] Please try to keep it like this.
+hull_fixed_5 | [pleased] Dein Schiff ist repariert und sieht wunderbar aus. [serious] Bitte versuch, es so zu lassen.

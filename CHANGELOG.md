@@ -1,5 +1,11 @@
 # Changes
 
+## 3.2.0
+
+- The narrator speaks German, too, with a voice and lines of his own. He is in a separate download,
+  `StarParable-German.zip`, which has both languages: press **V** to change between them. The window, and the few
+  alerts that Windows reads aloud, are still in English.
+
 ## 3.1.1
 
 - "Take-off" also notices if you used decoys or noise and leave without replacing them, or have no noise at all.

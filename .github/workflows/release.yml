@@ -1,5 +1,5 @@
-# Push a tag such as v3.0.0 to get a draft release with StarParable.zip. It is public only once
-# you publish the draft on GitHub.
+# Push a tag such as v3.0.0 to get a draft release with StarParable.zip and StarParable-German.zip.
+# It is public only once you publish the draft on GitHub.
 name: Release
 
 on:
@@ -30,6 +30,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $hash = (Get-FileHash dist\StarParable.zip).Hash
-          $notes = "See CHANGELOG.md for what is new.`n`nSHA-256 of StarParable.zip: $hash"
-          gh release create $env:GITHUB_REF_NAME dist/StarParable.zip --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes $notes
+          $english = (Get-FileHash dist\StarParable.zip).Hash
+          $german = (Get-FileHash dist\StarParable-German.zip).Hash
+          $notes = @(
+            '- **StarParable.zip**: the narrator in English'
+            '- **StarParable-German.zip**: the narrator in English and German (Deutsch). Press V to change'
+            ''
+            'See CHANGELOG.md for what is new.'
+            ''
+            "SHA-256 of StarParable.zip: $english"
+            ''
+            "SHA-256 of StarParable-German.zip: $german"
+          ) -join "`n"
+          gh release create $env:GITHUB_REF_NAME dist/StarParable.zip dist/StarParable-German.zip --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes $notes

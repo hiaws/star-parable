@@ -144,9 +144,10 @@ impl Voice {
         Some(&self.chosen)
     }
 
-    /// Whether there is another voice to change to.
+    /// Whether there is a choice. The only voice is heard even if the chosen one is missing,
+    /// so changing to it would do nothing.
     pub fn other_voice(&self) -> bool {
-        self.voices().iter().any(|voice| *voice != self.chosen)
+        self.voices().len() > 1
     }
 
     /// The chosen voice, if there is a choice, and the filter, in short.
@@ -470,6 +471,10 @@ mod tests {
         assert_eq!(voice.next_voice(), Some("narrator"));
         assert!(!voice.other_voice() && voice.settings().is_empty());
         assert_eq!(voice.next_voice(), None);
+        voice.chosen = "narrator_german".into(); // from a download that had it
+        voice.start_over();
+        assert!(!voice.other_voice() && voice.settings().is_empty());
+        assert!(voice.sounds.iter().all(|sound| sound.heard));
     }
 
     #[test]

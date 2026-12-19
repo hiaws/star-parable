@@ -207,7 +207,9 @@ without any of the reliefs, such as `oxygen_ok` or `missile_gone`. `still_off`
 and `fed_up` are what make it lose its patience; without them, it repeats `helmet_off`.
 
 **Other languages:** Eleven v4 speaks many. Write the lines anew instead of translating them word for
-word, since dry humour rarely survives that. We have not tried it ourselves.
+word, since dry humour rarely survives that. The tags stay in English. Our German lines are an example.
+They are in the repository and the German download, in `script.txt` in the `narrator-german` folder of each
+alert, and are spoken by "Rupert - Your Proper Gentleman" (`89gcX1AeMGgcsN8ypHLu`).
 
 ## From MP3 to the game
 

@@ -1,0 +1,141 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+#
+# left_fuel     took off with little hydrogen or quantum fuel. We do not know which
+# left_unstocked  took off without replacing used countermeasures. It can be decoys, noise or both
+# left_decoys   took off with hardly any decoys
+# left_damaged  took off with a damaged ship
+# restocked     turned around after one of these, and nothing is missing any more. We do not
+#               know what it was, so these lines do not say it
+# doors_open    took off with the doors open
+# doors_closed  closed them after that
+
+# [sighs] We took off without refuelling, because planning is for other people.
+left_fuel_1 | [sighs] Wir sind gestartet, ohne zu tanken, denn Planung ist etwas für andere.
+
+# [dryly] The fuel was already low, and the pilot left anyway, full of confidence.
+left_fuel_2 | [dryly] Der Treibstoff war schon knapp, und der Pilot flog trotzdem los, voller Zuversicht.
+
+# [sarcastic] Low on fuel before we've even left, so this should be a short story.
+left_fuel_3 | [sarcastic] Kaum Treibstoff, und das schon beim Start, das wird also eine kurze Geschichte.
+
+# [tired] We've only just taken off, and the fuel is already low.
+left_fuel_4 | [tired] Gerade erst gestartet, und der Treibstoff ist jetzt schon knapp.
+
+# [politely] You could have refuelled before take-off, and I only mention it because we're low.
+left_fuel_5 | [politely] Du hättest vor dem Start tanken können, und ich erwähne es nur, weil der Treibstoff knapp ist.
+
+# [resigned] Nobody refuelled the ship, so I've made the next chapter rather short.
+left_fuel_6 | [resigned] Niemand hat das Schiff betankt, also habe ich das nächste Kapitel recht kurz gehalten.
+
+# [sighs] We took off without restocking the countermeasures, because last time went so well.
+left_unstocked_1 | [sighs] Wir sind gestartet, ohne die Gegenmaßnahmen aufzufüllen, weil es letztes Mal so gut lief.
+
+# [dryly] The countermeasures weren't full, and the pilot left anyway, which saved almost a minute.
+left_unstocked_2 | [dryly] Die Gegenmaßnahmen waren nicht voll, und der Pilot flog trotzdem los, was fast eine ganze Minute sparte.
+
+# [politely] You could have restocked the countermeasures, and perhaps had a look at the missiles, too.
+left_unstocked_3 | [politely] Du hättest die Gegenmaßnahmen auffüllen können, und vielleicht auch einen Blick auf die Raketen werfen.
+
+# [tired] Some of the countermeasures are gone, and nobody thought of restocking them.
+left_unstocked_4 | [tired] Ein Teil der Gegenmaßnahmen ist weg, und niemand hat daran gedacht, sie aufzufüllen.
+
+# [sarcastic] Why restock the countermeasures, when we can simply hope for friendlier people?
+left_unstocked_5 | [sarcastic] Warum die Gegenmaßnahmen auffüllen, wenn wir einfach auf nettere Leute hoffen können?
+
+# [flatly] Restocking the countermeasures was on the list, and the list was apparently left behind.
+left_unstocked_6 | [flatly] Gegenmaßnahmen auffüllen stand auf der Liste, und die Liste haben wir offenbar auch vergessen.
+
+# [dryly] We're nearly out of decoys, and we left without asking for more.
+left_decoys_1 | [dryly] Wir haben fast keine Täuschkörper mehr und sind gestartet, ohne nach neuen zu fragen.
+
+# [sighs] Almost no decoys on board, so let's hope that everybody likes us.
+left_decoys_2 | [sighs] Kaum noch Täuschkörper an Bord, also hoffen wir einfach, dass uns alle mögen.
+
+# [sarcastic] The pilot left without restocking the decoys, because missiles only happen to others.
+left_decoys_3 | [sarcastic] Der Pilot startete ohne neue Täuschkörper, denn Raketen treffen ja immer nur die anderen.
+
+# [tired] I counted the decoys, and it didn't take long, because there are hardly any.
+left_decoys_4 | [tired] Ich habe die Täuschkörper gezählt, und das ging schnell, denn es sind kaum welche da.
+
+# [flatly] The decoys are nearly gone, and so, apparently, is the checklist.
+left_decoys_5 | [flatly] Die Täuschkörper sind fast aufgebraucht, genau wie meine Geduld.
+
+# [politely] You may want to restock the decoys, ideally before somebody shoots at us.
+left_decoys_6 | [politely] Du solltest vielleicht Täuschkörper nachladen, am besten, bevor jemand auf uns schießt.
+
+# [tired] The ship was still damaged, and the pilot took off anyway.
+left_damaged_1 | [tired] Das Schiff war noch beschädigt, und der Pilot startete trotzdem.
+
+# [dryly] We left without repairs, because the holes let in such a nice breeze.
+left_damaged_2 | [dryly] Wir sind ohne Reparatur gestartet, weil durch die Löcher so ein angenehmer Luftzug kommt.
+
+# [sighs] You could have repaired the ship first, but I see we like it damaged.
+left_damaged_3 | [sighs] Du hättest das Schiff erst reparieren können, aber offenbar mögen wir es beschädigt.
+
+# [sarcastic] A damaged ship, taking off again, what could possibly go wrong?
+left_damaged_4 | [sarcastic] Ein beschädigtes Schiff, und schon wieder gestartet, was soll da schon schiefgehen?
+
+# [politely] The ship still needs repairs, and it would prefer them on the ground.
+left_damaged_5 | [politely] Das Schiff muss immer noch repariert werden, und am Boden wäre ihm das lieber.
+
+# [resigned] Nobody repaired the ship, so please be gentle with what's left of it.
+left_damaged_6 | [resigned] Niemand hat das Schiff repariert, also sei bitte nett zu dem, was davon übrig ist.
+
+# [smugly] Back already? I'm glad we flew all that way to get the ship ready.
+restocked_1 | [smugly] Schon zurück? Wie schön, dass wir so weit geflogen sind, um das Schiff startklar zu machen.
+
+# [delighted] The ship is ready now, so let's pretend that the first take-off never happened.
+restocked_2 | [delighted] Jetzt ist das Schiff startklar, also tun wir so, als hätte es den ersten Start nie gegeben.
+
+# [dryly] The pilot took off, turned around and got the ship ready, exactly as nobody had planned.
+restocked_3 | [dryly] Der Pilot startete, kehrte um und machte das Schiff startklar, genau wie es niemand geplant hatte.
+
+# [sarcastic] What a lovely trip that was, up, down and straight to the service desk.
+restocked_4 | [sarcastic] Was für ein reizender Ausflug, rauf, runter und direkt zum Service.
+
+# [pleased] Now the ship is ready, and it only took two attempts.
+restocked_5 | [pleased] Nun ist das Schiff bereit, und es brauchte nur zwei Anläufe.
+
+# [warmly] The pilot came back for what was forgotten, [smugly] and the narrator said nothing, very loudly.
+restocked_6 | [warmly] Der Pilot kam zurück, um das Vergessene nachzuholen, [smugly] und der Erzähler schwieg dazu, und zwar sehr laut.
+
+# [dryly] The doors are still open, in case anybody wants to get off early.
+doors_open_1 | [dryly] Die Türen sind noch offen, falls jemand früher aussteigen möchte.
+
+# [sighs] We're flying with the doors open, and the heating is on.
+doors_open_2 | [sighs] Wir fliegen mit offenen Türen, und die Heizung läuft.
+
+# [politely] You may want to close the doors, because space tends to come in.
+doors_open_3 | [politely] Du solltest vielleicht die Türen schließen, denn das Weltall kommt sonst gern herein.
+
+# [flatly] The pilot closed the doors before take-off, or that's how I had written it.
+doors_open_4 | [flatly] Der Pilot schloss vor dem Start die Türen, jedenfalls hatte ich es so geschrieben.
+
+# [annoyed] Were you born in a hangar? The doors are still open.
+doors_open_5 | [annoyed] Habt ihr zu Hause Säcke vor den Türen? Unsere sind jedenfalls noch offen.
+
+# [resigned] Nobody closed the doors, so if you've lost something, it's probably behind us.
+doors_open_6 | [resigned] Niemand hat die Türen geschlossen, und falls dir etwas fehlt, liegt es vermutlich hinter uns.
+
+# [relieved] The doors are closed, and whatever fell out wasn't important.
+doors_closed_1 | [relieved] Die Türen sind zu, und was herausgefallen ist, war bestimmt nicht wichtig.
+
+# [dryly] There, the doors are shut, and it's already much less windy.
+doors_closed_2 | [dryly] So, jetzt sind die Türen zu, und schon zieht es viel weniger.
+
+# [pleased] Doors closed, just like on a real spaceship.
+doors_closed_3 | [pleased] Türen zu, wie auf einem richtigen Raumschiff.
+
+# [warmly] The pilot closed the doors, eventually, and the story could go on.
+doors_closed_4 | [warmly] Der Pilot schloss die Türen, irgendwann, und die Geschichte konnte weitergehen.
+
+# [smugly] The doors are closed now, and I'd like to thank myself for mentioning it.
+doors_closed_5 | [smugly] Die Türen sind jetzt geschlossen, und ich danke mir herzlich für den Hinweis.

@@ -1,4 +1,7 @@
-# Tests and builds the program, and packs dist\StarParable.zip.
+# Tests and builds the program, and packs two downloads with the same program:
+#
+#   dist\StarParable.zip          English
+#   dist\StarParable-German.zip   English and German
 #
 #   powershell -ExecutionPolicy Bypass -File build.ps1
 #
@@ -27,7 +30,7 @@ foreach ($encoding in [Text.Encoding]::GetEncoding(28591), [Text.Encoding]::Unic
     }
 }
 
-# Pack a fresh copy, so that nobody's own sounds end up in the .zip.
+# Pack a fresh copy, so that nobody's own sounds end up in a .zip.
 $package = 'target\package\StarParable'
 if (Test-Path $package) { Remove-Item $package -Recurse -Force }
 New-Item -ItemType Directory "$package\my-alerts", 'dist' -Force | Out-Null
@@ -36,9 +39,9 @@ Copy-Item player-readme.txt "$package\README.txt"
 Copy-Item my-alerts-readme.txt "$package\my-alerts\README.txt"
 Copy-Item alerts, docs, licenses, tools $package -Recurse
 Copy-Item LICENSE "$package\licenses\The Star Parable - LICENSE.txt"
-Compress-Archive $package 'dist\StarParable.zip' -Force
+Compress-Archive $package 'dist\StarParable-German.zip' -Force
 
-# Update the copy to use here, all but the player's own alerts.
+# Update the copy to use here, with both languages, all but the player's own alerts.
 $app = 'dist\StarParable'
 $running = Get-Process StarParable -ErrorAction SilentlyContinue
 if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
@@ -55,7 +58,13 @@ if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
     $global:LASTEXITCODE = 0 # robocopy counts with it, so 1 is fine
 }
 
-$zip = Get-Item 'dist\StarParable.zip'
-"{0}  {1:N1} MB, the program is {2:N0} KB" -f $zip.FullName, ($zip.Length / 1e6), ($bytes.Length / 1e3)
+# Most players don't need the German recordings, and they are half of the download.
+Remove-Item "$package\alerts\*\narrator-german" -Recurse
+Compress-Archive $package 'dist\StarParable.zip' -Force
+
+foreach ($zip in Get-Item 'dist\StarParable.zip', 'dist\StarParable-German.zip') {
+    "{0}  {1:N1} MB" -f $zip.FullName, ($zip.Length / 1e6)
+}
+"The program is {0:N0} KB" -f ($bytes.Length / 1e3)
 "Built with $(rustc --version)"
 "SHA-256 of StarParable.exe: $((Get-FileHash $exe).Hash)"

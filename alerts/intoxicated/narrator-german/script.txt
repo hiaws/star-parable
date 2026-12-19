@@ -1,0 +1,49 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+# The game does not say whether it was a drink or a drug, so he does not either.
+#
+# mild         flying a ship while mildly intoxicated. He is still gentle about it
+# intoxicated  flying a ship while intoxicated
+
+# [politely] You're slightly intoxicated, so let's keep the ship slightly away from everything.
+mild_1 | [politely] Du bist leicht berauscht, also halten wir das Schiff besser von allem ein wenig fern.
+
+# [dryly] The pilot was only mildly intoxicated, which is how these stories always begin.
+mild_2 | [dryly] Der Pilot war nur leicht berauscht, und genau so fangen solche Geschichten immer an.
+
+# [sighs] A little intoxicated, and already flying, so I'll keep one eye open.
+mild_3 | [sighs] Leicht berauscht, und schon wird geflogen, also behalte ich lieber ein Auge offen.
+
+# [curious] Are we a little intoxicated, or does the ship always fly like this?
+mild_4 | [curious] Sind wir ein wenig berauscht, oder fliegt das Schiff immer so?
+
+# [warmly] You're a bit intoxicated, and I'm sure you feel like an excellent pilot.
+mild_5 | [warmly] Du bist ein bisschen berauscht und findest bestimmt, dass du gerade ausgezeichnet fliegst.
+
+# [flatly] Just a little intoxicated, said the pilot, and the narrator wrote it down.
+mild_6 | [flatly] Nur ein klein wenig berauscht, sagte der Pilot, und der Erzähler schrieb es auf.
+
+# [dryly] You're intoxicated, and you're flying, and I'm the one who has to watch.
+intoxicated_1 | [dryly] Du bist berauscht, und du fliegst, und ich muss dabei zusehen.
+
+# [sighs] The pilot is intoxicated, so if the stars look double, that's not my fault.
+intoxicated_2 | [sighs] Der Pilot ist berauscht, und wenn die Sterne doppelt aussehen, ist das nicht meine Schuld.
+
+# [politely] Intoxicated people shouldn't fly, and I'm saying this to nobody in particular.
+intoxicated_3 | [politely] Berauscht sollte man nicht fliegen, und damit meine ich natürlich niemand Bestimmten.
+
+# [flatly] The pilot was intoxicated, and from here on, the story wobbles a little.
+intoxicated_4 | [flatly] Der Pilot war berauscht, und ab hier schwankt die Geschichte ein wenig.
+
+# [resigned] We're flying intoxicated, so please aim for the middle one of the three stations.
+intoxicated_5 | [resigned] Wir fliegen berauscht, also ziel bitte auf die mittlere der drei Stationen.
+
+# [annoyed] I wrote a sober pilot into this story, and this one is clearly intoxicated.
+intoxicated_6 | [annoyed] In meiner Geschichte war der Pilot nüchtern, und dieser hier ist eindeutig berauscht.

@@ -1,0 +1,87 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+# The ground is close, though, so name the landing gear early. About 4 seconds.
+#
+# gear_up    about to land, but the landing gear is not out
+# gear_down  the landing gear comes out, after a warning
+# still_out  climbing away at the speed limit of the landing gear, because it is still out
+# gear_in    the landing gear goes in, after still_out
+
+# [tired] The landing gear is still up, so put it down, please.
+gear_up_1 | [tired] Das Fahrwerk ist noch drin, also fahr es bitte aus.
+
+# [sighs] The landing gear, please, I really shouldn't have to ask.
+gear_up_2 | [sighs] Das Fahrwerk, bitte, daran sollte ich wirklich nicht erinnern müssen.
+
+# [flatly] You're landing without the landing gear, which is certainly one way to do it.
+gear_up_3 | [flatly] Du landest ohne Fahrwerk, und das ist zweifellos auch eine Möglichkeit.
+
+# [resigned] The pilot forgot the landing gear, and the narrator was not even surprised.
+gear_up_4 | [resigned] Der Pilot vergaß das Fahrwerk, und der Erzähler war nicht einmal überrascht.
+
+# [annoyed] The landing gear goes out before the landing, that's why it's called that.
+gear_up_5 | [annoyed] Das Fahrwerk kommt VOR der Landung raus, danach hat es sich erledigt.
+
+# [dryly] No landing gear, then, so I suppose we're landing on the paint.
+gear_up_6 | [dryly] Also kein Fahrwerk, dann landen wir wohl auf dem Lack.
+
+# [relieved] The landing gear is coming out. [warmly] Thank you.
+gear_down_1 | [relieved] Das Fahrwerk kommt raus. [warmly] Danke.
+
+# [pleased] There's the landing gear, just in time for the ground.
+gear_down_2 | [pleased] Da ist ja das Fahrwerk, gerade noch rechtzeitig vor dem Boden.
+
+# [warmly] The pilot remembered the landing gear, with only a little help.
+gear_down_3 | [warmly] Der Pilot dachte an das Fahrwerk, mit nur ein klein wenig Hilfe.
+
+# [exhales] Landing gear, at last, so now you may land.
+gear_down_4 | [exhales] Endlich das Fahrwerk, jetzt darfst du landen.
+
+# [smugly] The landing gear came out, and the paint was saved.
+gear_down_5 | [smugly] Das Fahrwerk kam heraus, und der Lack war gerettet.
+
+# [dryly] The landing gear is still out, which is why the view isn't changing.
+still_out_1 | [dryly] Das Fahrwerk ist noch draußen, und deshalb ändert sich auch die Aussicht nicht.
+
+# [sighs] With the landing gear out, this ship climbs like an elevator, and a slow one.
+still_out_2 | [sighs] Mit ausgefahrenem Fahrwerk steigt dieses Schiff wie ein Aufzug, und zwar wie ein langsamer.
+
+# [sarcastic] I see the landing gear is still out, in case the sky turns out to have a floor.
+still_out_3 | [sarcastic] Wie ich sehe, ist das Fahrwerk noch draußen, falls der Himmel doch einen Boden hat.
+
+# [flatly] The pilot wondered why the ship was so slow, and it was the landing gear.
+still_out_4 | [flatly] Der Pilot wunderte sich, warum das Schiff so langsam war, und es war das Fahrwerk.
+
+# [smugly] You may put the landing gear away now, we left the ground a while ago.
+still_out_5 | [smugly] Du darfst das Fahrwerk jetzt einfahren, den Boden haben wir schon vor einer Weile verlassen.
+
+# [tired] We're crawling, because the landing gear is still out, and I had plans tonight.
+still_out_6 | [tired] Wir kriechen, weil das Fahrwerk noch draußen ist, und ich hatte heute Abend noch etwas vor.
+
+# [politely] Put the landing gear away, and the ship goes faster, it's all in the manual.
+still_out_7 | [politely] Fahr das Fahrwerk ein, dann wird das Schiff schneller, so steht es jedenfalls im Handbuch.
+
+# [resigned] Nobody put the landing gear away, so the journey to the stars took rather longer.
+still_out_8 | [resigned] Niemand fuhr das Fahrwerk ein, und so dauerte die Reise zu den Sternen etwas länger.
+
+# [relieved] The landing gear goes in, and suddenly this is a spaceship again.
+gear_in_1 | [relieved] Das Fahrwerk fährt ein, und plötzlich ist das hier wieder ein Raumschiff.
+
+# [dryly] There, the landing gear is away, and nobody else has to know.
+gear_in_2 | [dryly] So, das Fahrwerk ist drin, und es muss ja niemand erfahren.
+
+# [pleased] Landing gear in, so now we can leave at a respectable speed.
+gear_in_3 | [pleased] Fahrwerk drin, also können wir jetzt in angemessenem Tempo abreisen.
+
+# [warmly] The pilot put the landing gear away, entirely without help, of course.
+gear_in_4 | [warmly] Der Pilot fuhr das Fahrwerk ein, selbstverständlich ganz ohne Hilfe.
+
+# [smugly] The landing gear went in, and the narrator took all the credit.
+gear_in_5 | [smugly] Das Fahrwerk fuhr ein, und der Erzähler ließ sich dafür feiern.

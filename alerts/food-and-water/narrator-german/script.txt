@@ -1,0 +1,48 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+#
+# hungry   less than 10 percent food. At 0 the pilot loses health
+# thirsty  the same for water
+
+# [politely] You're nearly starving, so please eat something before the adventure goes on.
+hungry_1 | [politely] Du bist kurz vorm Verhungern, also iss bitte etwas, bevor das Abenteuer weitergeht.
+
+# [sighs] The pilot was very hungry, and apparently it's the narrator's job to notice.
+hungry_2 | [sighs] Der Pilot hatte großen Hunger, und anscheinend ist es Aufgabe des Erzählers, das zu bemerken.
+
+# [dryly] You haven't eaten in ages, and I can hear your stomach from here.
+hungry_3 | [dryly] Du hast seit Ewigkeiten nichts gegessen, und ich höre deinen Magen bis hierher.
+
+# [annoyed] Eat something, because I refuse to tell the story of a pilot who starved next to a sandwich.
+hungry_4 | [annoyed] Iss etwas, denn ich erzähle keine Geschichte, in der jemand neben einem belegten Brötchen verhungert.
+
+# [warmly] It was high time for a meal, because even heroes starve if they never eat.
+hungry_5 | [warmly] Es war höchste Zeit für eine Mahlzeit, denn auch Helden verhungern, wenn sie nie etwas essen.
+
+# [tired] You need to eat soon, and no, I can't do that for you as well.
+hungry_6 | [tired] Du musst bald etwas essen, und nein, das kann ich dir nicht auch noch abnehmen.
+
+# [politely] You're very thirsty, so please drink something before you collapse.
+thirsty_1 | [politely] Du bist sehr durstig, also trink bitte etwas, bevor du umkippst.
+
+# [resigned] The pilot badly needed water, and waited for the narrator to say so.
+thirsty_2 | [resigned] Der Pilot brauchte dringend Wasser und wartete darauf, dass der Erzähler es ausspricht.
+
+# [dryly] You've nearly dried out, and a single bottle of water would solve the whole problem.
+thirsty_3 | [dryly] Du bist fast ausgetrocknet, und eine einzige Flasche Wasser würde das ganze Problem lösen.
+
+# [annoyed] You can cross half the galaxy, but you can't remember to drink some water.
+thirsty_4 | [annoyed] Du durchquerst die halbe Galaxis, aber ans Wassertrinken denkst du nicht.
+
+# [matter of fact] The pilot desperately needed a drink, and for once, the narrator meant water.
+thirsty_5 | [matter of fact] Der Pilot brauchte dringend etwas zu trinken, und ausnahmsweise meinte der Erzähler Wasser.
+
+# [tired] You need to drink soon, and I really shouldn't have to explain why.
+thirsty_6 | [tired] Trink bald etwas, und warum, das sollte ich wirklich nicht erklären müssen.

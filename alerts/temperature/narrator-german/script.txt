@@ -1,0 +1,65 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# The weather is nobody's fault, so he does not mock anybody here. He calmly tells what
+# happens, and what would help.
+#
+# cold          the body temperature is too low
+# hot           the body temperature is too high
+# normal_again  it is normal again, after one of these. We do not know which, so do not say it
+
+# [calmly] It's getting very cold, and the pilot's body temperature is dropping.
+cold_1 | [calmly] Es wird sehr kalt, und die Körpertemperatur des Piloten sinkt.
+
+# [concerned] The cold is getting to you, and a ship or a station would help.
+cold_2 | [concerned] Die Kälte setzt dir zu, und ein Schiff oder eine Station würde helfen.
+
+# [matter of fact] The pilot is freezing, and needs shelter or a warmer suit.
+cold_3 | [matter of fact] Der Pilot friert und braucht einen Unterschlupf oder einen wärmeren Anzug.
+
+# [calmly] The pilot slowly began to freeze, and started to look for shelter.
+cold_4 | [calmly] Langsam begann der Pilot zu frieren und sah sich nach einem Unterschlupf um.
+
+# [warmly] You're getting too cold, so please warm up before you carry on.
+cold_5 | [warmly] Dir wird zu kalt, also wärm dich bitte auf, bevor du weiterziehst.
+
+# [matter of fact] Your body temperature is too low, so find somewhere warm soon.
+cold_6 | [matter of fact] Deine Körpertemperatur ist zu niedrig, also such dir bald einen warmen Ort.
+
+# [calmly] It's getting very hot, and the pilot's body temperature is rising.
+hot_1 | [calmly] Es wird sehr heiß, und die Körpertemperatur des Piloten steigt.
+
+# [concerned] The heat is getting to you, and a ship or a station would help.
+hot_2 | [concerned] Die Hitze setzt dir zu, und ein Schiff oder eine Station würde helfen.
+
+# [matter of fact] The pilot is overheating, and needs shelter or a lighter suit.
+hot_3 | [matter of fact] Der Pilot überhitzt und braucht einen Unterschlupf oder einen leichteren Anzug.
+
+# [calmly] The heat slowly wore the pilot down, and it was time to find shelter.
+hot_4 | [calmly] Langsam machte die Hitze dem Piloten zu schaffen, und es wurde Zeit für einen Unterschlupf.
+
+# [warmly] You're getting too hot, so please cool down before you carry on.
+hot_5 | [warmly] Dir wird zu heiß, also kühl dich bitte ab, bevor du weiterziehst.
+
+# [matter of fact] Your body temperature is too high, so find somewhere cool soon.
+hot_6 | [matter of fact] Deine Körpertemperatur ist zu hoch, also such dir bald einen kühlen Ort.
+
+# [warmly] Your body temperature is back to normal, and the journey continues.
+normal_again_1 | [warmly] Deine Körpertemperatur ist wieder normal, und die Reise geht weiter.
+
+# [calmly] The pilot had recovered, and the temperature was comfortable again.
+normal_again_2 | [calmly] Der Pilot hatte sich erholt, und die Temperatur war wieder angenehm.
+
+# [relieved] That's better, your body temperature is normal again.
+normal_again_3 | [relieved] Schon besser, deine Körpertemperatur ist wieder normal.
+
+# [pleased] The pilot was neither too cold nor too hot, and the story went on.
+normal_again_4 | [pleased] Dem Piloten war weder zu kalt noch zu heiß, und die Geschichte ging weiter.
+
+# [matter of fact] Your body temperature is normal, so you can carry on.
+normal_again_5 | [matter of fact] Mit deiner Körpertemperatur ist alles in Ordnung, du kannst also weitermachen.

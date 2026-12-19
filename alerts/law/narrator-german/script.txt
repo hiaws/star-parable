@@ -1,0 +1,29 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
+#
+# crime_stat  the CrimeStat went up. It says neither why nor by how much
+
+# [sighs] Your crime stat just went up, so now we have to avoid security as well.
+crime_stat_1 | [sighs] Dein CrimeStat ist gerade gestiegen, also müssen wir jetzt auch noch der Security aus dem Weg gehen.
+
+# [resigned] You're wanted by the law, and I had written you as the hero.
+crime_stat_2 | [resigned] Du wirst vom Gesetz gesucht, dabei hatte ich dir die Heldenrolle geschrieben.
+
+# [tired] The pilot was wanted by the law, and the narrator had hoped for a quiet evening.
+crime_stat_3 | [tired] Der Pilot wurde gesucht, und der Erzähler hatte auf einen ruhigen Abend gehofft.
+
+# [sarcastic] A higher crime stat, and I'm sure there's a perfectly innocent explanation.
+crime_stat_4 | [sarcastic] Ein höherer CrimeStat, und dafür gibt es sicher eine ganz harmlose Erklärung.
+
+# [annoyed] Security is after you now, so stay away from their stations, if it isn't too much trouble.
+crime_stat_5 | [annoyed] Die Security ist jetzt hinter dir her, also meide ihre Stationen, falls das nicht zu viel verlangt ist.
+
+# [flatly] A crime, wonderful, and now you're wanted.
+crime_stat_6 | [flatly] Ein Verbrechen, wunderbar, und jetzt wirst du gesucht.

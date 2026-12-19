@@ -1,0 +1,68 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# falling      no thrust, but still high up. He wonders, and slowly gets worried
+# falling_low  no thrust, and the ground is close. Now it is urgent, so keep it short
+# thrust_back  there is thrust again, and the fall is over
+
+# [curious] Are we falling? Because it looks a lot like falling, and there's no thrust.
+falling_1 | [curious] Fallen wir? Es sieht nämlich sehr danach aus, und Schub haben wir auch keinen.
+
+# [cautiously] I don't want to alarm anybody, but we have no thrust, and we're going down.
+falling_2 | [cautiously] Ich will niemanden beunruhigen, aber wir haben keinen Schub, und es geht abwärts.
+
+# [nervous] There's no thrust, and we're falling, and I do hope this is on purpose.
+falling_3 | [nervous] Wir haben keinen Schub und fallen, und ich hoffe sehr, dass das Absicht ist.
+
+# [politely] Excuse me, are we falling? There doesn't seem to be any thrust.
+falling_4 | [politely] Verzeihung, fallen wir gerade? Von Schub ist hier nämlich nichts zu merken.
+
+# [surprised] Oh, we're falling, without any thrust, and nobody told the narrator.
+falling_5 | [surprised] Oh, wir fallen, ganz ohne Schub, und dem Erzähler hat es wieder niemand gesagt.
+
+# [concerned] The ship has no thrust, so this isn't flying any more, it's falling.
+falling_6 | [concerned] Das Schiff hat keinen Schub, also ist das kein Fliegen mehr, sondern Fallen.
+
+# [dryly] The pilot was falling, without thrust, but still had time to do something about it.
+falling_7 | [dryly] Der Pilot fiel ohne Schub vom Himmel, hatte aber noch Zeit, etwas dagegen zu tun.
+
+# [alarmed] We're falling, and there's no thrust! Do something!
+falling_low_1 | [alarmed] Wir fallen, und wir haben keinen Schub! Tu doch etwas!
+
+# [urgently] No thrust, and the ground is coming! Restart the engines!
+falling_low_2 | [urgently] Kein Schub, und der Boden kommt näher! Triebwerke an!
+
+# [panicked] We're falling! Get the engines back, or get out!
+falling_low_3 | [panicked] Wir stürzen ab! Triebwerke an, oder raus hier!
+
+# [shouting] The ground! It's getting closer, and we have NO thrust!
+falling_low_4 | [shouting] Der Boden! Er kommt immer näher, und wir haben KEINEN Schub!
+
+# [worried] We're falling, and I haven't written an ending for this! Engines, please!
+falling_low_5 | [worried] Wir fallen, und dafür habe ich kein Ende geschrieben! Triebwerke, bitte!
+
+# [urgently] Thrust! We need thrust, or we're going to hit the ground!
+falling_low_6 | [urgently] Schub! Wir brauchen Schub, sonst schlagen wir auf!
+
+# [alarmed] No thrust, and not much sky left, so get those engines running!
+falling_low_7 | [alarmed] Kein Schub, und kaum noch Himmel übrig, also wirf die Triebwerke an!
+
+# [relieved] We have thrust again, and I can stop holding on to my desk.
+thrust_back_1 | [relieved] Wir haben wieder Schub, und ich kann meinen Schreibtisch loslassen.
+
+# [exhales] There's thrust again, so the ground will have to wait.
+thrust_back_2 | [exhales] Da ist der Schub wieder, und der Boden muss sich noch gedulden.
+
+# [warmly] The pilot got the thrust back, and the narrator had never doubted it.
+thrust_back_3 | [warmly] Der Pilot bekam den Schub zurück, und der Erzähler hatte nie daran gezweifelt.
+
+# [smugly] And the ship flew again, exactly as I had written it.
+thrust_back_4 | [smugly] Und so flog das Schiff wieder, genau wie ich es geschrieben hatte.
+
+# [pleased] There's the thrust, so we're flying now, which I much prefer to falling.
+thrust_back_5 | [pleased] Endlich wieder Schub, also fliegen wir jetzt, was mir deutlich lieber ist als fallen.

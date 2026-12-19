@@ -83,7 +83,7 @@ While it runs, these keys work in its window. It remembers what you change:
 
   + and -   change the volume
   A         switch alerts on or off
-  V         next voice, if you have added one
+  V         next voice, if there is another
   T         play a random sound
   F         only play sounds with a certain text in their name
   B         block the last alert until you close the program, if it has gone wild
