@@ -41,7 +41,7 @@ You need Windows 10 or 11 (64-bit), on the same PC as the game.
 
 1. Download one of these from the Releases page of this repository, and unzip the whole folder anywhere:
    - `StarParable.zip`: the narrator in English
-   - `StarParable-German.zip`: the narrator in English and German. Press **V** in the window to change
+   - `StarParable-German.zip`: the narrator in English and German. Press **V** in the window to change the language
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
 
 Windows may warn about an unknown publisher, because the file is not signed. You don't have to trust it:
@@ -77,12 +77,12 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 
 ## The window
 
-A log of everything he said, colored by how urgent it was. Below it, you see at a glance which alerts are on and
-when each one last spoke:
+A log of everything he said, colored by how urgent it was, with the file that was played. Below it, you see at a
+glance which alerts are on and when each one last spoke:
 
 ```text
-21:43:10  ! Helmet off. No air.
-21:43:14  ! Helmet on
+21:43:10  ! Helmet off. No air.  suffocation/narrator/helmet_off_5.wav
+21:43:14  ! Helmet on  suffocation/narrator/helmet_on_2.wav
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 ○ off  Contracts       -                            │ ● on   Law             -
 ● on   Falling         -                            │ ○ off  Quantum travel  -
@@ -128,7 +128,7 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
   your IP address, as with any website, and nothing about you or your game. To switch this off for good, start it
   once with `--updates off`.
 - **What it saves:** the telemetry passphrase, encrypted for your Windows account, and your choice of
-  volume, voice, filter, alerts and release check, in `%LOCALAPPDATA%\StarParable`. Other programs that run under your
+  volume, language, filter, alerts and release check, in `%LOCALAPPDATA%\StarParable`. Other programs that run under your
   account could decrypt the passphrase.
 - **Don't bet your life on it.** A game patch can change the telemetry or the log, and alerts can then be
   wrong or missing. CIG does not document `Game.log`, and its developer terms do not clearly allow reading

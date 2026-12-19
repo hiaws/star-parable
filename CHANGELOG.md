@@ -3,8 +3,10 @@
 ## 3.2.0
 
 - The narrator speaks German, too, with a voice and lines of his own. He is in a separate download,
-  `StarParable-German.zip`, which has both languages: press **V** to change between them. The window, and the few
-  alerts that Windows reads aloud, are still in English.
+  `StarParable-German.zip`, which has both languages: press **V** to change the language, or start with
+  `--language german`. The window, and the few alerts that Windows reads aloud, are still in English.
+- The log names the file that was played, so that you can tell us which one was wrong.
+- The log no longer has a line for every change of the air or your helmet. Press **I** to see both.
 
 ## 3.1.1
 

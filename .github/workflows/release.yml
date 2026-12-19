@@ -34,7 +34,7 @@ jobs:
           $german = (Get-FileHash dist\StarParable-German.zip).Hash
           $notes = @(
             '- **StarParable.zip**: the narrator in English'
-            '- **StarParable-German.zip**: the narrator in English and German (Deutsch). Press V to change'
+            '- **StarParable-German.zip**: the narrator in English and German (Deutsch). Press V to change the language'
             ''
             'See CHANGELOG.md for what is new.'
             ''

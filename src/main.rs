@@ -69,7 +69,7 @@ Spoken alerts for Star Citizen. Unofficial fan project.
   StarParable.exe [options]
 
   --volume 0-100   volume for this run (default: the last one you set, or 50)
-  --voice NAME     voice for this run (default: the last one you chose, or narrator)
+  --language NAME  language for this run, such as german (default: the last one you chose)
   --filter TEXT    only play sounds with this in their name, for this run
   --updates on/off look for a new release at every start, or never again (default: on)
   --test           play every sound once and exit
@@ -83,7 +83,7 @@ While it runs, these keys work in its window. It remembers what you change:
 
   + and -   change the volume
   A         switch alerts on or off
-  V         next voice, if there is another
+  V         change the language, if there is more than one
   T         play a random sound
   F         only play sounds with a certain text in their name
   B         block the last alert until you close the program, if it has gone wild
@@ -124,7 +124,7 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Option
                 let volume = settings::parse_volume(&value()?);
                 options.volume = Some(volume.ok_or("--volume needs a number from 0 to 100.")?);
             }
-            "--voice" => options.voice = Some(value()?),
+            "--language" | "--voice" => options.voice = Some(value()?),
             "--filter" => options.filter = Some(value()?),
             "--port" => {
                 let port = value()?.parse().ok().filter(|port| *port > 0);
@@ -284,7 +284,7 @@ impl App {
             rows: self.alerts.iter().enumerate().map(row).collect(),
             connected: self.connected,
             settings: format!("volume {}%{}", self.volume, self.voice.settings()),
-            other_voice: self.voice.other_voice(),
+            choice: self.voice.choice(),
             new_version: self.new_version.clone(),
             typing: self.typing.as_ref().map(|(what, text)| format!("{}{text}", what.question())),
         });
@@ -344,7 +344,7 @@ impl App {
                     log(Style::Plain, &self.voice.describe());
                     saved(settings::save_voice(&voice));
                 }
-                None => log(Style::Plain, "There is no other voice."),
+                None => log(Style::Plain, "There is no other language or voice."),
             },
             'b' => match self.engine.block_last() {
                 Some(name) => {
@@ -473,10 +473,10 @@ impl App {
             let alert = &self.alerts[call.alert];
             let rule = &alert.rules[call.rule];
             let text = rule.say.as_ref().map(|say| alerts::fill_in(say, &self.facts, &call.found));
-            if self.voice.speak(alert, rule, &call, text.as_deref(), self.volume) {
+            if let Some(heard) = self.voice.speak(alert, rule, &call, text.as_deref(), self.volume) {
                 let text = text.unwrap_or_else(|| in_words(&rule.name));
                 let (time, style) = (win::clock(), style_of(alert, rule));
-                log(style, &format!("{time}  ! {text}"));
+                screen::log_with(style, &format!("{time}  ! {text}"), &heard);
                 self.triggers.insert(alert.id.clone(), Trigger { time, text, style });
             }
         }
@@ -656,7 +656,7 @@ impl App {
         log(Style::Plain, &format!("{NAME} is watching. Ctrl+C or closing this window stops it."));
         self.describe();
         if !screen::has_panel() {
-            println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.other_voice()));
+            println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.choice()));
         }
         self.show_panel();
         let mut warned_about_log = false;

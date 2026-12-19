@@ -14,10 +14,10 @@ const MAX_TITLE: usize = 24;
 const MIN_TEXT: usize = 8; // what each alert says needs this much space for two columns
 const BETWEEN: &str = " │ "; // the columns
 
-/// The keys that do something. V only does if there is another voice.
-pub fn keys(other_voice: bool) -> String {
-    let voice = if other_voice { "V voice  " } else { "" };
-    format!("A alerts  +- volume  {voice}F filter  T test  B block  U unblock  I facts")
+/// The keys that do something. V only does if there is a choice of languages or voices.
+pub fn keys(choice: Option<&str>) -> String {
+    let choice = choice.map_or(String::new(), |choice| format!("V {choice}  "));
+    format!("A alerts  +- volume  {choice}F filter  T test  B block  U unblock  I facts")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -69,7 +69,7 @@ pub struct Panel {
     pub rows: Vec<Row>,
     pub connected: bool,
     pub settings: String,
-    pub other_voice: bool, // whether there is one to change to
+    pub choice: Option<&'static str>, // what V changes, if it does
     pub new_version: Option<String>,
     pub typing: Option<String>, // a question, and what the player has typed so far
 }
@@ -97,7 +97,12 @@ pub fn has_panel() -> bool {
 
 /// Adds lines to the log.
 pub fn log(style: Style, text: &str) {
-    SCREEN.with(|screen| screen.borrow_mut().log(style, text));
+    SCREEN.with(|screen| screen.borrow_mut().log(style, text, ""));
+}
+
+/// Adds a line to the log that ends with a detail, which stays in the background.
+pub fn log_with(style: Style, text: &str, detail: &str) {
+    SCREEN.with(|screen| screen.borrow_mut().log(style, text, &format!("  {detail}")));
 }
 
 /// Shows a part of a question and its answer in the log. With a panel, they are in there.
@@ -126,13 +131,17 @@ pub fn hide() {
 }
 
 impl Screen {
-    fn log(&mut self, style: Style, text: &str) {
+    fn log(&mut self, style: Style, text: &str, detail: &str) {
         if !self.panel {
-            return println!("{text}");
+            return println!("{text}{detail}");
         }
         let mut output = self.erase();
-        for line in text.split('\n') {
+        let lines: Vec<&str> = text.split('\n').collect();
+        for (number, line) in lines.iter().enumerate() {
             paint(&mut output, style, &clean(line));
+            if number + 1 == lines.len() && !detail.is_empty() {
+                paint(&mut output, Style::Dim, &clean(detail));
+            }
             output.push_str("\r\n");
         }
         self.draw(&mut output);
@@ -258,7 +267,7 @@ fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
             let end: Vec<char> = fitting(typing.chars().rev(), width.saturating_sub(1)).collect();
             vec![(Style::Plain, end.into_iter().rev().collect())]
         }
-        None => vec![(Style::Dim, cut(&keys(panel.other_voice), width))],
+        None => vec![(Style::Dim, cut(&keys(panel.choice), width))],
     };
     if width < MIN_WIDTH || height < MIN_HEIGHT {
         return vec![last];
@@ -349,7 +358,7 @@ mod tests {
             rows,
             connected: true,
             settings: "volume 50%".into(),
-            other_voice: false,
+            choice: None,
             new_version: None,
             typing: None,
         }
@@ -370,8 +379,8 @@ mod tests {
         assert_eq!(lines[1], "● on   Fuel       21:43:10  Fuel at 16 percent.");
         assert_eq!(lines[2], "○ off  Contracts  -");
         assert_eq!(lines[3], "● connected  volume 50%");
-        assert_eq!(lines[4], keys(false));
-        panel.other_voice = true;
+        assert_eq!(lines[4], keys(None));
+        panel.choice = Some("language");
         panel.rows[0].blocked = vec!["very_low".into()];
         panel.typing = Some("Number: 4".into());
         let lines = texts(&panel, (70, 30));
@@ -381,7 +390,7 @@ mod tests {
         panel.new_version = Some("3.2.0".into());
         let lines = texts(&panel, (100, 30));
         assert_eq!(lines[2], "● connected  volume 50%  version 3.2.0 is out, press N");
-        assert_eq!(lines[3], keys(true));
+        assert_eq!(lines[3], keys(Some("language")));
     }
 
     #[test]

@@ -22,7 +22,19 @@ struct Sound {
 }
 
 impl Sound {
-    /// For people, and for the filter: "suffocation/narrator/helmet_off_1".
+    /// The file, as the log shows it: "suffocation/narrator-german/helmet_off_1.wav", or
+    /// "my-alerts/suffocation/boom.wav" for the player's own.
+    fn file(&self, own: &Path) -> String {
+        let start = if self.path.starts_with(own) { "my-alerts/" } else { "" };
+        let part = |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
+        let folder = match self.voice {
+            Some(_) => part(self.path.parent().and_then(Path::file_name)) + "/",
+            None => String::new(),
+        };
+        format!("{start}{}/{folder}{}", self.alert, part(self.path.file_name()))
+    }
+
+    /// For the filter: "suffocation/narrator/helmet_off_1".
     fn name(&self) -> String {
         let voice = self.voice.as_ref().map_or(String::new(), |voice| format!("{voice}/"));
         format!("{}/{voice}{}", self.alert, stem(&self.path))
@@ -74,6 +86,10 @@ impl Voice {
                     }
                 }
             }
+        }
+        // It may be the name that players see, such as "german".
+        if let Some(voice) = self.voices().into_iter().find(|voice| plain(&title(voice)) == self.chosen) {
+            self.chosen = voice;
         }
         self.start_over();
     }
@@ -136,23 +152,33 @@ impl Voice {
 
     /// Changes to the next voice. None if there is no other.
     pub fn next_voice(&mut self) -> Option<&str> {
-        let voices = self.voices();
-        let next = voices.iter().position(|voice| *voice == self.chosen).map_or(0, |at| at + 1);
-        let next = voices.get(next).or(voices.first()).filter(|voice| **voice != self.chosen)?;
-        self.chosen = next.clone();
+        self.chosen = self.following()?;
         self.start_over();
         Some(&self.chosen)
     }
 
-    /// Whether there is a choice. The only voice is heard even if the chosen one is missing,
-    /// so changing to it would do nothing.
-    pub fn other_voice(&self) -> bool {
-        self.voices().len() > 1
+    /// The voice after the chosen one.
+    fn following(&self) -> Option<String> {
+        let voices = self.voices();
+        let next = voices.iter().position(|voice| *voice == self.chosen).map_or(0, |at| at + 1);
+        voices.get(next).or(voices.first()).filter(|voice| **voice != self.chosen).cloned()
+    }
+
+    /// What there is to choose: a "language", or a "voice" if they all speak the same one. None if
+    /// there is only one voice. It is heard even if the chosen one is missing, so changing to it
+    /// would do nothing.
+    pub fn choice(&self) -> Option<&'static str> {
+        let voices = self.voices();
+        let languages = voices.iter().filter(|voice| is_narrator(voice)).count();
+        (voices.len() > 1).then_some(if languages > 1 { "language" } else { "voice" })
     }
 
     /// The chosen voice, if there is a choice, and the filter, in short.
     pub fn settings(&self) -> String {
-        let voice = if self.other_voice() { format!("  voice {}", self.chosen) } else { String::new() };
+        let voice = match self.choice() {
+            Some(choice) => format!("  {choice} {}", title(&self.chosen)),
+            None => String::new(),
+        };
         match self.filter.as_str() {
             "" => voice,
             filter => format!("{voice}  filter \"{filter}\""),
@@ -168,12 +194,17 @@ impl Voice {
             count => format!("{count} sounds"),
         };
         let voices = self.voices();
-        let others: Vec<&str> = voices.iter().filter(|v| **v != self.chosen).map(String::as_str).collect();
-        let voice = match voices.contains(&self.chosen) {
-            true if others.is_empty() => format!("Voice: {}.", self.chosen),
-            true => format!("Voice: {} (there is also {}).", self.chosen, others.join(", ")),
-            false if others.is_empty() => "Voice: the one of Windows.".into(),
-            false => format!("There is no voice \"{}\", only {}.", self.chosen, others.join(", ")),
+        let chosen = title(&self.chosen);
+        let voice = if voices.is_empty() {
+            "Voice: the one of Windows.".into()
+        } else if !voices.contains(&self.chosen) {
+            let titles: Vec<String> = voices.iter().map(|voice| title(voice)).collect();
+            format!("There is no \"{chosen}\" here, only {}.", titles.join(", "))
+        } else {
+            let what = if is_narrator(&self.chosen) { "Language" } else { "Voice" };
+            let next =
+                self.following().map_or(String::new(), |next| format!(" Press V for {}.", title(&next)));
+            format!("{what}: {chosen}.{next}")
         };
         let all = format!("{voice} {sounds}, {own} of them your own.");
         let filter = &self.filter;
@@ -214,19 +245,25 @@ impl Voice {
 
     /// Plays a fitting sound. Without any, the Windows voice says the text. Without a
     /// text, it stays quiet and returns false.
-    pub fn speak(&mut self, alert: &Alert, rule: &Rule, call: &Call, text: Option<&str>, volume: u8) -> bool {
+    pub fn speak(
+        &mut self,
+        alert: &Alert,
+        rule: &Rule,
+        call: &Call,
+        text: Option<&str>,
+        volume: u8,
+    ) -> Option<String> {
         let playing = Some((Some((alert.id.clone(), rule.name.clone())), rule.priority));
         if let Some(sound) = self.pick(&alert.id, kinds(rule, call)) {
             if self.play(sound, volume) {
                 self.playing = playing;
-                return true;
+                return Some(self.sounds[sound].file(&self.own));
             }
         }
-        if let Some(text) = text {
-            self.playing = playing;
-            self.say(text, volume);
-        }
-        text.is_some()
+        let text = text?;
+        self.playing = playing;
+        self.say(text, volume);
+        Some("Windows voice".into())
     }
 
     /// Plays any sound that the filter leaves, to try them out. Never interrupts an alert.
@@ -240,7 +277,7 @@ impl Voice {
         }
         match self.draw(ANY.into(), self.matching()) {
             Some(sound) => {
-                log(Style::Plain, &format!("Playing {}", self.sounds[sound].name()));
+                log(Style::Plain, &format!("Playing {}", self.sounds[sound].file(&self.own)));
                 if !self.play(sound, volume) {
                     log(Style::Plain, "  Windows could not play this file.");
                 }
@@ -305,7 +342,7 @@ impl Voice {
         log(Style::Plain, &self.describe());
         for sound in self.matching() {
             let sound = &self.sounds[sound];
-            log(Style::Plain, &sound.name());
+            log(Style::Plain, &sound.file(&self.own));
             if let Some(wav) = std::fs::read(&sound.path).ok().as_deref().and_then(Wav::parse) {
                 if !self.speaker.play(wav.at(volume), true) {
                     log(Style::Plain, "  Windows could not play this file.");
@@ -351,6 +388,24 @@ fn stem(path: &Path) -> String {
 }
 
 /// For comparing names: "Helmet Off-2" is the same as "helmet_off_2".
+/// Whether it is our narrator, in whatever language: "narrator", "narrator_german".
+fn is_narrator(voice: &str) -> bool {
+    voice == "narrator" || voice.starts_with("narrator_")
+}
+
+/// What players see instead of the name of the folder: the language of our narrator, or the
+/// name of any other voice.
+fn title(voice: &str) -> String {
+    match voice.strip_prefix("narrator_") {
+        Some(language) => {
+            let first = language.chars().next().into_iter().flat_map(char::to_uppercase);
+            first.chain(language.chars().skip(1)).collect()
+        }
+        None if voice == "narrator" => "English".into(),
+        None => voice.into(),
+    }
+}
+
 fn plain(name: &str) -> String {
     name.trim().to_lowercase().replace(&[' ', '-'][..], "_")
 }
@@ -465,16 +520,38 @@ mod tests {
         assert_eq!(voice.next_voice(), Some("narrator"));
         voice.chosen = "robot".into();
         voice.start_over();
-        assert!(voice.describe().starts_with("There is no voice \"robot\", only narrator, robin."));
+        assert!(voice.describe().starts_with("There is no \"robot\" here, only English, robin."));
+        assert_eq!(voice.choice(), Some("voice"));
         assert_eq!(round(&mut voice), ["boom", "helmet_off_1"]); // better another voice than none
         voice.sounds.retain(|sound| sound.voice.as_deref() != Some("robin"));
         assert_eq!(voice.next_voice(), Some("narrator"));
-        assert!(!voice.other_voice() && voice.settings().is_empty());
+        assert!(voice.choice().is_none() && voice.settings().is_empty());
+        assert!(voice.describe().starts_with("Language: English. 2 sounds"));
         assert_eq!(voice.next_voice(), None);
         voice.chosen = "narrator_german".into(); // from a download that had it
         voice.start_over();
-        assert!(!voice.other_voice() && voice.settings().is_empty());
+        assert!(voice.choice().is_none() && voice.settings().is_empty());
+        assert!(voice.describe().starts_with("There is no \"German\" here, only English."));
         assert!(voice.sounds.iter().all(|sound| sound.heard));
+    }
+
+    #[test]
+    fn changes_languages() {
+        let (mut voice, _) = voice(&["narrator/helmet_off_1", "narrator_german/helmet_off_1"]);
+        assert_eq!(voice.choice(), Some("language"));
+        assert_eq!(voice.settings(), "  language English");
+        assert!(voice.describe().starts_with("Language: English. Press V for German. 1 sound,"));
+        assert_eq!(voice.next_voice(), Some("narrator_german"));
+        assert_eq!(voice.settings(), "  language German");
+        assert!(voice.describe().starts_with("Language: German. Press V for English. 1 sound,"));
+    }
+
+    #[test]
+    fn names_the_file() {
+        let (mut voice, _) = voice(&["narrator-german/helmet_off_1", "boom"]);
+        assert_eq!(voice.sounds[0].file(&voice.own), "suffocation/narrator-german/helmet_off_1.wav");
+        voice.sounds[1].path = "my-alerts/suffocation/boom.wav".into();
+        assert_eq!(voice.sounds[1].file(&voice.own), "my-alerts/suffocation/boom.wav");
     }
 
     #[test]

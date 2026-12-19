@@ -218,7 +218,8 @@ with ours. To change its rules too, copy its `alert.ini` there and edit the copy
 counts instead of ours. Don't change anything in `alerts`: a new version replaces that folder.
 
 **Voices:** sounds in a folder inside the alert, such as `suffocation\narrator\helmet_off_1.wav`,
-belong to the voice `narrator`. Press **V** to change the voice. An alert that does not have the
+belong to the voice `narrator`. Press **V** to change the voice. `narrator` is shown as the
+language English, and a folder such as `narrator-german` as German. An alert that does not have the
 chosen voice uses its first one, by the alphabet. If a voice has no sound for a rule, the Windows
 voice says the text. Sounds outside such a folder play with every voice.
 
