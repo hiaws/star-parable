@@ -160,7 +160,16 @@ impl Engine {
         memory.last = Some(now);
         memory.answer = Some(now);
         memory.waiting = None;
+        self.renew(alert, rule);
         (again, !rule.fed_up.is_empty() && too_many >= rule.patience)
+    }
+
+    /// What this rule makes speak anew counts as over.
+    fn renew(&mut self, alert: &Alert, rule: &Rule) {
+        for other in alert.rules.iter().filter(|o| o.anew.iter().any(|&a| alert.rules[a].name == rule.name)) {
+            let memory = self.memory(alert, other);
+            *memory = Memory { times: memory.times, ..Memory::default() };
+        }
     }
 
     /// Nothing that follows the same rules as this one may speak any more.
@@ -279,6 +288,7 @@ mod tests {
 
         fn number(&mut self, name: &str, value: f64) {
             self.facts.set(name, Some(Value::Number(value)));
+            self.facts.count_missing();
         }
 
         fn word(&mut self, name: &str, value: &str) {
@@ -542,6 +552,98 @@ mod tests {
         assert_eq!(game.run(5.0), []);
         game.number("fuel", 100.0);
         assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn used_countermeasures_should_be_replaced() {
+        let mut game = ship();
+        let load = |game: &mut Game, decoys: f64, noise: f64| {
+            game.number("decoys", decoys);
+            game.number("noise", noise);
+        };
+        load(&mut game, 25.0, 0.0); // started with no noise at all, as seen in the game
+        assert_eq!(depart(&mut game, 20.0), said(&[(8.25, "left_unstocked")]));
+        game.facts.set("landed", Some(Value::YesNo(true)));
+        assert_eq!(game.run(10.0), []);
+        load(&mut game, 25.0, 10.0);
+        assert_eq!(game.run(10.0), said(&[(2.25, "restocked")]));
+        assert_eq!(depart(&mut game, 1000.0), []);
+        load(&mut game, 22.0, 9.0); // not worth a word
+        assert_eq!(depart(&mut game, 1000.0), []);
+        load(&mut game, 25.0, 8.0);
+        assert_eq!(depart(&mut game, 1000.0), said(&[(8.25, "left_unstocked")]));
+        load(&mut game, 20.0, 10.0);
+        assert_eq!(depart(&mut game, 1000.0), said(&[(8.25, "left_unstocked")]));
+        load(&mut game, 4.0, 0.0); // one remark, about what matters more
+        assert_eq!(depart(&mut game, 1000.0), said(&[(8.25, "left_decoys")]));
+        load(&mut game, 25.0, 10.0);
+        assert_eq!(depart(&mut game, 20.0), []);
+        load(&mut game, 10.0, 0.0); // used in flight
+        assert_eq!(game.run(100.0), []);
+    }
+
+    #[test]
+    fn what_is_used_up_after_lift_off_was_there() {
+        for (name, low) in [("noise", 0.0), ("decoys", 0.0), ("decoys", 15.0), ("fuel", 30.0), ("hull", 60.0)]
+        {
+            let mut game = ship();
+            game.number("decoys", 25.0);
+            game.number("noise", 10.0);
+            assert_eq!(depart(&mut game, 4.0), []);
+            game.number(name, low); // hovering over the pad
+            assert_eq!(game.run(60.0), [], "{name}");
+        }
+    }
+
+    #[test]
+    fn a_restock_makes_him_look_again() {
+        let mut game = ship();
+        let load = |game: &mut Game, decoys: f64, noise: f64| {
+            game.number("decoys", decoys);
+            game.number("noise", noise);
+        };
+        load(&mut game, 25.0, 10.0);
+        assert_eq!(depart(&mut game, 30.0), []);
+        load(&mut game, 25.0, 0.0);
+        assert_eq!(depart(&mut game, 100.0), said(&[(8.25, "left_unstocked")]));
+        assert_eq!(depart(&mut game, 30.0), []); // the same thing is still missing
+        load(&mut game, 25.0, 10.0);
+        assert_eq!(depart(&mut game, 30.0), []);
+        load(&mut game, 0.0, 0.0);
+        assert_eq!(depart(&mut game, 100.0), said(&[(8.25, "left_decoys")]));
+        assert_eq!(depart(&mut game, 30.0), []);
+        // The same with fuel, in a ship without launchers.
+        let mut game = ship();
+        for _ in 0..2 {
+            game.number("fuel", 30.0);
+            assert_eq!(depart(&mut game, 100.0), said(&[(8.25, "left_fuel")]));
+            assert_eq!(depart(&mut game, 30.0), []);
+            game.number("fuel", 100.0);
+            assert_eq!(depart(&mut game, 30.0), []);
+        }
+    }
+
+    #[test]
+    fn a_stay_in_armistice_makes_him_look_again() {
+        let mut game = ship();
+        let armistice = |game: &mut Game, yes| game.facts.set("armistice", Some(Value::YesNo(yes)));
+        armistice(&mut game, true);
+        game.number("decoys", 0.0);
+        assert_eq!(depart(&mut game, 100.0), said(&[(8.25, "left_decoys")]));
+        assert_eq!(depart(&mut game, 20.0), []); // 2 minutes after the remark
+        armistice(&mut game, false);
+        game.run(10.0);
+        armistice(&mut game, true);
+        assert_eq!(depart(&mut game, 120.0), []); // a new stay, and it was too short
+        game.facts.set("landed", None); // on foot
+        assert_eq!(game.run(60.0), []);
+        assert_eq!(depart(&mut game, 100.0), said(&[(8.25, "left_decoys")]));
+        // Flying around in it is no reason to speak before the next take-off.
+        assert_eq!(game.run(300.0), []);
+        armistice(&mut game, false);
+        assert_eq!(depart(&mut game, 30.0), said(&[(8.25, "left_decoys")]));
+        assert_eq!(game.run(300.0), []); // without armistice, nothing changes
+        assert_eq!(depart(&mut game, 30.0), []);
     }
 
     #[test]

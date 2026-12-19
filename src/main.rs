@@ -628,6 +628,7 @@ impl App {
             for (name, value) in frame.facts {
                 self.facts.set(name, value);
             }
+            self.facts.count_missing();
             for event in frame.events {
                 let moment = Moment::Event(event);
                 alerts::remember(&self.alerts, &moment, &mut self.facts);

@@ -22,8 +22,15 @@ pub enum Kind {
 #[derive(Default)]
 pub struct Facts {
     values: HashMap<String, Value>,
-    rising: HashMap<String, bool>, // which way a number last went
+    rising: HashMap<String, bool>,              // which way a number last went
+    most: HashMap<(String, &'static str), f64>, // countermeasures that each ship had at best
 }
+
+/// Countermeasures, and the facts that say how many are missing.
+const MISSING: [(&str, &str, &str); 2] = [
+    ("decoys", "decoys_missing", "How many fewer than the most this ship had since the program was started"),
+    ("noise", "noise_missing", "The same for noise charges"),
+];
 
 impl Facts {
     /// None for unknown.
@@ -53,6 +60,23 @@ impl Facts {
         self.rising.get(name).copied()
     }
 
+    /// Works out how many countermeasures are missing. The game does not say how many fit in.
+    pub fn count_missing(&mut self) {
+        let ship = self.text("vehicle");
+        for (name, missing, _) in MISSING {
+            let left = match self.get(name) {
+                Some(Value::Number(left)) => Some(*left),
+                _ => None,
+            };
+            let value = left.map(|left| {
+                let most = self.most.entry((ship.clone(), name)).or_insert(left);
+                *most = most.max(left);
+                Value::Number(*most - left)
+            });
+            self.set(missing, value);
+        }
+    }
+
     /// For people: "98", "yes", "unknown".
     pub fn text(&self, name: &str) -> String {
         match self.get(name) {
@@ -69,6 +93,7 @@ impl Facts {
 /// Facts that every alert can use: name, kind, and what it means.
 pub fn built_in() -> Vec<(&'static str, Kind, &'static str)> {
     let mut all = telemetry::facts();
+    all.extend(MISSING.map(|(_, name, about)| (name, Kind::Number, about)));
     let words = ["on", "off"].map(String::from).to_vec();
     all.push(("helmet", Kind::Words(words), "Your helmet. Comes from `Game.log`, not from telemetry"));
     all
@@ -107,6 +132,26 @@ mod tests {
         assert_eq!(set(Some(4.0)), Some(false));
         assert_eq!(set(Some(f64::NAN)), None);
         assert_eq!(facts.get("fuel"), None);
+    }
+
+    #[test]
+    fn counts_what_is_missing() {
+        let mut facts = Facts::default();
+        let mut missing = |ship: &str, noise: Option<f64>| {
+            facts.set("vehicle", Some(Value::Text(ship.into())));
+            facts.set("noise", noise.map(Value::Number));
+            facts.count_missing();
+            assert_eq!(facts.get("decoys_missing"), None);
+            facts.get("noise_missing").cloned()
+        };
+        let number = |number| Some(Value::Number(number));
+        assert_eq!(missing("Redeemer", Some(0.0)), number(0.0)); // nothing better is known yet
+        assert_eq!(missing("Redeemer", Some(10.0)), number(0.0));
+        assert_eq!(missing("Redeemer", Some(9.0)), number(1.0));
+        assert_eq!(missing("Arrow", Some(5.0)), number(0.0)); // another ship holds fewer
+        assert_eq!(missing("Arrow", None), None);
+        assert_eq!(missing("Redeemer", Some(8.0)), number(2.0));
+        assert_eq!(missing("Redeemer", Some(10.0)), number(0.0));
     }
 
     #[test]

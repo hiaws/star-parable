@@ -36,6 +36,7 @@ pub struct Rule {
     pub follows: Vec<usize>,  // speaks once after one of these has spoken, when `when` holds
     pub within: Option<f64>,  // how long after the other one is over. None: as long as its `ends`
     pub cancel: Vec<Trigger>, // moments after which it no longer follows
+    pub anew: Vec<usize>,     // once one of these has spoken, this one counts as over
     pub say: Option<String>,  // for the Windows voice, if there is no recording
     pub sounds: Vec<String>,  // how the names of fitting sounds start, best first
     pub again: Vec<String>,   // the same for repeats
@@ -305,6 +306,7 @@ fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule,
         follows: Vec::new(),
         within: None,
         cancel: Vec::new(),
+        anew: Vec::new(),
         say: None,
         sounds: vec![name.into()],
         again: Vec::new(),
@@ -340,10 +342,11 @@ fn set(rule: &mut Rule, key: &str, value: &str, names: &[&str], lookup: Lookup) 
         "on" => rule.on.push(Trigger::parse(value)?),
         "cancel" => rule.cancel.push(Trigger::parse(value)?),
         "within" => rule.within = Some(seconds(value)?),
-        "follows" => {
+        "follows" | "anew" => {
+            let rules = if key == "anew" { &mut rule.anew } else { &mut rule.follows };
             for name in list(value) {
                 let found = names.iter().position(|known| *known == name && *known != rule.name);
-                rule.follows.push(found.ok_or(format!("there is no other rule [{name}]"))?);
+                rules.push(found.ok_or(format!("there is no other rule [{name}]"))?);
             }
         }
         "say" => rule.say = Some(check_text(value, lookup)?),
@@ -491,6 +494,7 @@ mod tests {
             ("[a]\nwhen = helmet is on\ncolour = red", ":3: \"colour\" is not"),
             ("[a]\nwhen = helmet is on\nafter = soon", ":3: expected seconds"),
             ("[a]\nwhen = helmet is on\nfollows = a", ":3: there is no other rule"),
+            ("[a]\nwhen = helmet is on\nanew = b", ":3: there is no other rule"),
             ("[a]\nwhen = helmet is on\ncancel = event dead", ":1: [a] can only have"),
             ("[a]\nwhen = helmet is on\nwithin = 5", ":1: [a] can only have"),
             ("[a]\non = event downed\nhello", ":3: expected \"name = value\""),

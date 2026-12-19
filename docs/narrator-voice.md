@@ -84,6 +84,7 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `still_out` | Climbing away with it still out | 13 to 18 | 3.9 to 6.1 |
 | | `gear_in` | It goes in at last | 12 | 4.0 to 4.3 |
 | take-off | `left_fuel` | Took off with less than 35 percent fuel | 11 to 14 | 3.7 to 5.0 |
+| | `left_unstocked` | Took off without replacing used decoys or noise | 12 to 15 | 4.4 to 5.9 |
 | | `left_decoys` | Took off with fewer than 5 decoys | 11 to 14 | 3.9 to 5.8 |
 | | `left_damaged` | Took off with less than 75 percent of the hull | 11 to 14 | 3.8 to 5.3 |
 | | `doors_open` | Took off with open doors | 11 to 14 | 3.3 to 5.0 |

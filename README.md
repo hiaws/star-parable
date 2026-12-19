@@ -26,7 +26,7 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
 | The missile is gone | "The missile is gone, and I was never worried." |
 
-He has 232 lines, and remembers all evening how often you forgot your helmet.
+He has 238 lines, and remembers all evening how often you forgot your helmet.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
 > Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
@@ -50,7 +50,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Ship damage** | A missile is coming while you are in NAV mode, the shields stay down, or the hull is badly damaged | Narrator |
 | **Falling** | Your ship falls towards the ground without thrust. High up he wonders, close to the ground he shouts | Narrator |
 | **Landing gear** | You are about to land without it, or climb away with it still out and wonder why you are so slow | Narrator |
-| **Take-off** | You leave with open doors, little fuel, hardly any decoys or a damaged ship. If you turn around at once to fix that, he notices | Narrator |
+| **Take-off** | You leave with open doors, little fuel, a damaged ship, or without restocking your countermeasures. If you turn around at once to fix that, he notices | Narrator |
 | **Fuel** | Hydrogen or quantum fuel runs low | Narrator |
 | **Food and water** | You are about to starve or die of thirst | Narrator |
 | **Temperature** | Your body gets dangerously cold or hot | Narrator |

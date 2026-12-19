@@ -1,5 +1,14 @@
 # Changes
 
+## 3.1.1
+
+- "Take-off" also notices if you used decoys or noise and leave without replacing them, or have no noise at all.
+  The game does not tell how many missiles are left, so he cannot check those.
+- After a remark, it looks again once you have restocked, or spent 3 minutes in an armistice zone. Until now,
+  every landing made it wait for another 15 minutes, so on short trips it spoke once and never again.
+- New key `anew` for your own alerts: rules that let this one speak again.
+- Two new facts for your own alerts: `decoys_missing` and `noise_missing`.
+
 ## 3.1.0
 
 - The landing gear alert also notices when you forget to put it away. If you climb for more than 5 seconds at

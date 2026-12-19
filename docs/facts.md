@@ -93,6 +93,8 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `ping` | number | Time to the server and back in milliseconds |
 | `packet_loss` | number | Lost data in percent |
 | `server_fps` | number | Frames per second of the server |
+| `decoys_missing` | number | How many fewer than the most this ship had since the program was started |
+| `noise_missing` | number | The same for noise charges |
 | `helmet` | on, off | Your helmet. Comes from `Game.log`, not from telemetry |
 
 Facts come from the game's telemetry, about 20 times a second. Texts are in the language of

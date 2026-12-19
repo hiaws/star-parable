@@ -94,6 +94,7 @@ While something else is playing, the news waits up to 10 seconds. After that it 
 | `follows` | Names of other rules. Once one of them has spoken, this one speaks a single time when `when` holds. See [The relief afterwards](#the-relief-afterwards) | |
 | `within` | With `follows`: how many seconds after the other rule was last true this one may still speak | The `ends` of the other rule |
 | `silent` | `yes` if it says nothing itself, and is only there for rules that follow it | It speaks |
+| `anew` | Names of other rules. Once one of them has spoken, this one counts as over, so that it can speak anew. They can be `silent` | Only `ends` decides |
 | `cancel` | Something that happens, written like `on`. It ends the wait of a rule with `follows`. Several lines are fine | Nothing does |
 
 With `on`, the first number of `repeat` is the shortest time between two times it speaks.

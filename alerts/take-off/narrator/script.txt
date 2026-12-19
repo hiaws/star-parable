@@ -5,6 +5,7 @@
 # Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
 #
 # left_fuel     took off with little hydrogen or quantum fuel. We do not know which
+# left_unstocked  took off without replacing used countermeasures. It can be decoys, noise or both
 # left_decoys   took off with hardly any decoys
 # left_damaged  took off with a damaged ship
 # restocked     turned around after one of these, and nothing is missing any more. We do not
@@ -18,6 +19,13 @@ left_fuel_3 | [sarcastic] Low on fuel before we've even left, so this should be 
 left_fuel_4 | [tired] We've only just taken off, and the fuel is already low.
 left_fuel_5 | [politely] You could have refuelled before take-off, and I only mention it because we're low.
 left_fuel_6 | [resigned] Nobody refuelled the ship, so I've made the next chapter rather short.
+
+left_unstocked_1 | [sighs] We took off without restocking the countermeasures, because last time went so well.
+left_unstocked_2 | [dryly] The countermeasures weren't full, and the pilot left anyway, which saved almost a minute.
+left_unstocked_3 | [politely] You could have restocked the countermeasures, and perhaps had a look at the missiles, too.
+left_unstocked_4 | [tired] Some of the countermeasures are gone, and nobody thought of restocking them.
+left_unstocked_5 | [sarcastic] Why restock the countermeasures, when we can simply hope for friendlier people?
+left_unstocked_6 | [flatly] Restocking the countermeasures was on the list, and the list was apparently left behind.
 
 left_decoys_1 | [dryly] We're nearly out of decoys, and we left without asking for more.
 left_decoys_2 | [sighs] Almost no decoys on board, so let's hope that everybody likes us.
