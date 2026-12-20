@@ -288,15 +288,6 @@ struct Placement {
 }
 
 #[repr(C)]
-struct IconInfo {
-    icon: i32,
-    x: u32,
-    y: u32,
-    mask: Handle,
-    color: Handle,
-}
-
-#[repr(C)]
 struct HighContrast {
     size: u32,
     flags: u32,
@@ -336,7 +327,9 @@ extern "system" {
     fn GetNextDlgTabItem(window: Handle, control: Handle, back: i32) -> Handle;
     fn GetKeyState(key: i32) -> i16;
     fn LoadCursorW(instance: Handle, name: *const u16) -> Handle;
-    fn CreateIconIndirect(info: *const IconInfo) -> Handle;
+    fn LoadImageW(instance: Handle, name: *const u16, kind: u32, width: i32, height: i32, how: u32)
+        -> Handle;
+    fn GetSystemMetrics(which: i32) -> i32;
     fn GetDC(window: Handle) -> Handle;
     fn ReleaseDC(window: Handle, canvas: Handle) -> i32;
     fn DrawTextW(canvas: Handle, text: *const u16, length: i32, area: *mut Rect, format: u32) -> i32;
@@ -409,7 +402,6 @@ extern "system" {
     fn CreateCompatibleDC(canvas: Handle) -> Handle;
     fn DeleteDC(canvas: Handle) -> i32;
     fn CreateCompatibleBitmap(canvas: Handle, width: i32, height: i32) -> Handle;
-    fn CreateBitmap(width: i32, height: i32, planes: u32, bits: u32, data: *const c_void) -> Handle;
     fn BitBlt(
         to: Handle,
         x: i32,
@@ -493,7 +485,6 @@ const WM_DRAWITEM: u32 = 0x2b;
 const WM_SETFONT: u32 = 0x30;
 const WM_NOTIFY: u32 = 0x4e;
 const WM_CONTEXTMENU: u32 = 0x7b;
-const WM_SETICON: u32 = 0x80;
 const WM_KEYDOWN: u32 = 0x100;
 const WM_CHAR: u32 = 0x102;
 const WM_COMMAND: u32 = 0x111;
@@ -911,6 +902,15 @@ unsafe fn label_widths(canvas: Handle, label: &str) -> (i32, i32) {
     (width, key)
 }
 
+/// The icon in the program (see build.rs) in the size that Windows wants for `metric`, a
+/// SM_CX… number. Without it, the window has the usual one of Windows.
+///
+/// SAFETY: `instance` must be this program.
+unsafe fn app_icon(instance: Handle, metric: i32) -> Handle {
+    let size = GetSystemMetrics(metric);
+    LoadImageW(instance, 1 as *const u16, 1, size, size, 0) // icon group 1, as it is
+}
+
 /// Writes a text, and its key as one of a keyboard, so that it does not get in the way of reading.
 ///
 /// SAFETY: `canvas` and `font` must be valid.
@@ -1097,12 +1097,12 @@ pub fn open(title: &str) -> Control {
             class_extra: 0,
             window_extra: 0,
             instance,
-            icon: null_mut(),
+            icon: app_icon(instance, 11), // large: for the taskbar and Alt+Tab
             cursor: LoadCursorW(null_mut(), 32512 as *const u16), // the usual arrow
             background: null_mut(),
             menu: null(),
             name: name.as_ptr(),
-            small_icon: null_mut(),
+            small_icon: app_icon(instance, 49), // small: in the title bar
         });
         let style = 0x00cf_0000 | 0x0200_0000; // an ordinary one that does not draw over what is in it
         CreateWindowExW(
@@ -1615,37 +1615,6 @@ impl Control {
         (area.right, area.bottom)
     }
 
-    /// Draws a little page as the picture of the window.
-    pub fn draw_icon(self, paper: Color, ink: Color, accent: Color) {
-        const SIZE: i32 = 32;
-        let area = |left, top, right, bottom| Rect { left, top, right, bottom };
-        // SAFETY: everything that is created here is selected, used and deleted in order. A
-        // mask of zeros means that the whole picture can be seen.
-        unsafe {
-            let screen = GetDC(null_mut());
-            let canvas = CreateCompatibleDC(screen);
-            let picture = CreateCompatibleBitmap(screen, SIZE, SIZE);
-            let before = SelectObject(canvas, picture);
-            fill(canvas, &area(0, 0, SIZE, SIZE), ink);
-            fill(canvas, &area(3, 2, 29, 30), paper);
-            fill(canvas, &area(3, 2, 7, 30), accent);
-            for (line, right) in [26, 24, 26, 18].into_iter().enumerate() {
-                let top = 7 + 5 * line as i32;
-                fill(canvas, &area(10, top, right, top + 2), ink);
-            }
-            SelectObject(canvas, before);
-            let mask = CreateBitmap(SIZE, SIZE, 1, 1, [0u8; 128].as_ptr() as *const c_void);
-            let icon = CreateIconIndirect(&IconInfo { icon: 1, x: 0, y: 0, mask, color: picture });
-            for which in [0, 1] {
-                self.send(WM_SETICON, which, icon as isize);
-            }
-            DeleteObject(mask);
-            DeleteObject(picture);
-            DeleteDC(canvas);
-            ReleaseDC(null_mut(), screen);
-        }
-    }
-
     // ------------------------------------------------------------ sliders
 
     pub fn position(self) -> i32 {
@@ -2015,7 +1984,6 @@ mod tests {
             (size_of::<ParaFormat>(), 188),
             (size_of::<ScrollInfo>(), 28),
             (size_of::<Placement>(), 44),
-            (size_of::<IconInfo>(), 32),
             (size_of::<HighContrast>(), 16),
         ];
         for (number, (ours, theirs)) in sizes.into_iter().enumerate() {

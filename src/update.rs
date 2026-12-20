@@ -1,5 +1,5 @@
-//! Whether there is a newer release, asked once after every start, and its download, but only
-//! once the player wants it.
+//! Whether there is a newer release, asked after every start and then every 15 minutes while
+//! the player wants to know, and its download, but only once the player wants it.
 //!
 //! GitHub answers the first address with the one of the latest release, which ends with its
 //! version. Nothing else is read. What happens to the download is in install.rs.
@@ -8,7 +8,8 @@ use crate::install::{self, Package, Preparation, Source, Step};
 use crate::screen::{self, log, Notice, Style};
 use crate::win;
 use std::path::PathBuf;
-use std::sync::mpsc::{channel, Receiver};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::time::{Duration, Instant};
 
 const HOST: &str = "github.com";
 const PATH: &str = "/hiaws/star-parable/releases/latest";
@@ -17,13 +18,15 @@ const FILES: &str = "/hiaws/star-parable/releases/download/v";
 const STORE: &str = ".githubusercontent.com"; // where GitHub keeps the files of releases
 
 const PAGE: &str = "Open download page";
+const AGAIN: Duration = Duration::from_secs(15 * 60); // between two questions to GitHub
 
 /// Everything about new versions that the player sees, from the news to the new program.
 pub struct Updater {
-    home: PathBuf, // the folder of the program
-    watch: bool,   // whether to look for new releases at every start
-    release: Option<Receiver<String>>,
-    version: Option<String>, // a newer one that is out
+    home: PathBuf,                     // the folder of the program
+    watch: bool,                       // whether to look for new releases
+    next: Option<Instant>,             // when to ask GitHub again, if it watches
+    release: Option<Receiver<String>>, // the answer to the question on its way
+    version: Option<String>,           // a newer one that is out
     state: State,
 }
 
@@ -39,27 +42,24 @@ enum State {
 impl Updater {
     /// `watch` is the setting, and `look_now` whether to ask GitHub now.
     pub fn new(home: PathBuf, watch: bool, look_now: bool) -> Updater {
-        let release = (watch && look_now).then(look);
-        Updater { home, watch, release, version: None, state: State::Idle }
+        let next = (watch && look_now).then(Instant::now);
+        Updater { home, watch, next, release: None, version: None, state: State::Idle }
     }
 
-    /// Whether it looks for new releases at every start.
+    /// Whether it looks for new releases.
     pub fn watches(&self) -> bool {
         self.watch
     }
 
     /// Switches looking for new releases on or off, and returns which it is now. Switched on,
-    /// it asks right away, unless it knows already. Switched off, it forgets the news, but
+    /// it asks right away, and then every 15 minutes. Switched off, it forgets the news, but
     /// not an update that is on its way.
     pub fn switch(&mut self) -> bool {
         self.watch = !self.watch;
-        if self.watch && self.version.is_none() && self.release.is_none() {
-            self.release = Some(look());
-        } else if !self.watch {
-            self.release = None;
-            if matches!(self.state, State::Idle) {
-                self.version = None;
-            }
+        self.release = None;
+        self.next = self.watch.then(Instant::now);
+        if !self.watch && matches!(self.state, State::Idle) {
+            self.version = None;
         }
         self.watch
     }
@@ -155,12 +155,28 @@ impl Updater {
     /// Goes on with whatever is on its way. `quiet` is whether nobody speaks right now: the
     /// program may only start again then.
     pub fn step(&mut self, quiet: bool) {
-        if let Some(version) = self.release.as_ref().and_then(|release| release.try_recv().ok()) {
-            let what = if screen::has_window() { "update" } else { "open the download page" };
-            let mine = env!("CARGO_PKG_VERSION");
-            log(Style::Notice, &format!("Version {version} is out, and this is {mine}. Press N to {what}."));
-            self.version = Some(version);
-            self.release = None;
+        match self.release.as_ref().map(|release| release.try_recv()) {
+            Some(Ok(version)) => {
+                // Told once for each version, however often it is asked.
+                if self.version.as_ref() != Some(&version) {
+                    let what = if screen::has_window() { "update" } else { "open the download page" };
+                    let mine = env!("CARGO_PKG_VERSION");
+                    log(
+                        Style::Notice,
+                        &format!("Version {version} is out, and this is {mine}. Press N to {what}."),
+                    );
+                    self.version = Some(version);
+                }
+                self.release = None;
+            }
+            Some(Err(TryRecvError::Disconnected)) => self.release = None, // nothing newer, or offline
+            _ => {}
+        }
+        // Not while an update is on its way, which could then change under the player's hands.
+        let idle = matches!(self.state, State::Idle | State::Failed(..));
+        if idle && self.release.is_none() && self.next.map_or(false, |next| Instant::now() >= next) {
+            self.release = Some(look());
+            self.next = Some(Instant::now() + AGAIN);
         }
         if quiet && matches!(self.state, State::Ready(..)) {
             if let State::Ready(package, own) = std::mem::replace(&mut self.state, State::Idle) {
@@ -256,6 +272,27 @@ pub fn numbers(version: &str) -> Option<[u32; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switched_on_it_asks_now_and_every_15_minutes() {
+        let mut updater = Updater::new(PathBuf::new(), false, true);
+        assert!(updater.next.is_none(), "off, it never asks");
+        assert!(updater.switch() && updater.next.map_or(false, |next| next <= Instant::now()));
+        updater.next = None; // no question to GitHub in a test
+        for answer in ["9.0.0", "9.0.0", "9.1.0"] {
+            let (send, receive) = channel();
+            send.send(answer.to_string()).unwrap();
+            updater.release = Some(receive);
+            updater.step(false);
+            assert_eq!((updater.version(), updater.release.is_none()), (Some(answer), true));
+        }
+        let (send, receive) = channel::<String>();
+        drop(send); // nothing newer, or offline
+        updater.release = Some(receive);
+        updater.step(false);
+        assert!(updater.release.is_none() && updater.version() == Some("9.1.0"), "it may ask again");
+        assert_eq!(AGAIN, Duration::from_secs(900));
+    }
 
     #[test]
     fn switched_off_it_forgets_the_news() {

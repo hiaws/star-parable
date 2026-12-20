@@ -14,28 +14,28 @@ The Star Parable reads the game's telemetry and its log file, and tells you abou
 early: no air and no helmet, a missile while you cannot drop decoys, a landing without landing gear. If you
 ignore him, he takes it personally. Once the danger is over, he is relieved, and takes the credit.
 
-| When | What he says | Listen |
-|---|---|---|
-| No air, helmet off | "The pilot put the helmet on, because there was no air." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/helmet-off.mp3) |
-| Still off | "I said the pilot put the helmet ON." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/still-off.mp3) |
-| A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/missile.mp3) |
-| No landing gear | "The landing gear, please, I really shouldn't have to ask." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/landing-gear.mp3) |
-| Climbing with the landing gear still out | "I see the landing gear is still out, in case the sky turns out to have a floor." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/gear-still-out.mp3) |
-| Leaving without refuelling | "We took off without refuelling, because planning is for other people." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/no-refuelling.mp3) |
-| Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/fuel-low.mp3) |
-| You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/thirst.mp3) |
-| The missile is gone | "The missile is gone, and I was never worried." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/missile-gone.mp3) |
-| Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/favorite-contract.mp3) |
-| Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/anyone-there.mp3) |
-| You drop dead in a safe place | "Who did that? It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/out-of-the-blue.mp3) |
-| You crash | "Ah, the ground. It had been there the whole time, which, in fairness to the pilot, nobody mentioned in the briefing." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/crash.mp3) |
-| Your fourth crash of the evening | "Another one. By now the ground recognises the pilot, and it has started to wave whenever a ship comes in." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/another-crash.mp3) |
-| You run out of air after all | "Oh, you weren't holding your breath for effect, then. I had assumed it was some sort of dramatic pause." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/suffocated.mp3) |
+| When | What he says |
+|---|---|
+| No air, helmet off | "The pilot put the helmet on, because there was no air." |
+| Still off | "I said the pilot put the helmet ON." |
+| A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" |
+| No landing gear | "The landing gear, please, I really shouldn't have to ask." |
+| Climbing with the landing gear still out | "I see the landing gear is still out, in case the sky turns out to have a floor." |
+| Leaving without refuelling | "We took off without refuelling, because planning is for other people." |
+| Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." |
+| You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
+| The missile is gone | "The missile is gone, and I was never worried." |
+| Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." |
+| Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" |
+| You drop dead in a safe place | "Who did that? It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache." |
+| You crash | "Ah, the ground. It had been there the whole time, which, in fairness to the pilot, nobody mentioned in the briefing." |
+| Your fourth crash of the evening | "Another one. By now the ground recognises the pilot, and it has started to wave whenever a ship comes in." |
+| You run out of air after all | "Oh, you weren't holding your breath for effect, then. I had assumed it was some sort of dramatic pause." |
 
 He has 372 lines, and remembers all evening how often you forgot your helmet.
 
 He also speaks German, with 372 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
-läuft." ([▶ listen](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/german-doors-open.mp3)) That is a [separate download](#install). The window itself stays in English.
+läuft." That is a [separate download](#install). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
 > Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
@@ -99,7 +99,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
   alerts can use, and **Copy all** puts both on the clipboard for a bug report. If you don't
   need it, **Hide console** leaves more room for the story.
 
-It is dark, like the place where you play. **Light mode** turns it into ink on paper.
+It is dark, like the place where you play. The sun at the top turns it into ink on paper, and the moon back.
 
 Everything works with the mouse, and with these keys:
 
@@ -114,7 +114,7 @@ Everything works with the mouse, and with these keys:
 | **U** | Lets everything that is blocked speak again |
 | **I** | Switches between the console and what is known right now |
 | **N** | Updates to a new version, if there is one |
-| **W** | Watches for updates at every start, or stops |
+| **W** | Watches for updates, or stops |
 | **D** | Switches between dark and light |
 | **Ctrl** with **+** **-** **0** | Makes the text larger, smaller, or normal again |
 
@@ -165,10 +165,10 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **Your data stays on your PC.** It reads the telemetry and `Game.log` of your game, and neither
   records nor sends any of it. To know your favorite contracts, it also looks through the older logs of the last
   30 days, which the game keeps in `logbackups`.
-- **It looks for new releases.** At every start, it asks GitHub for the number of the latest one, and tells you if
-  yours is older. It downloads that one only if you click **Update now** or press **N**, and only from GitHub. GitHub
-  sees your IP address, as with any website, and nothing about you or your game. To switch the question off, click
-  **Watch for updates** above the console, or start it once with `--updates off`.
+- **It looks for new releases.** At every start and then every 15 minutes, it asks GitHub for the number of the latest
+  one, and tells you if yours is older. It downloads that one only if you click **Update now** or press **N**, and only
+  from GitHub. GitHub sees your IP address, as with any website, and nothing about you or your game. To switch the
+  question off, click **Updates** at the top of the window, or start it once with `--updates off`.
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
   else from that file and changes nothing in it.
@@ -237,6 +237,7 @@ flowchart LR
 | [src/update.rs](src/update.rs) | The only code that uses the internet. It asks GitHub for the number of the latest release, and downloads it if you want |
 | [src/install.rs](src/install.rs) | Puts a new version in the place of the old one, and everything back if that fails |
 | [src/win.rs](src/win.rs) | Every other call to Windows. Only this file and controls.rs have `unsafe` code |
+| [build.rs](build.rs) | Puts the icon, [icon/StarParable.ico](icon/StarParable.ico), into the program |
 | [tools/prepare-recordings.ps1](tools/prepare-recordings.ps1) | Makes new recordings as loud as ours. The program does not use it |
 
 </details>

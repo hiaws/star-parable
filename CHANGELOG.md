@@ -1,5 +1,15 @@
 # Changes
 
+## 4.3.0
+
+- A real icon: the pilot's helmet, with an open book in the visor. Windows shows it for the program file, in the taskbar
+  and on the window, in place of the little page.
+- The switch for updates moved to the top of the window, next to the language, because it is a setting and not part of the
+  console. Where there is room it says "Watch for updates", otherwise "Updates".
+- "Light mode" is a sun now, and "Dark mode" a moon, so that the top of the window fits in one row.
+- While it watches, it asks GitHub again every 15 minutes, so a new version shows up without a restart. Each version is
+  told only once.
+
 ## 4.2.0
 
 - "Watch for updates" above the console, or W, switches the question for new versions on and off. Switched on, it

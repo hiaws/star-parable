@@ -56,7 +56,7 @@ Below, the console: the same in the words of a log. "Known right now" shows ever
 alerts can use. "Copy all" copies both, for a bug report. "Hide console" leaves more room
 for the story.
 
-The window is dark. "Light mode" at the top changes that. It remembers its look, size and
+The window is dark. The sun at the top changes that, and the moon back. It remembers its look, size and
 place. If you prefer a console, start it like this:
 
   .\StarParable.exe --console
@@ -78,7 +78,7 @@ Everything also works with the mouse. Click the window, then:
   U      let everything that you blocked speak again
   I      show everything that is known right now, or the console again
   N      update. Only there if a new version is out
-  W      watch for updates at every start, or stop. You can still drop a new version on
+  W      watch for updates, or stop. You can still drop a new version on
          the window when it is off
   D      switch between dark and light
   Ctrl   with + or - makes the text larger or smaller, and with 0 normal again
@@ -142,11 +142,11 @@ YOUR DATA
   log, and Game.log. To know your favorite contracts, it also looks through the older logs
   of the last 30 days, which the game keeps in the logbackups folder.
 - None of that is recorded or sent anywhere.
-- At every start, it asks GitHub for the number of the latest version, and tells you if yours
-  is older. It downloads that one only if you click "Update now" or press N, and only from
-  GitHub. GitHub sees your IP address, as with any website, and nothing about you or your
-  game. To switch the question off, click "Watch for updates" above the console,
-  or start it once like this:
+- At every start and then every 15 minutes, it asks GitHub for the number of the latest
+  version, and tells you if yours is older. It downloads that one only if you click
+  "Update now" or press N, and only from GitHub. GitHub sees your IP address, as with any
+  website, and nothing about you or your game. To switch the question off, click "Updates"
+  at the top of the window, or start it once like this:
     .\StarParable.exe --updates off
 - It reads the telemetry passphrase from the settings of the game, in this file next to
   Game.log, takes nothing else from it and changes nothing in it:

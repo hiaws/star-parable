@@ -17,6 +17,9 @@ const CONSOLE_FONT: &str = "Consolas";
 const CONSOLE_SIZE: f64 = 10.0;
 const FONT: &str = "Segoe UI";
 const FONT_SIZE: f64 = 10.0;
+const ICONS: &str = "Segoe MDL2 Assets"; // part of Windows 10 and 11
+const SUN: &str = "\u{E706} (D)"; // light mode, and the moon dark mode
+const MOON: &str = "\u{E708} (D)";
 const ZOOMS: [i32; 9] = [80, 90, 100, 110, 125, 150, 175, 200, 250]; // percent
 const NORMAL: usize = 2;
 const SIZE: (i32, i32) = (1200, 880); // at first, on a screen of normal resolution
@@ -238,6 +241,7 @@ struct Fonts {
     normal: Font,
     bold: Font,
     story: Font,
+    icons: Font,
 }
 
 /// A text and a button with a background in color, above everything else. A button without a
@@ -780,7 +784,7 @@ impl Ui {
                 tab.set_font(if shown { fonts.bold } else { fonts.normal });
             }
         }
-        for button in [self.updates, self.copy, self.fold] {
+        for button in [self.copy, self.fold] {
             button.set_look(Look { paper, ..usual });
         }
         self.fold.set_text(if self.folded { "Show console" } else { "Hide console" });
@@ -872,6 +876,7 @@ impl Ui {
             normal: controls::font(FONT, FONT_SIZE * zoom, false),
             bold: controls::font(FONT, FONT_SIZE * zoom, true),
             story: controls::font(STORY_FONT, 14.0 * zoom, false),
+            icons: controls::font(ICONS, 12.0 * zoom, false),
         };
         for control in self.controls() {
             if control != self.story && control != self.console {
@@ -879,6 +884,7 @@ impl Ui {
             }
         }
         self.status.set_font(fonts.bold);
+        self.theme.set_font(fonts.icons);
         self.story_title.set_font(fonts.story);
         self.alerts_title.set_font(fonts.story);
         for bar in [&self.version, &self.problem] {
@@ -889,7 +895,7 @@ impl Ui {
         [self.alerts, self.facts].iter().for_each(|list| list.set_row_height(high));
         self.zoomed = false; // the pages follow once they have a size
         if let Some(old) = self.fonts.replace(fonts) {
-            [old.normal, old.bold, old.story].into_iter().for_each(Font::delete);
+            [old.normal, old.bold, old.story, old.icons].into_iter().for_each(Font::delete);
         }
         self.change_tabs();
     }
@@ -927,12 +933,11 @@ impl Ui {
             control.set_look(on_paper);
         }
         self.window.set_look(on_desk);
-        self.window.draw_icon(LIGHT.paper, LIGHT.ink, LIGHT.urgent);
         self.window.color_title((!controls::high_contrast()).then_some((desk, ink)));
         for control in [self.volume, self.filter_label] {
             control.set_look(on_desk);
         }
-        for control in [self.language, self.theme] {
+        for control in [self.language, self.updates, self.theme] {
             control.set_look(Look { paper: button, ..on_desk });
         }
         for control in [self.test, self.block_last, self.unblock_all, self.unblock] {
@@ -958,7 +963,7 @@ impl Ui {
         for control in [self.story, self.alerts, self.facts] {
             control.darken(dark);
         }
-        self.theme.set_text(if self.light { "Dark mode (D)" } else { "Light mode (D)" });
+        self.theme.set_text(if self.light { MOON } else { SUN });
         self.color_status();
         self.change_tabs();
         self.color_rows();
@@ -1006,6 +1011,7 @@ impl Ui {
             self.filter_label,
             self.filter,
             self.language,
+            self.updates,
             self.theme,
             self.test,
             self.block_last,
@@ -1022,7 +1028,6 @@ impl Ui {
             self.unblock,
             self.console_tab,
             self.facts_tab,
-            self.updates,
             self.copy,
             self.fold,
             self.console,
@@ -1074,10 +1079,10 @@ impl Ui {
         // continues in the next row.
         let (mut x, mut y) = (edge, unit(12));
         let volume = fonts.normal.measure("Volume 100%", width).0 + unit(4);
-        let wide_field = unit(150);
+        let wide_field = unit(130);
         let mut groups = vec![
             vec![(self.status, label(self.status, fonts.bold) + gap, line)],
-            vec![(self.volume_text, volume, line), (self.volume, unit(130), high)],
+            vec![(self.volume_text, volume, line), (self.volume, unit(110), high)],
             vec![
                 (self.filter_label, label(self.filter_label, fonts.normal) + gap, high),
                 (self.filter, wide_field, high),
@@ -1087,11 +1092,26 @@ impl Ui {
         if self.panel.choice.is_some() {
             groups.push(vec![(self.language, button(self.language), high)]);
         }
+        let on = if self.panel.updates { "On" } else { "Off" };
+        let long = format!("Watch for updates: {on} (W)");
+        groups.push(vec![(self.updates, fonts.bold.label(&long) + unit(24), high)]);
         if !controls::high_contrast() {
-            groups.push(vec![(self.theme, button(self.theme), high)]);
+            groups.push(vec![(self.theme, fonts.icons.label(&self.theme.text()) + unit(24), high)]);
         }
         let size_of = |group: &[(Control, i32, i32)]| group.iter().map(|(_, wide, _)| wide).sum::<i32>();
-        let total: i32 = groups.iter().map(|group| size_of(group) + 2 * gap).sum::<i32>() - 2 * gap;
+        let total_of = |groups: &[Vec<(Control, i32, i32)>]| {
+            groups.iter().map(|group| size_of(group) + 2 * gap).sum::<i32>() - 2 * gap
+        };
+        let mut text = long;
+        if total_of(&groups) > inside {
+            text = format!("Updates: {on} (W)");
+            let updates = groups.iter_mut().flatten().find(|(control, ..)| *control == self.updates);
+            updates.into_iter().for_each(|entry| entry.1 = fonts.bold.label(&text) + unit(24));
+        }
+        if self.updates.text() != text {
+            self.updates.set_text(&text);
+        }
+        let total = total_of(&groups);
         for (number, group) in groups.iter().enumerate() {
             if number == sounds && total <= inside {
                 x = width - edge - groups[sounds..].iter().map(|group| size_of(group) + gap).sum::<i32>()
@@ -1235,19 +1255,6 @@ impl Ui {
         let last = width - edge - gap - fold;
         places.push((self.fold, at(last, y + gap, fold, high)));
         places.push((self.copy, at(last - gap - copy, y + gap, copy, high)));
-        // Whether it looks for new versions, in short if there is not enough room.
-        let tabs = edge + gap + tab + unit(4) + button(self.facts_tab) + 2 * gap;
-        let on = if self.panel.updates { "On" } else { "Off" };
-        let long = format!("Watch for updates: {on} (W)");
-        let text = match fonts.bold.label(&long) + unit(24) <= last - 2 * gap - copy - tabs {
-            true => long,
-            false => format!("Updates: {on} (W)"),
-        };
-        if self.updates.text() != text {
-            self.updates.set_text(&text);
-        }
-        let updates = button(self.updates);
-        places.push((self.updates, at(last - 2 * gap - copy - updates, y + gap, updates, high)));
         if !self.folded {
             let shown = if self.shows_facts { self.facts } else { self.console };
             let top = y + 2 * gap + high;

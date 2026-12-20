@@ -52,7 +52,8 @@ For maintainers:
 3. Run `build.ps1` and try `dist\StarParable` in the game.
 4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
    `StarParable.zip` and `StarParable-German.zip` and makes a draft release with them.
-5. Read the draft on GitHub and publish it as the latest release. From then on, everybody who starts an older
+5. Read the draft on GitHub and publish it as the latest release, or push a tag such as `publish-v3.1.0`, which the
+   Publish workflow takes as the word to do that. From then on, everybody who starts an older
    version, from 3.1.0 on, is told about it, and from 4.0.1 on can install it with a click.
 
 Versions that players already have install the new one, so some things must never change: the names of both `.zip`

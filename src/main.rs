@@ -91,7 +91,7 @@ Spoken alerts for Star Citizen. Unofficial fan project.
   --volume 0-100   volume for this run (default: the last one you set, or 50)
   --language NAME  language for this run, such as german (default: the last one you chose)
   --filter TEXT    only play sounds with this in their name, for this run
-  --updates on/off look for a new release at every start, or never again (default: on)
+  --updates on/off look for a new release every 15 minutes, or never again (default: on)
   --test           play every sound once and exit
   --check          check the files of all alerts and exit
   --facts          list everything an alert can use and exit
@@ -111,7 +111,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
   U         let blocked alerts speak again
   I         show everything known right now
   N         update, if there is a new release. In a console, open the download page
-  W         watch for updates at every start, or stop
+  W         watch for updates every 15 minutes, or stop
   D         switch the window between dark and light
 
 Put your own sounds and alerts in the my-alerts folder. The guides are in the docs folder.";
@@ -474,7 +474,7 @@ impl App {
                 saved(settings::save_updates(on));
                 let text = match on {
                     true => {
-                        "Watching for updates: it asks GitHub for the latest version at every start, and now."
+                        "Watching for updates: it asks GitHub for the latest version now, and every 15 minutes."
                     }
                     false => {
                         "No longer watching for updates. A new version can still be dropped on the window."
