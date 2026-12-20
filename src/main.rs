@@ -21,7 +21,8 @@
 //!   controls.rs   what the window is made of: buttons, lists and text of Windows
 //!   settings.rs   what the program remembers
 //!   profile.rs    the passphrase, from the game's own settings
-//!   update.rs     whether there is a new release
+//!   update.rs     whether there is a new release, and its download
+//!   install.rs    puts a new version in the place of this one
 //!   http2.rs      the connection to the game, only ever to 127.0.0.1
 //!   hpack.rs      a part of HTTP/2
 //!   win.rs        every other call to Windows
@@ -41,6 +42,7 @@ mod facts;
 mod gamelog;
 mod hpack;
 mod http2;
+mod install;
 mod profile;
 mod screen;
 mod settings;
@@ -62,8 +64,8 @@ use screen::{log, Known, Order, Panel, Row, Style, Told, Trigger};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
+use update::Updater;
 use visits::Visits;
 use voice::{Heard, Voice};
 
@@ -108,7 +110,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
   B         block the last alert until you close the program, if it has gone wild
   U         let blocked alerts speak again
   I         show everything known right now
-  N         open the download page, if there is a new release
+  N         update, if there is a new release. In a console, open the download page
   D         switch the window between dark and light
 
 Put your own sounds and alerts in the my-alerts folder. The guides are in the docs folder.";
@@ -226,8 +228,7 @@ struct App {
     connected: bool,                    // we are right now
     typing: Option<(Typing, String)>,   // what the player has typed so far
     triggers: HashMap<String, Trigger>, // when each alert last spoke
-    release: Option<Receiver<String>>,  // will say if there is a new one
-    new_version: Option<String>,
+    updater: Updater,
     broken: Option<String>,   // an alert that does not work
     no_log: bool,             // Game.log is not where it should be
     question: Option<String>, // why we need a passphrase, if we do
@@ -241,6 +242,8 @@ impl App {
         let saved = if options.test { String::new() } else { settings::filter() };
         let filter = options.filter.clone().unwrap_or(saved);
         let chosen = options.voice.clone().or_else(settings::voice).unwrap_or(DEFAULT_VOICE.into());
+        let home = roots[0].parent().map_or_else(PathBuf::new, PathBuf::from);
+        let updater = Updater::new(home, !options.test && options.updates.unwrap_or_else(settings::updates));
         let mut app = App {
             voice: Voice::new(roots[1].clone(), &chosen, &filter),
             volume: options.volume.unwrap_or_else(settings::volume),
@@ -268,8 +271,7 @@ impl App {
             connected: false,
             typing: None,
             triggers: HashMap::new(),
-            release: None,
-            new_version: None,
+            updater,
             broken: None,
             no_log: false,
             question: None,
@@ -347,7 +349,8 @@ impl App {
             choice: self.voice.choice(),
             voice: self.voice.chosen(),
             filter: self.voice.filter().into(),
-            new_version: self.new_version.clone(),
+            new_version: self.updater.version().map(String::from),
+            update: self.updater.notice(),
             problem: self.broken.clone().or_else(|| self.no_log.then(|| NO_LOG.into())),
             passphrase: self.question.clone(),
             typing: self.typing.as_ref().map(|(what, text)| format!("{}{text}", what.question())),
@@ -370,6 +373,8 @@ impl App {
                     Some((what, text)) => self.type_key(what, text, key),
                     None => self.handle_key(key),
                 },
+                Order::Instead => self.updater.instead(),
+                Order::Install(file) => self.updater.take(file),
                 Order::Volume(volume) => self.set_volume(volume),
                 Order::Switch(id, on) => self.switch(&id, on),
                 Order::Block(name) => {
@@ -461,11 +466,7 @@ impl App {
                 false => log(Style::Plain, "Nothing is blocked."),
             },
             'i' => self.show_facts(),
-            'n' if self.new_version.is_some() => {
-                if !update::open_page() {
-                    log(Style::Plain, "Windows could not open the download page in a browser.");
-                }
-            }
+            'n' => self.updater.press(),
             '\u{3}' => win::quit(), // Ctrl+C
             _ => {}
         }
@@ -554,22 +555,9 @@ impl App {
         log(Style::Plain, &format!("Unknown: {}", unknown.join(", ")));
     }
 
-    /// Says once if there is a new release. He doesn't: it can wait.
-    fn look_for_release(&mut self) {
-        if let Some(version) = self.release.as_ref().and_then(|release| release.try_recv().ok()) {
-            let mine = env!("CARGO_PKG_VERSION");
-            log(
-                Style::Notice,
-                &format!("Version {version} is out, and this is {mine}. Press N to open the download page."),
-            );
-            self.new_version = Some(version);
-            self.release = None;
-        }
-    }
-
     /// Looks at the log and the files if it is time, and lets the alerts speak.
     fn step(&mut self) {
-        self.look_for_release();
+        self.updater.step(self.voice.speaking(&self.alerts).is_none());
         let now = self.start.elapsed().as_secs_f64();
         if now >= self.next_file_check {
             self.next_file_check = now + READ_ALERTS;
@@ -793,12 +781,11 @@ impl App {
         if let Some(on) = self.options.updates {
             saved(settings::save_updates(on));
         }
-        if self.options.updates.unwrap_or_else(settings::updates) {
-            self.release = Some(update::look());
-        }
         screen::start();
         let stop = if screen::has_window() { "Closing" } else { "Ctrl+C or closing" };
         log(Style::Plain, &format!("{NAME} is watching. {stop} this window stops it."));
+        let arrived = self.roots[0].parent().and_then(install::arrived);
+        arrived.iter().for_each(|text| log(Style::Good, text));
         self.describe();
         if !screen::has_panel() {
             println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.choice()));

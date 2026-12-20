@@ -77,7 +77,7 @@ Everything also works with the mouse. Click the window, then:
          It stays quiet until you close this program, even if the game crashes
   U      let everything that you blocked speak again
   I      show everything that is known right now, or the console again
-  N      open the download page. Only there if a new version is out
+  N      update. Only there if a new version is out
   D      switch between dark and light
   Ctrl   with + or - makes the text larger or smaller, and with 0 normal again
 
@@ -88,10 +88,20 @@ It remembers what you change, except for B. To set something for one run only:
 The filter never silences an alert. If it leaves no sound that fits, another one plays.
 
 
+UPDATES
+-------
+When a new version is out, a green bar says so. Click "Update now": it downloads the new
+version, puts it in the place of the old one and starts again. Or drop the .zip of a version
+on the window, and it does the same without a download.
+
+It never does that unless you tell it to. Your my-alerts folder and your settings stay as
+they are. The version before stays in the folder old-version until the next update. If
+something goes wrong, everything goes back to how it was, and the bar says why.
+
+
 YOUR OWN SOUNDS AND ALERTS
 --------------------------
-Put them in the my-alerts folder. README.txt in there explains how. When you get a new
-version, copy your my-alerts folder over.
+Put them in the my-alerts folder. README.txt in there explains how. Updates leave it alone.
 
 These guides are in the docs folder and open in any text editor:
 
@@ -131,8 +141,9 @@ YOUR DATA
   of the last 30 days, which the game keeps in the logbackups folder.
 - None of that is recorded or sent anywhere.
 - At every start, it asks GitHub for the number of the latest version, and tells you if yours
-  is older. It downloads nothing. GitHub sees your IP address, as with any website, and
-  nothing about you or your game. To switch this off for good, start it once like this:
+  is older. It downloads that one only if you click "Update now" or press N, and only from
+  GitHub. GitHub sees your IP address, as with any website, and nothing about you or your
+  game. To switch the question off for good, start it once like this:
     .\StarParable.exe --updates off
 - It reads the telemetry passphrase from the settings of the game, in this file next to
   Game.log, takes nothing else from it and changes nothing in it:

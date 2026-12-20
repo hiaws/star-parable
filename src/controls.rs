@@ -9,7 +9,9 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
-use std::ffi::c_void;
+use std::ffi::{c_void, OsString};
+use std::os::windows::ffi::OsStringExt;
+use std::path::PathBuf;
 use std::ptr::{null, null_mut};
 
 type Handle = *mut c_void;
@@ -44,8 +46,9 @@ pub enum Event {
     Key(char),                   // a letter outside of a field
     Enter(Control),
     Escape,
-    Zoom(i32), // 1 larger, -1 smaller, 0 back to normal
-    Colors,    // the player chose other ones in Windows
+    Zoom(i32),     // 1 larger, -1 smaller, 0 back to normal
+    Colors,        // the player chose other ones in Windows
+    Drop(PathBuf), // a file
     Close,
 }
 
@@ -371,6 +374,13 @@ extern "system" {
     fn CloseClipboard() -> i32;
 }
 
+#[link(name = "shell32")]
+extern "system" {
+    fn DragAcceptFiles(window: Handle, accept: i32);
+    fn DragQueryFileW(files: Handle, number: u32, name: *mut u16, size: u32) -> u32;
+    fn DragFinish(files: Handle);
+}
+
 #[link(name = "gdi32")]
 extern "system" {
     fn CreateFontW(
@@ -494,6 +504,7 @@ const WM_CTLCOLOREDIT: u32 = 0x133;
 const WM_CTLCOLORBTN: u32 = 0x135;
 const WM_CTLCOLORSTATIC: u32 = 0x138;
 const WM_LBUTTONDOWN: u32 = 0x201;
+const WM_DROPFILES: u32 = 0x233;
 const WM_DPICHANGED: u32 = 0x2e0;
 const WM_USER: u32 = 0x400;
 const WM_APP: u32 = 0x8000;
@@ -707,6 +718,16 @@ extern "system" fn on_message(window: Handle, message: u32, w: usize, l: isize) 
                     CARET_TIMER => Event::Caret(Control(MOVED.with(Cell::get))),
                     _ => Event::Updates,
                 });
+                return 0;
+            }
+            WM_DROPFILES => {
+                let files = w as Handle;
+                let mut name = vec![0; DragQueryFileW(files, 0, null_mut(), 0) as usize + 1];
+                let length = DragQueryFileW(files, 0, name.as_mut_ptr(), name.len() as u32);
+                DragFinish(files);
+                if length > 0 {
+                    emit(Event::Drop(OsString::from_wide(&name[..length as usize]).into()));
+                }
                 return 0;
             }
             WM_CLOSE => {
@@ -1100,6 +1121,8 @@ pub fn open(title: &str) -> Control {
         )
     };
     WINDOW.with(|cell| cell.set(window as isize));
+    // SAFETY: a plain call. What is in the window takes no files, so Windows asks the window.
+    unsafe { DragAcceptFiles(window, 1) };
     Control(window as isize)
 }
 
@@ -1480,7 +1503,8 @@ pub fn list(columns: &[Column], checks: bool) -> Control {
 
 /// Text in several colors to read, select and copy.
 pub fn page() -> Control {
-    let page = create("RICHEDIT50W", "", TAB_STOP | V_SCROLL | 0x4 | 0x100 | 0x800, Kind::Page);
+    // 0x8: it must not take what is dropped on it, because that is for the window.
+    let page = create("RICHEDIT50W", "", TAB_STOP | V_SCROLL | 0x4 | 0x8 | 0x100 | 0x800, Kind::Page);
     page.send(WM_USER + 53, 0, 0x0100_0000); // room for a very long evening
     page.send(WM_USER + 82, 0, 0); // nothing to undo
     page.send(WM_USER + 69, 0, 0x0008_0000); // tell me when the caret moves

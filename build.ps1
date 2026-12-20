@@ -35,7 +35,14 @@ $package = 'target\package\StarParable'
 if (Test-Path $package) { Remove-Item $package -Recurse -Force }
 New-Item -ItemType Directory "$package\my-alerts", 'dist' -Force | Out-Null
 Copy-Item $exe $package
-Copy-Item player-readme.txt "$package\README.txt"
+# Its first line gets the version: an older Star Parable looks for it there before it updates itself.
+$version = [regex]::Match([IO.File]::ReadAllText("$PSScriptRoot\Cargo.toml"), '(?m)^version = "([\d.]+)"').Groups[1].Value
+$readme = [IO.File]::ReadAllText("$PSScriptRoot\player-readme.txt")
+$title = 'THE STAR PARABLE'
+if (-not $version -or -not $readme.StartsWith($title)) { throw 'There is no version for README.txt.' }
+$first = "$title $version"
+$rest = [regex]::Replace($readme.Substring($title.Length), '^(\r?\n)=+', '$1' + '=' * $first.Length) # the line below it
+[IO.File]::WriteAllText("$PSScriptRoot\$package\README.txt", $first + $rest)
 Copy-Item my-alerts-readme.txt "$package\my-alerts\README.txt"
 Copy-Item alerts, docs, licenses, tools $package -Recurse
 Copy-Item LICENSE "$package\licenses\The Star Parable - LICENSE.txt"

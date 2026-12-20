@@ -12,7 +12,9 @@ use crate::engine::Name;
 use crate::win;
 use std::cell::RefCell;
 use std::io::Write;
-use std::sync::mpsc::{Receiver, Sender};
+use std::path::PathBuf;
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::time::Duration;
 
 const MIN_WIDTH: usize = 40;
 const MIN_HEIGHT: usize = 10;
@@ -61,12 +63,15 @@ pub enum News {
     Stage(String),              // not said by the narrator, but a part of the story
     Panel(Box<Panel>),
     Facts(Vec<Known>),
+    Save(Sender<()>), // how the window looks, and say so: the program is about to start again
 }
 
 /// What the player wants.
 #[derive(Debug, PartialEq)]
 pub enum Order {
     Key(char),
+    Instead,          // the other button of the notice about an update
+    Install(PathBuf), // the .zip of another version
     Volume(u8),
     Switch(String, bool), // an alert
     Block(Name),
@@ -128,6 +133,14 @@ pub struct Row {
     pub speaking: bool,
 }
 
+/// Something about an update, with the names of up to two buttons.
+#[derive(Clone, Default, PartialEq)]
+pub struct Notice {
+    pub text: String,
+    pub press: Option<&'static str>,
+    pub instead: Option<&'static str>,
+}
+
 /// Everything the panel shows.
 #[derive(Clone, Default, PartialEq)]
 pub struct Panel {
@@ -137,10 +150,11 @@ pub struct Panel {
     pub choice: Option<&'static str>, // what V changes, if it does
     pub voice: String,                // the chosen one
     pub filter: String,               // for sounds
-    pub new_version: Option<String>,
-    pub problem: Option<String>, // something that the player should do something about
-    pub passphrase: Option<String>, // why we need one, if we do
-    pub typing: Option<String>,  // a question, and what the player has typed so far
+    pub new_version: Option<String>,  // for a console
+    pub update: Option<Notice>,       // for the window, which can also install it
+    pub problem: Option<String>,      // something that the player should do something about
+    pub passphrase: Option<String>,   // why we need one, if we do
+    pub typing: Option<String>,       // a question, and what the player has typed so far
 }
 
 impl Panel {
@@ -210,6 +224,13 @@ pub fn log_with(style: Style, text: &str, detail: &str) {
 pub fn stage(text: &str) {
     log(Style::Plain, text);
     send(|| News::Stage(text.into()));
+}
+
+/// Lets the window remember how it looks, and waits until it did.
+pub fn save_window() {
+    let (done, wait) = channel();
+    send(|| News::Save(done));
+    let _ = wait.recv_timeout(Duration::from_secs(2));
 }
 
 /// Adds what the narrator said to the story. The line of the log that belongs to it must be the

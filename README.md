@@ -47,6 +47,8 @@ You need Windows 10 or 11 (64-bit), on the same PC as the game.
    - `StarParable-German.zip`: the narrator in English and German. Press **V** in the window to change the language
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
 
+From version 4.0.1 on, it can [update itself](#updates).
+
 Windows may warn about an unknown publisher, because the file is not signed. You don't have to trust it:
 [build it yourself](#build-it-yourself).
 
@@ -107,11 +109,26 @@ Everything works with the mouse, and with these keys:
 | **B** | Blocks the last alert until you close the program |
 | **U** | Lets everything that is blocked speak again |
 | **I** | Switches between the console and what is known right now |
-| **N** | Opens the download page, if there is a new version |
+| **N** | Updates to a new version, if there is one |
 | **D** | Switches between dark and light |
 | **Ctrl** with **+** **-** **0** | Makes the text larger, smaller, or normal again |
 
-If you prefer a console, start it with `--console`. If the output of that goes to a file, the file gets the log.
+If you prefer a console, start it with `--console`. There, **N** only opens the download page. If its output
+goes to a file, that gets the log.
+
+## Updates
+
+When a new version is out, a green bar says so. Click **Update now**: it downloads the package with the languages
+you have, puts it in the place of the old one and starts again. It waits until the narrator has finished his sentence.
+
+You can also **drop the .zip of a version on the window**. That works without internet, and with a package that you
+built yourself. It asks first if you already have that version, or if the German voice would be gone.
+
+- It never updates unless you tell it to.
+- `my-alerts` and your settings stay as they are. Everything else of the program is replaced.
+- The version before stays in the folder `old-version` until the next update. If the new one does not start,
+  everything goes back to how it was.
+- To go back to an older version later, unpack its `.zip` yourself.
 
 ## Make your own alerts
 
@@ -144,9 +161,9 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
   records nor sends any of it. To know your favorite contracts, it also looks through the older logs of the last
   30 days, which the game keeps in `logbackups`.
 - **It looks for new releases.** At every start, it asks GitHub for the number of the latest one, and tells you if
-  yours is older. Press **N** then to open the download page. It never downloads anything itself. GitHub sees
-  your IP address, as with any website, and nothing about you or your game. To switch this off for good, start it
-  once with `--updates off`.
+  yours is older. It downloads that one only if you click **Update now** or press **N**, and only from GitHub. GitHub
+  sees your IP address, as with any website, and nothing about you or your game. To switch the question off for good,
+  start it once with `--updates off`.
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
   else from that file and changes nothing in it.
@@ -208,11 +225,12 @@ flowchart LR
 | [src/window.rs](src/window.rs) | The window: the story, the alerts and the console |
 | [src/controls.rs](src/controls.rs) | What the window is made of: buttons, lists and text of Windows |
 | [src/screen.rs](src/screen.rs) | Tells the window what there is to show, or shows it in a console |
-| [src/settings.rs](src/settings.rs) | The only code that writes files |
+| [src/settings.rs](src/settings.rs) | What it remembers. Apart from updates, the only code that writes files |
 | [src/visits.rs](src/visits.rs) | How you got into the game, and whether it crashed |
 | [src/profile.rs](src/profile.rs) | Reads the passphrase from the game's settings |
 | [src/http2.rs](src/http2.rs), [src/hpack.rs](src/hpack.rs) | The connection to the game. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
-| [src/update.rs](src/update.rs) | The only code that uses the internet. It asks GitHub for the number of the latest release |
+| [src/update.rs](src/update.rs) | The only code that uses the internet. It asks GitHub for the number of the latest release, and downloads it if you want |
+| [src/install.rs](src/install.rs) | Puts a new version in the place of the old one, and everything back if that fails |
 | [src/win.rs](src/win.rs) | Every other call to Windows. Only this file and controls.rs have `unsafe` code |
 | [tools/prepare-recordings.ps1](tools/prepare-recordings.ps1) | Makes new recordings as loud as ours. The program does not use it |
 

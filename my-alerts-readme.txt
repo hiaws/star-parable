@@ -2,7 +2,7 @@ YOUR OWN SOUNDS AND ALERTS
 ==========================
 
 The Star Parable notices what you put here by itself, also while it runs. It stays yours:
-copy this folder over when you get a new version, and nothing in it changes.
+updates leave this folder alone. If you unpack a new version by hand, copy it over.
 
 
 SOUNDS FOR AN ALERT THAT CAME WITH THE PROGRAM

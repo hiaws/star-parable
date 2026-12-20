@@ -1,18 +1,182 @@
-//! Whether there is a newer release, asked once after every start.
+//! Whether there is a newer release, asked once after every start, and its download, but only
+//! once the player wants it.
 //!
-//! GitHub answers this address with the one of the latest release, which ends with its
-//! version. Nothing else is read and nothing is downloaded: that is up to the player.
+//! GitHub answers the first address with the one of the latest release, which ends with its
+//! version. Nothing else is read. What happens to the download is in install.rs.
 
+use crate::install::{self, Package, Preparation, Source, Step};
+use crate::screen::{self, log, Notice, Style};
 use crate::win;
+use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 
 const HOST: &str = "github.com";
 const PATH: &str = "/hiaws/star-parable/releases/latest";
 const RELEASE: &str = "https://github.com/hiaws/star-parable/releases/tag/v";
+const FILES: &str = "/hiaws/star-parable/releases/download/v";
+const STORE: &str = ".githubusercontent.com"; // where GitHub keeps the files of releases
+
+const PAGE: &str = "Open download page";
+
+/// Everything about new versions that the player sees, from the news to the new program.
+pub struct Updater {
+    home: PathBuf, // the folder of the program
+    release: Option<Receiver<String>>,
+    version: Option<String>, // a newer one that is out
+    state: State,
+}
+
+/// The last part of each is whether it is about a .zip of the player.
+enum State {
+    Idle,
+    Preparing(Preparation, String, bool), // what it is doing
+    Asking(Package, String, bool),
+    Ready(Package, bool),
+    Failed(String, bool),
+}
+
+impl Updater {
+    pub fn new(home: PathBuf, look_for_release: bool) -> Updater {
+        let release = look_for_release.then(look);
+        Updater { home, release, version: None, state: State::Idle }
+    }
+
+    /// The version that is out, if it is newer than this one.
+    pub fn version(&self) -> Option<&str> {
+        self.version.as_deref()
+    }
+
+    /// What the window shows, and the names of up to two buttons: for `press` and `instead`.
+    pub fn notice(&self) -> Option<Notice> {
+        let notice = |text: &str, press, instead| Some(Notice { text: text.into(), press, instead });
+        match &self.state {
+            State::Idle => {
+                let text = format!("The Star Parable {} is out.", self.version.as_ref()?);
+                notice(&text, Some("Update now (N)"), Some(PAGE))
+            }
+            State::Preparing(_, doing, _) => notice(doing, None, Some("Cancel")),
+            State::Asking(_, question, _) => notice(question, Some("Install (N)"), Some("Cancel")),
+            State::Ready(..) => notice("Installing it. The program starts again in a moment.", None, None),
+            State::Failed(problem, true) => notice(problem, None, Some("Close")),
+            State::Failed(problem, false) => notice(problem, Some("Try again (N)"), Some(PAGE)),
+        }
+    }
+
+    /// The player wants it: the first button, or N. A console has no buttons, and only opens
+    /// the download page.
+    pub fn press(&mut self) {
+        match std::mem::replace(&mut self.state, State::Idle) {
+            State::Idle | State::Failed(_, false) => match self.version.clone() {
+                Some(version) if screen::has_window() => self.prepare(Source::Release(version)),
+                Some(_) => open_page(),
+                None => {}
+            },
+            State::Asking(package, _, own) => self.state = State::Ready(package, own),
+            state => self.state = state,
+        }
+    }
+
+    /// The other button.
+    pub fn instead(&mut self) {
+        match std::mem::replace(&mut self.state, State::Idle) {
+            State::Idle if self.version.is_some() => open_page(),
+            State::Preparing(preparation, _, own) => {
+                preparation.cancel(); // which may take a moment
+                self.state = State::Preparing(preparation, "Cancelling the update.".into(), own);
+            }
+            State::Asking(package, ..) => package.forget(),
+            State::Failed(problem, false) => {
+                open_page();
+                self.state = State::Failed(problem, false);
+            }
+            State::Idle | State::Failed(_, true) => {}
+            state => self.state = state, // too late
+        }
+    }
+
+    /// The player dropped a file on the window.
+    pub fn take(&mut self, file: PathBuf) {
+        match std::mem::replace(&mut self.state, State::Idle) {
+            State::Asking(package, ..) => package.forget(),
+            State::Idle | State::Failed(..) => {}
+            busy => {
+                log(Style::Plain, "Another update is already on its way.");
+                self.state = busy;
+                return;
+            }
+        }
+        let is_zip = file.extension().map_or(false, |end| end.eq_ignore_ascii_case("zip"));
+        match is_zip {
+            true => self.prepare(Source::Zip(file)),
+            false => self.fail("Only the .zip of another version can be dropped here.".into(), true),
+        }
+    }
+
+    fn prepare(&mut self, source: Source) {
+        let (text, own) = match &source {
+            Source::Release(version) => (format!("Downloading The Star Parable {version}."), false),
+            Source::Zip(file) => {
+                let name = file.file_name().unwrap_or_default().to_string_lossy();
+                (format!("Looking at {name}."), true)
+            }
+        };
+        log(Style::Plain, &text);
+        self.state = State::Preparing(install::prepare(source, &self.home), text, own);
+    }
+
+    fn fail(&mut self, problem: String, own: bool) {
+        log(Style::Warn, &format!("No update. {problem}"));
+        self.state = State::Failed(problem, own);
+    }
+
+    /// Goes on with whatever is on its way. `quiet` is whether nobody speaks right now: the
+    /// program may only start again then.
+    pub fn step(&mut self, quiet: bool) {
+        if let Some(version) = self.release.as_ref().and_then(|release| release.try_recv().ok()) {
+            let what = if screen::has_window() { "update" } else { "open the download page" };
+            let mine = env!("CARGO_PKG_VERSION");
+            log(Style::Notice, &format!("Version {version} is out, and this is {mine}. Press N to {what}."));
+            self.version = Some(version);
+            self.release = None;
+        }
+        if quiet && matches!(self.state, State::Ready(..)) {
+            if let State::Ready(package, own) = std::mem::replace(&mut self.state, State::Idle) {
+                screen::save_window();
+                match package.install(&self.home) {
+                    Ok(()) => win::quit(),
+                    Err(problem) => self.fail(problem, own),
+                }
+            }
+        }
+        while let State::Preparing(preparation, doing, own) = &mut self.state {
+            let own = *own;
+            match preparation.step() {
+                None => break,
+                Some(Step::Doing(_)) if preparation.is_cancelled() => {}
+                Some(Step::Doing(text)) => *doing = text,
+                Some(last) if preparation.is_cancelled() => {
+                    if let Step::Ready(package, _) = last {
+                        package.forget();
+                    }
+                    log(Style::Plain, "The update is cancelled. Nothing has changed.");
+                    self.state = State::Idle;
+                }
+                Some(Step::Failed(problem)) => self.fail(problem, own),
+                // The question says what is going on, and the log does not have to.
+                Some(Step::Ready(package, question)) => {
+                    self.state = match question {
+                        Some(question) => State::Asking(package, question, own),
+                        None => State::Ready(package, own),
+                    }
+                }
+            }
+        }
+    }
+}
 
 /// Looks in the background. The version arrives if it is newer than this one. If there is
 /// none, or no internet, nothing ever arrives.
-pub fn look() -> Receiver<String> {
+fn look() -> Receiver<String> {
     let (sender, receiver) = channel();
     std::thread::spawn(move || {
         let answer = win::redirect(HOST, PATH);
@@ -24,18 +188,44 @@ pub fn look() -> Receiver<String> {
 }
 
 /// Opens the download page in the browser. The address is always ours, never from the answer.
-pub fn open_page() -> bool {
-    win::open_page(&format!("https://{HOST}{PATH}"))
+fn open_page() {
+    if !win::open_page(&format!("https://{HOST}{PATH}")) {
+        log(Style::Warn, "Windows could not open the download page in a browser.");
+    }
+}
+
+/// Downloads a file of this release, piece by piece: see `win::download`. Only from GitHub.
+pub fn download(
+    version: &str,
+    file: &str,
+    take: impl FnMut(&[u8], u32) -> Result<(), String>,
+) -> Result<(), String> {
+    let address = win::redirect(HOST, &format!("{FILES}{version}/{file}"));
+    let address = address.ok_or("GitHub does not offer the download. Are you online?")?;
+    let (host, path) = in_store(&address).ok_or("GitHub sends us to an unknown place.")?;
+    win::download(host, path, take)
+}
+
+/// The host and the path of a file in GitHub's store.
+fn in_store(address: &str) -> Option<(&str, &str)> {
+    let address = address.strip_prefix("https://")?;
+    let (host, path) = address.split_at(address.find('/')?);
+    let plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
+    host.strip_suffix(STORE)?.chars().all(plain).then_some((host, path))
 }
 
 /// The version in the address of a release, if it is newer than `mine`.
 fn newer(address: &str, mine: &str) -> Option<String> {
     let version = numbers(address.strip_prefix(RELEASE)?)?;
-    let [major, minor, patch] = version;
-    (version > numbers(mine)?).then(|| format!("{major}.{minor}.{patch}"))
+    (version > numbers(mine)?).then(|| in_words(version))
 }
 
-fn numbers(version: &str) -> Option<[u32; 3]> {
+pub fn in_words([major, minor, patch]: [u32; 3]) -> String {
+    format!("{major}.{minor}.{patch}")
+}
+
+/// The numbers of a version, which can be compared.
+pub fn numbers(version: &str) -> Option<[u32; 3]> {
     let parts: Option<Vec<u32>> = version.split('.').map(|part| part.parse().ok()).collect();
     parts?.try_into().ok()
 }
@@ -64,5 +254,23 @@ mod tests {
         assert_eq!(newer("https://example.com/releases/tag/v9.0.0", "3.1.0"), None);
         assert_eq!(newer("https://github.com/hiaws/star-parable/releases", "3.1.0"), None);
         assert!(numbers(env!("CARGO_PKG_VERSION")).is_some());
+    }
+
+    #[test]
+    fn downloads_only_come_from_github() {
+        let fine = "https://release-assets.githubusercontent.com/a/b?c=d";
+        assert_eq!(in_store(fine), Some(("release-assets.githubusercontent.com", "/a/b?c=d")));
+        for bad in [
+            "http://release-assets.githubusercontent.com/a",
+            "https://example.com/a",
+            "https://example.com/.githubusercontent.com/a",
+            "https://example.com#.githubusercontent.com/a",
+            "https://someone@example.com:1.githubusercontent.com/a",
+            "https://release-assets.githubusercontent.com",
+            "https://githubusercontent.com.example.com/a",
+            "",
+        ] {
+            assert_eq!(in_store(bad), None, "{bad}");
+        }
     }
 }

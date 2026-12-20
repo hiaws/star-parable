@@ -33,8 +33,9 @@ players. Never post your telemetry passphrase.
 - No dependencies, so that anyone can read all of it.
 - It must work with Rust 1.64. Run `cargo fmt` before you commit.
 - The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off
-  the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for. The one
-  connection to the internet, in `src/update.rs`, only asks GitHub for the number of the latest release.
+  the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for. The only
+  connections to the internet, in `src/update.rs`, ask GitHub for the number of the latest release, and download it
+  if the player wants that.
 - If you add a fact in `src/telemetry.rs`, update the table in `docs/facts.md` with the output of
   `StarParable.exe --facts`. A test compares them.
 - Something new for a rule goes into `set` in `src/alerts.rs` and the table in `docs/making-alerts.md`. A
@@ -52,4 +53,9 @@ For maintainers:
 4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
    `StarParable.zip` and `StarParable-German.zip` and makes a draft release with them.
 5. Read the draft on GitHub and publish it as the latest release. From then on, everybody who starts an older
-   version, from 3.1.0 on, is told about it.
+   version, from 3.1.0 on, is told about it, and from 4.0.1 on can install it with a click.
+
+Versions that players already have install the new one, so some things must never change: the names of both `.zip`
+files, the folder `StarParable` in them with `StarParable.exe`, `README.txt` and `alerts`, the version in the first line
+of that `README.txt` (`build.ps1` puts it there), the folders `narrator-german`, and that a new version deletes
+`update-in-progress.tmp` once it runs. The old one waits for that, and takes everything back if it does not happen.

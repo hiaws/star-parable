@@ -1,5 +1,12 @@
 # Changes
 
+## 4.0.1
+
+- Updates take one click: "Update now" downloads the new version, puts it in the place of the old one and starts again.
+  Or drop the .zip of a version on the window. Your own alerts and settings stay, the version before is kept in the folder
+  `old-version`, and if anything goes wrong, everything goes back to how it was. This version still has to be unpacked
+  by hand.
+
 ## 4.0.0
 
 - The Star Parable has a real window. On the left is the story: what the narrator says, word for word. On the right are

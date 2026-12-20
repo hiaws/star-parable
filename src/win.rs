@@ -175,6 +175,7 @@ extern "system" {
         size: *mut u32,
         index: *mut u32,
     ) -> i32;
+    fn WinHttpReadData(request: Handle, buffer: *mut c_void, size: u32, read: *mut u32) -> i32;
     fn WinHttpCloseHandle(handle: Handle) -> i32;
 }
 
@@ -374,47 +375,102 @@ impl Drop for Http {
     }
 }
 
-/// Where a web server sends those who ask for this page. Asks over HTTPS and goes nowhere
-/// else. Windows checks the certificate. Sends no cookies, and only the program's name.
-pub fn redirect(host: &str, path: &str) -> Option<String> {
-    const PATIENCE: i32 = 10_000; // milliseconds, for each step
-    let (agent, host, verb, path) = (wide("StarParable"), wide(host), wide("HEAD"), wide(path));
-    let features: u32 = 1 | 2 | 4; // no cookies, no following of redirects, no logging in
-    let mut address = [0u16; 512];
-    let mut size = std::mem::size_of_val(&address) as u32; // in bytes
+/// What a web server answered. The order matters: the first is closed first.
+struct Answer {
+    request: Http,
+    _connection: Http,
+    _session: Http,
+}
 
-    // SAFETY: all texts end with 0 and outlive the calls, `features` and `address` have the
-    // sizes given, and the handles are closed in reverse order.
-    unsafe {
-        let session = Http::new(WinHttpOpen(agent.as_ptr(), 4, null(), null(), 0))?; // 4 = the usual proxy
-        WinHttpSetTimeouts(session.0, PATIENCE, PATIENCE, PATIENCE, PATIENCE);
-        let connection = Http::new(WinHttpConnect(session.0, host.as_ptr(), 443, 0))?;
-        let request = Http::new(WinHttpOpenRequest(
-            connection.0,
-            verb.as_ptr(),
-            path.as_ptr(),
-            null(),
-            null(),
-            null(),
-            0x0080_0000, // WINHTTP_FLAG_SECURE
-        ))?;
-        let features = &features as *const u32 as *const c_void;
-        let answered = WinHttpSetOption(request.0, 63, features, 4) != 0 // WINHTTP_OPTION_DISABLE_FEATURE
-            && WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) != 0
-            && WinHttpReceiveResponse(request.0, null()) != 0
-            && WinHttpQueryHeaders(
-                request.0,
-                33, // WINHTTP_QUERY_LOCATION
+impl Answer {
+    /// Asks over HTTPS and goes nowhere else. Windows checks the certificate. Sends no
+    /// cookies, and only the program's name.
+    fn new(verb: &str, host: &str, path: &str) -> Option<Answer> {
+        const PATIENCE: i32 = 10_000; // milliseconds, for each step
+        let (agent, host, verb, path) = (wide("StarParable"), wide(host), wide(verb), wide(path));
+        let features: u32 = 1 | 2 | 4; // no cookies, no following of redirects, no logging in
+
+        // SAFETY: all texts end with 0 and outlive the calls, and `features` has the size given.
+        unsafe {
+            let session = Http::new(WinHttpOpen(agent.as_ptr(), 4, null(), null(), 0))?; // 4 = the usual proxy
+            WinHttpSetTimeouts(session.0, PATIENCE, PATIENCE, PATIENCE, PATIENCE);
+            let connection = Http::new(WinHttpConnect(session.0, host.as_ptr(), 443, 0))?;
+            let request = Http::new(WinHttpOpenRequest(
+                connection.0,
+                verb.as_ptr(),
+                path.as_ptr(),
                 null(),
-                address.as_mut_ptr() as *mut c_void,
-                &mut size,
-                null_mut(),
-            ) != 0;
-        if !answered {
-            return None;
+                null(),
+                null(),
+                0x0080_0000, // WINHTTP_FLAG_SECURE
+            ))?;
+            let features = &features as *const u32 as *const c_void;
+            let answered = WinHttpSetOption(request.0, 63, features, 4) != 0 // WINHTTP_OPTION_DISABLE_FEATURE
+                && WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) != 0
+                && WinHttpReceiveResponse(request.0, null()) != 0;
+            answered.then_some(Answer { request, _connection: connection, _session: session })
         }
     }
-    String::from_utf16(address.get(..size as usize / 2)?).ok()
+
+    /// The address in the answer.
+    fn location(&self) -> Option<String> {
+        let mut address = [0u16; 4096];
+        let mut size = std::mem::size_of_val(&address) as u32; // in bytes
+        let target = address.as_mut_ptr() as *mut c_void;
+        // SAFETY: `address` has the size given. 33 = WINHTTP_QUERY_LOCATION
+        let found = unsafe { WinHttpQueryHeaders(self.request.0, 33, null(), target, &mut size, null_mut()) };
+        String::from_utf16(address.get(..size as usize / 2).filter(|_| found != 0)?).ok()
+    }
+
+    fn number(&self, header: u32) -> Option<u32> {
+        let (mut number, mut size) = (0u32, 4);
+        let target = &mut number as *mut u32 as *mut c_void;
+        let what = header | 0x2000_0000;
+        // SAFETY: with this WINHTTP_QUERY_FLAG_NUMBER, the answer takes 4 bytes.
+        let found =
+            unsafe { WinHttpQueryHeaders(self.request.0, what, null(), target, &mut size, null_mut()) };
+        (found != 0).then_some(number)
+    }
+
+    /// How much of what follows went into `buffer`. 0 at the end.
+    fn read(&self, buffer: &mut [u8]) -> Option<usize> {
+        let mut read = 0;
+        let target = buffer.as_mut_ptr() as *mut c_void;
+        // SAFETY: `buffer` has the size given.
+        let fine = unsafe { WinHttpReadData(self.request.0, target, buffer.len() as u32, &mut read) };
+        (fine != 0).then_some(read as usize)
+    }
+}
+
+/// Where a web server sends those who ask for this page.
+pub fn redirect(host: &str, path: &str) -> Option<String> {
+    Answer::new("HEAD", host, path)?.location()
+}
+
+/// Passes on a file from the internet, piece by piece, with the size of the whole. Ends early
+/// if `take` fails. It is only fine if all of it arrived.
+pub fn download(
+    host: &str,
+    path: &str,
+    mut take: impl FnMut(&[u8], u32) -> Result<(), String>,
+) -> Result<(), String> {
+    let answer = Answer::new("GET", host, path).ok_or("There is no connection to the download.")?;
+    let status = answer.number(19).unwrap_or(0); // WINHTTP_QUERY_STATUS_CODE
+    if status != 200 {
+        return Err(format!("The download is not there (error {status})."));
+    }
+    let size = answer.number(5).ok_or("The download does not say its size.")?; // WINHTTP_QUERY_CONTENT_LENGTH
+    let (mut buffer, mut left) = (vec![0; 1 << 16], size as usize);
+    loop {
+        match answer.read(&mut buffer) {
+            Some(0) if left == 0 => return Ok(()),
+            Some(read) if (1..=left).contains(&read) => {
+                take(&buffer[..read], size)?;
+                left -= read;
+            }
+            _ => return Err("The connection broke off in the middle of the download.".into()),
+        }
+    }
 }
 
 /// Opens a web page in the player's browser. Only for addresses that are part of the program.

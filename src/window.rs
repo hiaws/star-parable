@@ -240,11 +240,13 @@ struct Fonts {
     story: Font,
 }
 
-/// A text and a button with a background in color, above everything else.
+/// A text and a button with a background in color, above everything else. A button without a
+/// name is not shown.
 struct Bar {
     text: Control,
     field: Option<Control>,
     button: Control,
+    other: Option<Control>,
 }
 
 struct Ui {
@@ -324,9 +326,9 @@ impl Ui {
             filter: field(false),
             language: button(""),
             theme: button(""),
-            version: Bar { text: text(""), field: None, button: button("Open download page (N)") },
-            problem: Bar { text: text(""), field: None, button: button("Dismiss") },
-            question: Bar { text: text(""), field: Some(field(true)), button: button("Save") },
+            version: Bar { text: text(""), field: None, button: button(""), other: Some(button("")) },
+            problem: Bar { text: text(""), field: None, button: button("Dismiss"), other: None },
+            question: Bar { text: text(""), field: Some(field(true)), button: button("Save"), other: None },
             story_title: label("The story so far"),
             test: button("Test a line (T)"),
             block_last: button("Block last alert (B)"),
@@ -421,6 +423,7 @@ impl Ui {
                 self.change_colors();
                 self.lay_out();
             }
+            Event::Drop(file) => self.order(Order::Install(file)),
             Event::Close => {
                 self.save();
                 std::process::exit(0);
@@ -479,6 +482,8 @@ impl Ui {
             self.order(Order::Key('u'));
         } else if button == self.version.button {
             self.order(Order::Key('n'));
+        } else if self.version.other == Some(button) {
+            self.order(Order::Instead);
         } else if button == self.problem.button {
             self.dismissed = self.panel.problem.clone();
             self.lay_out();
@@ -596,6 +601,10 @@ impl Ui {
                 News::Stage(text) => self.stage(&text),
                 News::Panel(panel) => self.show_panel(*panel),
                 News::Facts(known) => self.show_facts(known),
+                News::Save(done) => {
+                    self.save();
+                    let _ = done.send(());
+                }
             }
         }
     }
@@ -658,8 +667,10 @@ impl Ui {
         if !self.filter.has_focus() {
             self.filter.set_text(&panel.filter);
         }
-        if let Some(version) = &panel.new_version {
-            self.version.text.set_text(&format!("The Star Parable {version} is out."));
+        if let Some(update) = &panel.update {
+            self.version.text.set_text(&update.text);
+            self.version.button.set_text(update.press.unwrap_or_default());
+            self.version.other.iter().for_each(|other| other.set_text(update.instead.unwrap_or_default()));
         }
         self.problem.text.set_text(panel.problem.as_deref().unwrap_or_default());
         self.question.text.set_text(panel.passphrase.as_deref().unwrap_or_default());
@@ -934,7 +945,9 @@ impl Ui {
             (&self.question, self.colors.question),
         ] {
             bar.text.set_look(Look { ink: front, ..self.look_on(back) });
-            bar.button.set_look(Look { paper: button, ..self.look_on(back) });
+            for control in bar.other.into_iter().chain([bar.button]) {
+                control.set_look(Look { paper: button, ..self.look_on(back) });
+            }
         }
         self.console.set_look(Look { ink: console_ink, ..self.look_on(console) });
         self.console.darken(!controls::high_contrast());
@@ -1013,6 +1026,7 @@ impl Ui {
         for bar in [&self.version, &self.problem, &self.question] {
             all.extend([bar.text, bar.button]);
             all.extend(bar.field);
+            all.extend(bar.other);
         }
         all
     }
@@ -1102,26 +1116,36 @@ impl Ui {
         for (bar, shown, color, font) in [
             (&self.question, self.panel.passphrase.is_some(), self.colors.question.0, fonts.normal),
             (&self.problem, problem, self.colors.problem.0, fonts.bold),
-            (&self.version, self.panel.new_version.is_some(), self.colors.version.0, fonts.bold),
+            (&self.version, self.panel.update.is_some(), self.colors.version.0, fonts.bold),
         ] {
             if !shown {
                 continue;
             }
-            let press = button(bar.button);
+            let buttons = [Some(bar.button), bar.other].into_iter().flatten();
+            let buttons: Vec<Control> = buttons.filter(|button| !button.text().is_empty()).collect();
             let field = bar.field.map_or(0, |_| unit(220) + gap);
-            let end = width - edge - pad;
-            let space = inside - 2 * pad - press - field - 2 * gap;
+            let taken = field + buttons.iter().map(|&control| button(control) + gap).sum::<i32>();
+            // Next to each other, or the buttons below the text.
+            let space = inside - 2 * pad - taken;
+            let fits = space >= 12 * line;
+            let space = if fits { space - gap } else { inside - 2 * pad };
             let text = font.measure(&bar.text.text(), space).1;
-            let tall = text.max(high) + 2 * gap;
+            let tall = if fits { text.max(high) } else { text + gap + high } + 2 * gap;
             areas.push(Area { border: color, ..card(at(edge, y, inside, tall), color) });
-            places.push((bar.text, at(edge + pad, y + (tall - text) / 2, space, text)));
-            let top = y + (tall - high) / 2;
+            let top = if fits { y + (tall - text) / 2 } else { y + gap };
+            places.push((bar.text, at(edge + pad, top, space, text)));
+            let top = if fits { y + (tall - high) / 2 } else { y + 2 * gap + text };
+            let mut x = if fits { width - edge - pad - taken + gap } else { edge + pad };
             if let Some(control) = bar.field {
-                let (area, inner) = framed(control, at(end - press - field, top, field - gap, high), false);
+                let (area, inner) = framed(control, at(x, top, field - gap, high), false);
                 areas.push(area);
                 places.push((control, inner));
+                x += field;
             }
-            places.push((bar.button, at(end - press, top, press, high)));
+            for control in buttons {
+                places.push((control, at(x, top, button(control), high)));
+                x += button(control) + gap;
+            }
             y += tall + gap;
         }
 
