@@ -32,11 +32,12 @@ START
 3. Start StarParable.exe. Windows may warn about an unknown publisher, because the file is
    not signed. If you trust where you got it: More info > Run anyway. If you don't, you
    can read the source code and build it yourself.
-4. That's all. Every alert is on. Press A to switch off what you don't want to hear about.
+4. That's all. Almost every alert is on. Click the switch in front of an alert to turn it
+   on or off.
 
 The telemetry needs a passphrase, which The Star Parable reads from the settings of the
 game. If it doesn't find one that works, it asks you: click "Game Telemetry Passphrase" in
-the game to copy it, paste it with a right-click and press Enter.
+the game to copy it, paste it into the window and press Enter.
 
 Leave the window open while you play. Close it to stop. If the game crashes or you close
 it, the narrator waits and carries on when the game starts again.
@@ -44,29 +45,41 @@ it, the narrator waits and carries on when the game starts again.
 
 THE WINDOW
 ----------
-The log shows what he said and when: red is urgent, yellow and blue can wait a little, and
-green means that a danger is over. Below it, a small panel shows which alerts are on, when
-each one last spoke, and whether the game is connected. It needs a window of at least 41
-columns and 10 rows, and from about 90 columns on, it shows the alerts in two columns. In a
-low window, it leaves out some alerts. Press A to see all of them.
+Left, the story: what he says, word for word. Urgent lines are red, with a bar in front.
+Click a line to see which alert and file it was, to play it again, or to block it. A
+right-click offers the same.
+
+Right, the alerts: the switch turns one on or off, and next to it you see what it did last.
+Click a name to see what the alert is for.
+
+Below, the console: the same in the words of a log. "Known right now" shows everything that
+alerts can use. "Copy all" copies both, for a bug report. "Hide console" leaves more room
+for the story.
+
+The window is dark. "Light mode" at the top changes that. It remembers its look, size and
+place. If you prefer a console, start it like this:
+
+  .\StarParable.exe --console
 
 
 KEYS
 ----
-Click the window, then:
+Everything also works with the mouse. Click the window, then:
 
-  A      switch alerts on or off
+  A      go to the alerts. The arrow keys choose one, and Space switches it on or off
   + -    louder and quieter. It starts at 50% of the recordings' full volume
   V      change the language: English or German. Only there if you have the German
          download, which has both, or have added a voice of your own
   T      play a random sound. Each one comes once before any comes again
   F      only play sounds with a certain text in their name: type it and press Enter.
-         Press F and just Enter to play all again
+         Empty the field and press Enter to play all again
   B      block what spoke last, if it has gone wild. The rest of the alert still works.
          It stays quiet until you close this program, even if the game crashes
   U      let everything that you blocked speak again
-  I      show everything that is known right now
+  I      show everything that is known right now, or the console again
   N      open the download page. Only there if a new version is out
+  D      switch between dark and light
+  Ctrl   with + or - makes the text larger or smaller, and with 0 normal again
 
 It remembers what you change, except for B. To set something for one run only:
 
@@ -104,6 +117,8 @@ To hear every sound once, and to check the files of all alerts:
 
   .\StarParable.exe --test
   .\StarParable.exe --check
+
+The terminal does not wait for them: press Enter if it seems to hang afterwards.
 
 Still stuck, or a question about privacy? Open an issue on the GitHub page where you got
 this.

@@ -1,4 +1,5 @@
-//! Everything we ask Windows for. This is the only file with `unsafe` code.
+//! Everything we ask Windows for, apart from the window, which is in controls.rs. Only these two
+//! files have `unsafe` code.
 //!
 //! None of it opens, reads or changes the game itself: for the game we only ask
 //! Windows where its .exe is and which local ports it listens on. None of it
@@ -73,6 +74,11 @@ extern "system" {
     fn QueryFullProcessImageNameW(process: Handle, flags: u32, name: *mut u16, size: *mut u32) -> i32;
     fn LocalFree(memory: *mut c_void) -> *mut c_void;
     fn GetLocalTime(time: *mut SystemTime);
+    fn GetStdHandle(which: u32) -> Handle;
+    fn SetStdHandle(which: u32, handle: Handle) -> i32;
+    fn GetFileType(file: Handle) -> u32;
+    fn AttachConsole(pid: u32) -> i32;
+    fn AllocConsole() -> i32;
     fn GetConsoleMode(console: Handle, mode: *mut u32) -> i32;
     fn SetConsoleMode(console: Handle, mode: u32) -> i32;
     fn GetConsoleScreenBufferInfo(console: Handle, info: *mut ScreenInfo) -> i32;
@@ -503,7 +509,56 @@ fn new_voice() -> Option<*mut c_void> {
     (result >= 0 && !voice.is_null()).then_some(voice)
 }
 
-// ---------------------------------------------------------------- the window
+// ---------------------------------------------------------------- the console
+
+const OUTPUT: u32 = -11i32 as u32;
+const ERRORS: u32 = -12i32 as u32;
+
+/// Whether the output goes to a file or another program.
+fn has_output() -> bool {
+    // SAFETY: plain questions. 1 is a file, and 3 is another program.
+    unsafe { matches!(GetFileType(GetStdHandle(OUTPUT)), 1 | 3) }
+}
+
+/// Sends the output to the console that we have by now.
+fn use_console() {
+    use std::os::windows::io::IntoRawHandle;
+    for which in [OUTPUT, ERRORS] {
+        let console = std::fs::OpenOptions::new().read(true).write(true).open("CONOUT$");
+        // SAFETY: the handle is open, and stays open until the program ends.
+        console.into_iter().for_each(|file| unsafe {
+            SetStdHandle(which, file.into_raw_handle() as Handle);
+        });
+    }
+}
+
+/// Finds somewhere to print to: where the output already goes, or the console that the program
+/// was started from. False if there is none, as after a double-click.
+pub fn find_output() -> bool {
+    if has_output() {
+        return true;
+    }
+    // SAFETY: a plain call. -1 is the program that started this one.
+    let found = unsafe { AttachConsole(u32::MAX) } != 0;
+    if found {
+        use_console();
+    }
+    found
+}
+
+/// Opens a console of our own. If the output already goes somewhere, that is enough, and the one
+/// that the program was started from is only there for its keyboard.
+pub fn open_console() {
+    // SAFETY: plain calls.
+    unsafe {
+        if has_output() {
+            AttachConsole(u32::MAX);
+        } else {
+            AllocConsole();
+            use_console();
+        }
+    }
+}
 
 const QUICK_EDIT: u32 = 0x40;
 const EXTENDED: u32 = 0x80;

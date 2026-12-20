@@ -14,7 +14,7 @@ body:
     id: window
     attributes:
       label: Text from its window
-      description: Every line names the file that was played, so we can find a wrong one. Read it first and take out what nobody should see.
+      description: Click "Copy all" in the window and paste it here. Every line names the file that was played, so we can find a wrong one. Read it first and take out what nobody should see.
       render: text
   - type: input
     id: versions

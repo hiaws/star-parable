@@ -44,7 +44,7 @@ pub struct Engine {
 }
 
 /// An alert and a rule, so that what we know about them outlives a reload.
-type Name = (String, String);
+pub type Name = (String, String);
 
 impl Engine {
     /// Starts over, for example after the game crashed, but remembers how often each
@@ -59,13 +59,23 @@ impl Engine {
     /// nothing has spoken yet, or if it is blocked already.
     pub fn block_last(&mut self) -> Option<Name> {
         let name = self.last.clone()?;
+        self.block(&name).then_some(name)
+    }
+
+    /// Keeps this rule quiet from now on. False if it is blocked already.
+    pub fn block(&mut self, name: &Name) -> bool {
         if !self.blocked.insert(name.clone()) {
-            return None;
+            return false;
         }
-        if let Some(memory) = self.memories.get_mut(&name) {
+        if let Some(memory) = self.memories.get_mut(name) {
             *memory = Memory { times: memory.times, ..Memory::default() }; // nothing answers it any more
         }
-        Some(name)
+        true
+    }
+
+    /// Lets this rule speak again. False if it was not blocked.
+    pub fn unblock_one(&mut self, name: &Name) -> bool {
+        self.blocked.remove(name)
     }
 
     /// Lets everything speak again. False if nothing was blocked.
@@ -406,6 +416,7 @@ mod tests {
         }
         game.word("warning.missile", "ok");
         game.word("master_mode", "scm");
+        game.word("vehicle_type", "ship");
         game
     }
 
@@ -453,6 +464,23 @@ mod tests {
         assert_eq!(game.run(1.0), said(&[(0.5, "gear_down")])); // it cuts the warning off
         game.word("gear", "deployed");
         assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn hoverbikes_have_no_use_for_landing_gear() {
+        for (vehicle, calls) in [("gravlev", 0), ("ground", 0), ("ship", 1)] {
+            let mut game = ship();
+            game.word("vehicle_type", vehicle);
+            for (name, value) in [("ground_distance", 2.0), ("speed", 20.0), ("climb", -2.0)] {
+                game.number(name, value);
+            }
+            game.word("gear", "retracted");
+            assert_eq!(game.run(5.0).len(), calls, "{vehicle}");
+            game.word("gear", "deployed");
+            game.run(1.0);
+            (game.number("speed", 30.0), game.number("climb", 5.0));
+            assert_eq!(game.run(15.0).len(), calls, "{vehicle}");
+        }
     }
 
     /// The landing gear holds the ship at about 30 m/s.
@@ -650,16 +678,20 @@ mod tests {
     fn open_doors_are_one_remark() {
         let mut game = ship();
         game.word("doors", "open");
-        game.number("fuel", 30.0); // the doors are enough for one take-off
-        assert_eq!(depart(&mut game, 30.0), said(&[(8.25, "doors_open")]));
+        assert_eq!(depart(&mut game, 40.0), said(&[(30.25, "doors_open")]));
         game.word("doors", "closed");
         assert_eq!(game.run(60.0), said(&[(0.75, "doors_closed")]));
         game.word("doors", "open"); // in flight, it is on purpose
         assert_eq!(game.run(60.0), []);
+        // Little fuel is another mistake, and he does not wait with that.
+        let mut game = ship();
+        game.word("doors", "open");
+        game.number("fuel", 30.0);
+        assert_eq!(depart(&mut game, 40.0), said(&[(8.25, "left_fuel"), (30.25, "doors_open")]));
         // They were still closing.
         let mut game = ship();
         game.word("doors", "open");
-        assert_eq!(depart(&mut game, 7.0), []);
+        assert_eq!(depart(&mut game, 29.0), []);
         game.word("doors", "closed");
         assert_eq!(game.run(60.0), []);
     }
@@ -1080,11 +1112,11 @@ mod tests {
             jump(&mut game, 60.0, then);
             let calls = game.run(600.0);
             assert!(calls.len() == 1 && calls[0].1 == "still_there", "{calls:?}");
-            assert!((20.0..21.0).contains(&calls[0].0), "{calls:?}");
+            assert!((30.0..31.0).contains(&calls[0].0), "{calls:?}");
             game.number("speed", 50.0);
             assert_eq!(game.run(60.0), said(&[(1.25, "moving_again")]));
             jump(&mut game, 60.0, then); // much later: a new journey
-            assert_eq!(game.run(30.0).len(), 1);
+            assert_eq!(game.run(40.0).len(), 1);
             game.facts.set("role", None); // leaves the seat, which is an answer, too
             game.tick(&[Moment::Event(4)]);
             game.word("role", "pilot");
@@ -1176,6 +1208,8 @@ mod tests {
     fn only_long_jumps_are_announced() {
         let text = include_str!("../alerts/quantum-travel/alert.ini");
         let mut game = Game::new(vec![from_text("quantum-travel", text)]);
+        assert!(!game.alerts[0].on); // only for those who want it
+        game.alerts[0].on = true;
         for seconds in [5, 14, 20, 29, 60, 25, 32, 300, 10] {
             let calls = arrivals(&mut game, seconds);
             if seconds < 30 {

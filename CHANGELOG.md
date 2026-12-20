@@ -1,5 +1,33 @@
 # Changes
 
+## 4.0.0
+
+- The Star Parable has a real window. On the left is the story: what the narrator says, word for word. On the right are
+  all alerts, with a switch to turn each one on or off, and what it did last. Below them is the console, with the same
+  log as before and the file that was played.
+- Everything can be done with the mouse, and all keys still work. Click a line of the story to see which rule and file it
+  was, to play it again, or to block it. Right-click for the same in a menu.
+- You can block a single rule, and let a single one speak again.
+- "Known right now" shows everything that alerts can use, and keeps it up to date.
+- "Copy all" puts the log and everything known right now on the clipboard, for a bug report.
+- If the passphrase is needed, the window has a field for it, and Ctrl+V works.
+- Text can be selected, and made larger with Ctrl and +. The window remembers its size and place.
+- The window is dark, in the colors of the night sky. "Light mode" or D changes it to ink on paper.
+- The console can be hidden, to leave more room for the story.
+- The console of earlier versions is still there: start the program with `--console`.
+
+## 3.5.1
+
+- "Landing gear" only speaks in ships. A hoverbike is always close to the ground, so he kept asking for the landing
+  gear there.
+- No more warning about 0 percent fuel in seats that do not get the instruments of the ship, such as the captain's
+  seat of an Idris. The game reports an empty tank there, however full it is.
+- "Take-off": the remark about open doors comes after 30 seconds in the air instead of 8, so that you have time to close
+  them.
+- "Anyone there?": he asks whether you are still in there after 30 seconds instead of 20.
+- "Quantum travel", which says that you are about to arrive, is off at first. If you had switched it on or off yourself,
+  that stays as it was. Press **A** to change it.
+
 ## 3.5.0
 
 - You no longer have to copy the telemetry passphrase. The Star Parable reads it from the settings of the game, also

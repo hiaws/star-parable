@@ -1,12 +1,18 @@
-//! The window: a log, and below it a small panel that shows how things are right now.
+//! What the program tells the player, and what the player wants from it. It goes one of three ways:
 //!
-//! The panel is erased before anything is logged and drawn again below it, so the log
-//! scrolls as usual. Without a real window, such as when the output goes to a file, there
-//! is no panel and no color, and only the log is left.
+//! - To the window, which window.rs draws. It runs in a thread of its own, so this sends it
+//!   news, and takes orders from it.
+//! - With --console, to a console: a log, and below it a small panel that shows how things are
+//!   right now. The panel is erased before anything is logged and drawn again below it, so the
+//!   log scrolls as usual.
+//! - With --console and output that goes to a file, there is no panel and no color, and only the
+//!   log is left.
 
+use crate::engine::Name;
 use crate::win;
 use std::cell::RefCell;
 use std::io::Write;
+use std::sync::mpsc::{Receiver, Sender};
 
 const MIN_WIDTH: usize = 40;
 const MIN_HEIGHT: usize = 10;
@@ -48,8 +54,62 @@ impl Style {
 /// Parts of a line, each with its own color.
 type Line = Vec<(Style, String)>;
 
-/// When an alert last spoke, and what it said.
+/// What the window gets to know.
+pub enum News {
+    Log(Style, String, String), // a line of the log, and a detail that stays in the background
+    Told(Told),                 // what the line before was about
+    Stage(String),              // not said by the narrator, but a part of the story
+    Panel(Box<Panel>),
+    Facts(Vec<Known>),
+}
+
+/// What the player wants.
+#[derive(Debug, PartialEq)]
+pub enum Order {
+    Key(char),
+    Volume(u8),
+    Switch(String, bool), // an alert
+    Block(Name),
+    Unblock(Name),
+    Again(String, String), // a file, and what it says
+    Filter(String),
+    Passphrase(String),
+}
+
+/// What the narrator said.
 #[derive(Clone)]
+pub struct Told {
+    pub time: String,
+    pub words: String,
+    pub style: Style,
+    pub file: String,
+    pub by: Option<(Name, String)>, // which rule, and the title of its alert. None for a test
+}
+
+/// What an alert can use, and what it is right now.
+#[derive(Clone, PartialEq)]
+pub struct Known {
+    pub name: String,
+    pub value: Option<String>,
+    pub about: String,
+}
+
+/// The way to the window and back.
+pub struct Link {
+    pub news: Sender<News>,
+    pub orders: Receiver<Order>,
+    pub wake: Box<dyn Fn()>, // tells the window that there is something new
+}
+
+impl Link {
+    fn send(&self, news: News) {
+        let _ = self.news.send(news); // without a window, the program is about to end
+        (self.wake)();
+    }
+}
+
+/// When an alert last spoke, and what it said.
+#[derive(Clone, PartialEq)]
 pub struct Trigger {
     pub time: String,
     pub text: String,
@@ -57,9 +117,11 @@ pub struct Trigger {
 }
 
 /// What the panel shows about one alert.
-#[derive(Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Row {
+    pub id: String,
     pub title: String,
+    pub about: String,
     pub on: bool,
     pub blocked: Vec<String>, // its blocked rules
     pub last: Option<Trigger>,
@@ -67,18 +129,38 @@ pub struct Row {
 }
 
 /// Everything the panel shows.
+#[derive(Clone, Default, PartialEq)]
 pub struct Panel {
     pub rows: Vec<Row>,
     pub connected: bool,
-    pub settings: String,
+    pub volume: u8,
     pub choice: Option<&'static str>, // what V changes, if it does
+    pub voice: String,                // the chosen one
+    pub filter: String,               // for sounds
     pub new_version: Option<String>,
-    pub typing: Option<String>, // a question, and what the player has typed so far
+    pub problem: Option<String>, // something that the player should do something about
+    pub passphrase: Option<String>, // why we need one, if we do
+    pub typing: Option<String>,  // a question, and what the player has typed so far
+}
+
+impl Panel {
+    /// What the player has set, in short.
+    fn settings(&self) -> String {
+        let voice = self.choice.map_or(String::new(), |choice| format!("  {choice} {}", self.voice));
+        let filter = match self.filter.as_str() {
+            "" => String::new(),
+            filter => format!("  filter \"{filter}\""),
+        };
+        format!("volume {}%{voice}{filter}", self.volume)
+    }
 }
 
 #[derive(Default)]
 struct Screen {
-    panel: bool,      // whether the window can show one
+    window: Option<Link>,
+    shown: Panel, // what the window knows
+    facts: Vec<Known>,
+    panel: bool,      // whether the console can show one
     lines: Vec<Line>, // what it shows right now
     size: (usize, usize),
     typing: bool,
@@ -86,15 +168,32 @@ struct Screen {
 
 thread_local!(static SCREEN: RefCell<Screen> = RefCell::default());
 
-/// Switches the panel on, if the window can show one.
+/// Shows everything in the window from now on.
+pub fn use_window(link: Link) {
+    SCREEN.with(|screen| screen.borrow_mut().window = Some(link));
+}
+
+pub fn has_window() -> bool {
+    SCREEN.with(|screen| screen.borrow().window.is_some())
+}
+
+/// Switches the panel on, if the console can show one.
 pub fn start() {
-    let panel = win::show_colors() && win::window_size().is_some();
+    let panel = !has_window() && win::show_colors() && win::window_size().is_some();
     SCREEN.with(|screen| screen.borrow_mut().panel = panel);
 }
 
-/// Whether there is a panel to show things in.
+/// Whether there is a panel to show things in. The window has one, too.
 pub fn has_panel() -> bool {
-    SCREEN.with(|screen| screen.borrow().panel)
+    SCREEN.with(|screen| screen.borrow().panel) || has_window()
+}
+
+/// What the player wants next, if anything.
+pub fn order() -> Option<Order> {
+    SCREEN.with(|screen| match &screen.borrow().window {
+        Some(link) => link.orders.try_recv().ok(),
+        None => win::key_pressed().map(Order::Key),
+    })
 }
 
 /// Adds lines to the log.
@@ -105,6 +204,37 @@ pub fn log(style: Style, text: &str) {
 /// Adds a line to the log that ends with a detail, which stays in the background.
 pub fn log_with(style: Style, text: &str, detail: &str) {
     SCREEN.with(|screen| screen.borrow_mut().log(style, text, &format!("  {detail}")));
+}
+
+/// Adds a line to the log that is also a part of the story.
+pub fn stage(text: &str) {
+    log(Style::Plain, text);
+    send(|| News::Stage(text.into()));
+}
+
+/// Adds what the narrator said to the story. The line of the log that belongs to it must be the
+/// one before.
+pub fn tell(told: Told) {
+    send(|| News::Told(told));
+}
+
+/// Shows everything known right now, if there is a window to show it in.
+pub fn show_facts(facts: Vec<Known>) {
+    SCREEN.with(|screen| {
+        let mut screen = screen.borrow_mut();
+        if screen.facts != facts {
+            screen.facts = facts.clone();
+            screen.window.iter().for_each(|link| link.send(News::Facts(facts.clone())));
+        }
+    });
+}
+
+fn send(news: impl FnOnce() -> News) {
+    SCREEN.with(|screen| {
+        if let Some(link) = &screen.borrow().window {
+            link.send(news());
+        }
+    });
 }
 
 /// Shows a part of a question and its answer in the log. With a panel, they are in there.
@@ -134,6 +264,9 @@ pub fn hide() {
 
 impl Screen {
     fn log(&mut self, style: Style, text: &str, detail: &str) {
+        if let Some(link) = &self.window {
+            return link.send(News::Log(style, text.into(), detail.into()));
+        }
         if !self.panel {
             return println!("{text}{detail}");
         }
@@ -151,6 +284,10 @@ impl Screen {
     }
 
     fn show(&mut self, panel: &Panel) {
+        if let Some(link) = self.window.as_ref().filter(|_| *panel != self.shown) {
+            link.send(News::Panel(Box::new(panel.clone())));
+            self.shown = panel.clone();
+        }
         let size = match win::window_size().filter(|_| self.panel) {
             Some(size) => size,
             None => return,
@@ -320,7 +457,7 @@ fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
         false => (Style::Warn, "○ waiting for the game"),
     };
     let left = width - status.chars().count();
-    lines.push(vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings), left))]);
+    lines.push(vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings()), left))]);
     lines.push(last);
     lines
 }
@@ -354,18 +491,11 @@ mod tests {
     use super::*;
 
     fn row(title: &str, on: bool) -> Row {
-        Row { title: title.into(), on, blocked: Vec::new(), last: None, speaking: false }
+        Row { title: title.into(), on, ..Row::default() }
     }
 
     fn panel(rows: Vec<Row>) -> Panel {
-        Panel {
-            rows,
-            connected: true,
-            settings: "volume 50%".into(),
-            choice: None,
-            new_version: None,
-            typing: None,
-        }
+        Panel { rows, connected: true, volume: 50, ..Panel::default() }
     }
 
     fn texts(panel: &Panel, size: (usize, usize)) -> Vec<String> {
@@ -384,7 +514,7 @@ mod tests {
         assert_eq!(lines[2], "○ off  Contracts  -");
         assert_eq!(lines[3], "● connected  volume 50%");
         assert_eq!(lines[4], keys(None));
-        panel.choice = Some("language");
+        (panel.choice, panel.voice) = (Some("language"), "German".into());
         panel.rows[0].blocked = vec!["very_low".into()];
         panel.typing = Some("Number: 4".into());
         let lines = texts(&panel, (70, 30));
@@ -393,7 +523,10 @@ mod tests {
         panel.typing = None;
         panel.new_version = Some("3.2.0".into());
         let lines = texts(&panel, (100, 30));
-        assert_eq!(lines[2..], ["● connected  volume 50%".to_string(), keys(Some("language"))]);
+        let settings = "● connected  volume 50%  language German";
+        assert_eq!(lines[2..], [settings.to_string(), keys(Some("language"))]);
+        panel.filter = "sigh".into();
+        assert_eq!(texts(&panel, (100, 30))[2], format!("{settings}  filter \"sigh\""));
     }
 
     #[test]
@@ -451,7 +584,7 @@ mod tests {
             Some(Trigger { time: "21:43:10".into(), text: "很长 ".repeat(80), style: Style::Warn });
         rows[3].blocked = vec!["a_rule".into(); 30];
         let mut panel = panel(rows);
-        panel.settings = "long ".repeat(50);
+        panel.filter = "long ".repeat(50);
         panel.new_version = Some("3.2.0".into());
         for typing in [None, Some("外 question? ".repeat(30) + "answer")] {
             panel.typing = typing;

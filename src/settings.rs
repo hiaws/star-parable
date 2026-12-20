@@ -1,6 +1,6 @@
 //! What the program remembers, in %LOCALAPPDATA%\StarParable: the passphrase, encrypted
 //! for this Windows account, the volume, the voice, the filter for sounds, which alerts
-//! the player switched on or off, and whether to look for new releases.
+//! the player switched on or off, whether to look for new releases, and how the window looked.
 
 use crate::win;
 use std::collections::BTreeMap;
@@ -50,7 +50,7 @@ pub fn check(value: &str) -> Result<(), String> {
     }
     if value.len() > 128 || !value.bytes().all(|byte| (b' '..=b'~').contains(&byte)) {
         return Err("That isn't a valid passphrase (up to 128 printable ASCII characters). \
-                    If you pasted with Ctrl+V, try a right-click paste."
+                    Click it in the game again to copy it."
             .into());
     }
     Ok(())
@@ -88,6 +88,15 @@ pub fn updates() -> bool {
 
 pub fn save_updates(on: bool) -> Result<(), String> {
     save("updates.txt", if on { b"on" } else { b"off" })
+}
+
+/// Where the window was and how it looked, as window.rs wrote it.
+pub fn window() -> Option<String> {
+    read_text("window.txt")
+}
+
+pub fn save_window(place: &str) -> Result<(), String> {
+    save("window.txt", place.as_bytes())
 }
 
 /// The alerts that the player switched on or off.

@@ -56,17 +56,17 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Suffocation** | The air is not breathable and your helmet is off, or your oxygen runs low | Narrator |
 | **Ship damage** | A missile is coming while you are in NAV mode, the shields stay down, or the hull is badly damaged | Narrator |
 | **Falling** | Your ship falls towards the ground without thrust. High up he wonders, close to the ground he shouts | Narrator |
-| **Landing gear** | You are about to land without it, or climb away with it still out and wonder why you are so slow | Narrator |
+| **Landing gear** | You are about to land without it, or climb away with it still out and wonder why you are so slow. Only in ships, not on hoverbikes | Narrator |
 | **Take-off** | You leave with open doors, little fuel, a damaged ship, or without restocking your countermeasures. If you turn around at once to fix that, he notices | Narrator |
 | **Fuel** | Hydrogen or quantum fuel runs low | Narrator |
 | **Food and water** | You are about to starve or die of thirst | Narrator |
 | **Temperature** | Your body gets dangerously cold or hot | Narrator |
 | **Intoxicated** | You fly a ship although you are intoxicated | Narrator |
 | **Law** | Your CrimeStat went up | Narrator |
-| **Anyone there?** | A quantum jump is over, and the ship has not moved for 20 seconds | Narrator |
+| **Anyone there?** | A quantum jump is over, and the ship has not moved for 30 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
-| **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds | Narrator |
+| **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
@@ -82,24 +82,34 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 
 ## The window
 
-A log of everything he said, colored by how urgent it was, with the file that was played. Below it, you see at a
-glance which alerts are on and when each one last spoke:
+<img src=".github/window.png" alt="The window, dark blue with cream letters. On the left the story, with the narrator's lines. On the right the alerts, with a switch in front of each. Below them the console, a log with times and file names." width="100%">
 
-```text
-21:43:10  ! Helmet off. No air.  suffocation/narrator/helmet_off_5.wav
-21:43:14  ! Helmet on  suffocation/narrator/helmet_on_2.wav
-─────────────────────────────────────────────────────────────────────────────────────────────────────────
-● on   Anyone there?       -                        │ ● on   Landing gear    21:24:30  Gear down
-● on   Comings and goings  20:31:40  Welcome back.  │ ● on   Law             -
-● on   Contracts           -                        │ ● on   Quantum travel  -
-● on   Falling             -                        │ ● on   Ship damage     21:31:07  [hull] blocked
-● on   Favorite contracts  20:58:12  Your favorite… │ ● on   Suffocation     21:43:14  Helmet on
-● on   Food and water      -                        │ ● on   Take-off        -
-● on   Fuel                21:20:51  Fuel at 16 pe… │ ● on   Temperature     -
-● on   Intoxicated         -                        │
-● connected  volume 50%
-A alerts  +- volume  F filter  T test  B block  U unblock  I facts
-```
+- **The story** is what he says, word for word. Urgent lines are red and bold, with a bar in front. Click a line to see
+  which rule and file it was, to hear it again, or to block it.
+- **The alerts** show what each one did last. Click the switch in front of one to turn it on or off.
+- **The console** says the same in the words of a log, with times and files. **Known right now** shows everything that
+  alerts can use, and **Copy all** puts both on the clipboard for a bug report. If you don't
+  need it, **Hide console** leaves more room for the story.
+
+It is dark, like the place where you play. **Light mode** turns it into ink on paper.
+
+Everything works with the mouse, and with these keys:
+
+| Key | What it does |
+|---|---|
+| **A** | Goes to the alerts. The arrow keys choose one, and Space switches it on or off |
+| **+** **-** | Louder and quieter |
+| **V** | Changes the language, if there is more than one |
+| **T** | Plays a random line |
+| **F** | Goes to the filter: only sounds with this text in their name play |
+| **B** | Blocks the last alert until you close the program |
+| **U** | Lets everything that is blocked speak again |
+| **I** | Switches between the console and what is known right now |
+| **N** | Opens the download page, if there is a new version |
+| **D** | Switches between dark and light |
+| **Ctrl** with **+** **-** **0** | Makes the text larger, smaller, or normal again |
+
+If you prefer a console, start it with `--console`. If the output of that goes to a file, the file gets the log.
 
 ## Make your own alerts
 
@@ -138,7 +148,8 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
   else from that file and changes nothing in it.
-- **What it saves:** your choice of volume, language, filter, alerts and release check, in `%LOCALAPPDATA%\StarParable`.
+- **What it saves:** your choice of volume, language, filter, alerts and release check, and the place and look of the window, in
+  `%LOCALAPPDATA%\StarParable`.
   Only if it cannot find a passphrase that works, it asks you for it, and saves what you typed there, too, encrypted
   for your Windows account. Other programs that run under your account could decrypt it.
 - **Don't bet your life on it.** A game patch can change the telemetry or the log, and alerts can then be
@@ -192,13 +203,15 @@ flowchart LR
 | [src/gamelog.rs](src/gamelog.rs) | What happens in `Game.log`, and whether the helmet is on |
 | [src/contracts.rs](src/contracts.rs) | Which contracts you take most often |
 | [src/voice.rs](src/voice.rs), [src/wav.rs](src/wav.rs) | Which sound to play, and its volume |
-| [src/screen.rs](src/screen.rs) | The window: the log, and the panel below it |
+| [src/window.rs](src/window.rs) | The window: the story, the alerts and the console |
+| [src/controls.rs](src/controls.rs) | What the window is made of: buttons, lists and text of Windows |
+| [src/screen.rs](src/screen.rs) | Tells the window what there is to show, or shows it in a console |
 | [src/settings.rs](src/settings.rs) | The only code that writes files |
 | [src/visits.rs](src/visits.rs) | How you got into the game, and whether it crashed |
 | [src/profile.rs](src/profile.rs) | Reads the passphrase from the game's settings |
 | [src/http2.rs](src/http2.rs), [src/hpack.rs](src/hpack.rs) | The connection to the game. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
 | [src/update.rs](src/update.rs) | The only code that uses the internet. It asks GitHub for the number of the latest release |
-| [src/win.rs](src/win.rs) | Every direct call to Windows, and the only `unsafe` code |
+| [src/win.rs](src/win.rs) | Every other call to Windows. Only this file and controls.rs have `unsafe` code |
 | [tools/prepare-recordings.ps1](tools/prepare-recordings.ps1) | Makes new recordings as loud as ours. The program does not use it |
 
 </details>

@@ -178,9 +178,10 @@ Lines that start with `#` are comments.
 
 ## When an alert goes wild
 
-Press **B** while The Star Parable's window is in front. It stops the rule that spoke last, keeps it quiet
-until you close the program, and shows its name, such as `Ship damage [missile]`. The other rules of the
-alert still work. Press **B** again if the next one is wild too, and **U** to let all of them speak again.
+Press **B** in the window of The Star Parable to block the rule that spoke last, or click what it said and
+then **Block this**. That stops the rule, keeps it quiet until you close the program, and shows its name, such
+as `Ship damage [missile]`. The other rules of the alert still work. Press **B** again if the next one is wild
+too, and **U** to let all of them speak again.
 
 If it keeps happening, a longer `repeat` or `ends` usually helps, or a limit that is further away. To
 switch off a whole alert for good, press **A**.

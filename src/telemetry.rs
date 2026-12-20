@@ -80,8 +80,13 @@ const FIELDS: &[Field] = &[
     field("vehicle_type", &[3, 2, 4], Read::Words(&["ship", "ground", "gravlev", "boat"]), "What it is"),
     optional("hull", &[3, 2, 11], Read::Percent, "Health of the vehicle and its parts in percent"),
     field("shields", &[3, 2, 10, 1], Read::Percent, "All shields together in percent"),
-    field("fuel", &[3, 2, 8, 3, 2], Read::Percent, "Hydrogen fuel in percent"),
-    optional("quantum_fuel", &[3, 2, 8, 3, 3], Read::Percent, "Quantum fuel in percent"),
+    field(
+        "fuel",
+        &[3, 2, 8, 3, 2],
+        Read::Percent,
+        "Hydrogen fuel in percent. Unknown while the vehicle is off, and in seats without its instruments",
+    ),
+    optional("quantum_fuel", QUANTUM_FUEL, Read::Percent, "Quantum fuel in percent"),
     field("speed", &[3, 2, 8, 3, 1], Read::Number, "In meters per second"),
     optional("altitude", &[3, 2, 8, 3, 6], Read::Number, "Meters above sea level. Unknown away from planets"),
     field(
@@ -156,6 +161,7 @@ const FIELDS: &[Field] = &[
 ];
 
 const CHARACTER: &[u64] = &[6];
+const QUANTUM_FUEL: &[u64] = &[3, 2, 8, 3, 3];
 const PLAYER_NAME: &[u64] = &[6, 2, 9];
 const EVENT: &[u64] = &[5, 1, 1];
 const POD: &[u64] = &[4, 5];
@@ -201,6 +207,12 @@ pub fn decode(message: &[u8]) -> Option<Frame> {
         // Better one warning too many: without word on the air, it is bad.
         let air = facts.iter_mut().find(|fact| fact.0 == "breathable" && fact.1.is_none());
         air.into_iter().for_each(|fact| fact.1 = Some(Value::YesNo(false)));
+    }
+    // Without its instruments, such as in the captain's seat of an Idris or while it is off, a
+    // vehicle reports no hydrogen at all and leaves out the quantum fuel: that is not an empty tank.
+    if !has(&found, QUANTUM_FUEL) {
+        let empty = |fact: &&mut (&str, _)| fact.0 == "fuel" && fact.1 == Some(Value::Number(0.0));
+        facts.iter_mut().find(empty).into_iter().for_each(|fact| fact.1 = None);
     }
     let events = all(&found, EVENT).filter_map(Raw::integer).collect();
     let player = all(&found, PLAYER_NAME).last().and_then(Raw::text).unwrap_or_default();
@@ -459,6 +471,16 @@ mod tests {
         ] {
             assert_eq!(get(&message, name), value, "{name}");
         }
+    }
+
+    #[test]
+    fn an_empty_tank_is_not_the_same_as_no_instruments() {
+        let fuel =
+            |instruments: Vec<u8>| get(&field(3, &field(2, &field(8, &field(3, &instruments)))), "fuel");
+        assert_eq!(fuel(float(1, 5.0)), None); // the captain's seat of an Idris
+        assert_eq!(fuel([float(2, 0.0), float(1, 5.0)].concat()), None);
+        assert_eq!(fuel(float(3, 0.5)), Some(Value::Number(0.0)));
+        assert_eq!(fuel(float(2, 0.5)), Some(Value::Number(50.0))); // no quantum drive
     }
 
     #[test]

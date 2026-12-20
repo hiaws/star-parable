@@ -101,7 +101,7 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `hot` | It is above 38.5 degrees | 11 to 14 | 3.8 to 4.5 |
 | | `normal_again` | It is normal again | 8 to 14 | 3.0 to 4.5 |
 | law | `crime_stat` | Your CrimeStat went up | 7 to 17 | 3.4 to 5.6 |
-| anyone-there | `still_there` | The ship has not moved for 20 seconds after a quantum jump | 14 to 20 | 4.4 to 6.3 |
+| anyone-there | `still_there` | The ship has not moved for 30 seconds after a quantum jump | 14 to 20 | 4.4 to 6.3 |
 | | `moving_again` | It moves after all | 12 to 13 | 3.6 to 5.1 |
 | favorite-contracts | `favorite_first` | Took the contract that is taken most often | 10 to 20 | 3.2 to 6.4 |
 | | `favorite_second` | The same for the second place | 13 to 18 | 5.1 to 6.0 |

@@ -11,6 +11,14 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 const ANY: &str = ""; // for trying them out
+const WINDOWS: &str = "Windows voice"; // instead of a file
+const SCRIPT: &str = "script.txt"; // next to the recordings: what they say
+
+/// What can be heard.
+pub struct Heard {
+    pub file: String,          // as the log shows it, or that it is the Windows voice
+    pub words: Option<String>, // what the recording says, if its script tells
+}
 
 struct Sound {
     path: PathBuf,
@@ -32,6 +40,11 @@ impl Sound {
             None => String::new(),
         };
         format!("{start}{}/{folder}{}", self.alert, part(self.path.file_name()))
+    }
+
+    fn heard(&self, own: &Path) -> Heard {
+        let script = std::fs::read_to_string(self.path.with_file_name(SCRIPT)).unwrap_or_default();
+        Heard { file: self.file(own), words: words(&script, &stem(&self.path)) }
     }
 
     /// For the filter: "suffocation/narrator/helmet_off_1".
@@ -173,16 +186,13 @@ impl Voice {
         (voices.len() > 1).then_some(if languages > 1 { "language" } else { "voice" })
     }
 
-    /// The chosen voice, if there is a choice, and the filter, in short.
-    pub fn settings(&self) -> String {
-        let voice = match self.choice() {
-            Some(choice) => format!("  {choice} {}", title(&self.chosen)),
-            None => String::new(),
-        };
-        match self.filter.as_str() {
-            "" => voice,
-            filter => format!("{voice}  filter \"{filter}\""),
-        }
+    /// The chosen voice, as players see it.
+    pub fn chosen(&self) -> String {
+        title(&self.chosen)
+    }
+
+    pub fn filter(&self) -> &str {
+        &self.filter
     }
 
     /// How many sounds there are, and what the filter leaves.
@@ -243,8 +253,8 @@ impl Voice {
         }
     }
 
-    /// Plays a fitting sound, and returns its file for the log. Without any, the Windows voice
-    /// says the text. Without a text, it stays quiet and returns None.
+    /// Plays a fitting sound, and returns what it is. Without any, the Windows voice says the
+    /// text. Without a text, it stays quiet and returns None.
     pub fn speak(
         &mut self,
         alert: &Alert,
@@ -252,41 +262,67 @@ impl Voice {
         call: &Call,
         text: Option<&str>,
         volume: u8,
-    ) -> Option<String> {
+    ) -> Option<Heard> {
         let playing = Some((Some((alert.id.clone(), rule.name.clone())), rule.priority));
         if let Some(sound) = self.pick(&alert.id, kinds(rule, call)) {
             if self.play(sound, volume) {
                 self.playing = playing;
-                return Some(self.sounds[sound].file(&self.own));
+                return Some(self.sounds[sound].heard(&self.own));
             }
         }
         let text = text?;
         self.playing = playing;
         self.say(text, volume);
-        Some("Windows voice".into())
+        Some(Heard { file: WINDOWS.into(), words: None })
     }
 
-    /// Plays any sound that the filter leaves, to try them out. Never interrupts an alert.
-    pub fn sample(&mut self, volume: u8) {
-        if matches!(self.playing, Some((Some(_), _))) && Instant::now() < self.ends {
-            return;
+    /// Whether an alert can be heard right now. Nothing that is only for trying out interrupts it.
+    fn is_alert(&self) -> bool {
+        matches!(self.playing, Some((Some(_), _))) && Instant::now() < self.ends
+    }
+
+    /// Plays any sound that the filter leaves, to try them out, and returns what it is.
+    pub fn sample(&mut self, volume: u8) -> Option<Heard> {
+        if self.is_alert() {
+            return None;
         }
-        self.playing = Some((None, Priority::Low));
         if self.sounds.is_empty() {
-            return self.say("This is what alerts sound like.", volume);
+            self.playing = Some((None, Priority::Low));
+            self.say("This is what alerts sound like.", volume);
+            return None;
         }
-        match self.draw(ANY.into(), self.matching()) {
-            Some(sound) => {
-                log(Style::Plain, &format!("Playing {}", self.sounds[sound].file(&self.own)));
-                if !self.play(sound, volume) {
-                    log(Style::Plain, "  Windows could not play this file.");
-                }
-            }
-            None => log(
-                Style::Plain,
-                &format!("No sound has \"{}\" in its name. Press F to change that.", self.filter),
-            ),
+        let sound = self.draw(ANY.into(), self.matching());
+        if sound.is_none() {
+            let filter = &self.filter;
+            log(Style::Plain, &format!("No sound has \"{filter}\" in its name. Press F to change that."));
         }
+        self.try_out(sound?, volume)
+    }
+
+    /// Plays once more what could be heard before. The text is for the Windows voice.
+    pub fn again(&mut self, file: &str, text: &str, volume: u8) {
+        if self.is_alert() {
+            return log(Style::Plain, "Not now: an alert is speaking.");
+        }
+        if file == WINDOWS {
+            self.playing = Some((None, Priority::Low));
+            return self.say(text, volume);
+        }
+        match self.sounds.iter().position(|sound| sound.file(&self.own) == file) {
+            Some(sound) => drop(self.try_out(sound, volume)),
+            None => log(Style::Plain, &format!("{file} is no longer there.")),
+        }
+    }
+
+    fn try_out(&mut self, sound: usize, volume: u8) -> Option<Heard> {
+        self.playing = Some((None, Priority::Low));
+        let heard = self.sounds[sound].heard(&self.own);
+        log(Style::Plain, &format!("Playing {}", heard.file));
+        if !self.play(sound, volume) {
+            log(Style::Plain, "  Windows could not play this file.");
+            return None;
+        }
+        Some(heard)
     }
 
     fn say(&mut self, text: &str, volume: u8) {
@@ -382,6 +418,17 @@ fn all_kinds(rule: &Rule) -> impl Iterator<Item = &String> {
     rule.sounds.iter().chain(&rule.again).chain(&rule.fed_up)
 }
 
+/// What a recording says, from the script next to it: "low_1 | [sighs] The fuel is low." without
+/// what is in brackets, which only says how.
+fn words(script: &str, name: &str) -> Option<String> {
+    let mut lines = script.lines().filter_map(|line| line.split_once('|'));
+    let (_, line) = lines.find(|(known, _)| plain(known) == plain(name))?;
+    let spoken: String =
+        line.split('[').map(|part| part.split_once(']').map_or(part, |(_, rest)| rest)).collect();
+    let spoken = spoken.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!spoken.is_empty()).then_some(spoken)
+}
+
 /// The file name without .wav.
 fn stem(path: &Path) -> String {
     path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
@@ -423,6 +470,16 @@ mod tests {
     use super::*;
     use crate::alerts::from_text;
     use crate::wav::tests::wav;
+
+    #[test]
+    fn the_script_knows_what_is_said() {
+        let script = include_str!("../alerts/fuel/narrator/script.txt");
+        let line = "The fuel is running low, so please refuel before I have to bring it up again.";
+        assert_eq!(words(script, "Very_Low_1").as_deref(), Some(line));
+        assert_eq!(words(script, "very_low_99"), None);
+        assert_eq!(words("a_1 | [sighs] Well, [dryly] no.", "a_1").as_deref(), Some("Well, no."));
+        assert_eq!(words("a_1 | [sighs]", "a_1"), None);
+    }
 
     fn suffocation() -> Alert {
         from_text("suffocation", include_str!("../alerts/suffocation/alert.ini"))
@@ -525,12 +582,12 @@ mod tests {
         assert_eq!(round(&mut voice), ["boom", "helmet_off_1"]); // better another voice than none
         voice.sounds.retain(|sound| sound.voice.as_deref() != Some("robin"));
         assert_eq!(voice.next_voice(), Some("narrator"));
-        assert!(voice.choice().is_none() && voice.settings().is_empty());
+        assert!(voice.choice().is_none());
         assert!(voice.describe().starts_with("Language: English. 2 sounds"));
         assert_eq!(voice.next_voice(), None);
         voice.chosen = "narrator_german".into(); // from a download that had it
         voice.start_over();
-        assert!(voice.choice().is_none() && voice.settings().is_empty());
+        assert!(voice.choice().is_none());
         assert!(voice.describe().starts_with("There is no \"German\" here, only English."));
         assert!(voice.sounds.iter().all(|sound| sound.heard));
     }
@@ -539,10 +596,10 @@ mod tests {
     fn changes_languages() {
         let (mut voice, _) = voice(&["narrator/helmet_off_1", "narrator_german/helmet_off_1"]);
         assert_eq!(voice.choice(), Some("language"));
-        assert_eq!(voice.settings(), "  language English");
+        assert_eq!(voice.chosen(), "English");
         assert!(voice.describe().starts_with("Language: English. Press V for German. 1 sound,"));
         assert_eq!(voice.next_voice(), Some("narrator_german"));
-        assert_eq!(voice.settings(), "  language German");
+        assert_eq!(voice.chosen(), "German");
         assert!(voice.describe().starts_with("Language: German. Press V for English. 1 sound,"));
     }
 

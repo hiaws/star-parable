@@ -4,4 +4,7 @@ rustflags = [
     "-C", "target-feature=+crt-static",
     # No build time in the file: the same source and tools give the same file.
     "-C", "link-arg=/Brepro",
+    # Buttons and lists as they look since Windows XP, instead of those before.
+    "-C", "link-arg=/MANIFEST:EMBED",
+    "-C", "link-arg=/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'",
 ]

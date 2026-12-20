@@ -8,7 +8,7 @@
 #
 # Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
 #
-# still_there   the quantum jump is over, and the ship has not moved for 20 seconds
+# still_there   the quantum jump is over, and the ship has not moved for 30 seconds
 # moving_again  it moves after that, or lines up the next jump
 
 # [dryly] We arrived a while ago, and the pilot is still staring at the place where the tunnel used to be.

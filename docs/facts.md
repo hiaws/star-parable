@@ -37,7 +37,7 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `vehicle_type` | ship, ground, gravlev, boat | What it is |
 | `hull` | number | Health of the vehicle and its parts in percent |
 | `shields` | number | All shields together in percent |
-| `fuel` | number | Hydrogen fuel in percent |
+| `fuel` | number | Hydrogen fuel in percent. Unknown while the vehicle is off, and in seats without its instruments |
 | `quantum_fuel` | number | Quantum fuel in percent |
 | `speed` | number | In meters per second |
 | `altitude` | number | Meters above sea level. Unknown away from planets |

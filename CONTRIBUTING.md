@@ -38,7 +38,8 @@ players. Never post your telemetry passphrase.
 - If you add a fact in `src/telemetry.rs`, update the table in `docs/facts.md` with the output of
   `StarParable.exe --facts`. A test compares them.
 - Something new for a rule goes into `set` in `src/alerts.rs` and the table in `docs/making-alerts.md`. A
-  new key goes into `HELP` in `src/main.rs`, `keys` in `src/screen.rs` and `player-readme.txt`.
+  new key goes into `HELP` in `src/main.rs`, `keys` in `src/screen.rs`, `README.md` and `player-readme.txt`, and
+  gets a button in `src/window.rs`.
 
 ## A release
 
