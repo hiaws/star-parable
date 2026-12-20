@@ -107,7 +107,7 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `favorite_second` | The same for the second place | 13 to 18 | 5.1 to 6.0 |
 | | `favorite_third` | And for the third | 9 to 16 | 3.9 to 6.1 |
 | | `contract_failed` | A contract failed | 12 to 14 | 4.4 to 5.3 |
-| quantum-travel | `arriving` | A long quantum jump is over in 15 seconds. No number: it may be fewer | 8 to 17 | 3.9 to 5.4 |
+| quantum-travel | `arriving` | A long quantum jump is over in 15 seconds. No number: it may be fewer | 8 to 17 | 3.9 to 5.3 |
 
 In short: about **3 seconds while somebody can still die**, and up to 9 once the danger is over. That
 is when he has time for a story. In a fight, keep the relief short as well: the next missile may be on
@@ -307,4 +307,5 @@ week.
   ```
 
   CONTRIBUTING.md in the repository explains the rest. These moments are not urgent, so they have no
-  recording and use the Windows voice: `complete` and `paid` of contracts. Where the Windows voice says a number or a name, a recording has to do without it.
+  recording and use the Windows voice: `complete` and `paid` of contracts. Where the Windows voice says
+  a number or a name, a recording has to do without it.
