@@ -114,6 +114,7 @@ Everything works with the mouse, and with these keys:
 | **U** | Lets everything that is blocked speak again |
 | **I** | Switches between the console and what is known right now |
 | **N** | Updates to a new version, if there is one |
+| **W** | Watches for updates at every start, or stops |
 | **D** | Switches between dark and light |
 | **Ctrl** with **+** **-** **0** | Makes the text larger, smaller, or normal again |
 
@@ -166,8 +167,8 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
   30 days, which the game keeps in `logbackups`.
 - **It looks for new releases.** At every start, it asks GitHub for the number of the latest one, and tells you if
   yours is older. It downloads that one only if you click **Update now** or press **N**, and only from GitHub. GitHub
-  sees your IP address, as with any website, and nothing about you or your game. To switch the question off for good,
-  start it once with `--updates off`.
+  sees your IP address, as with any website, and nothing about you or your game. To switch the question off, click
+  **Watch for updates** above the console, or start it once with `--updates off`.
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
   else from that file and changes nothing in it.

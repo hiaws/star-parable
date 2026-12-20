@@ -1,5 +1,10 @@
 # Changes
 
+## 4.2.0
+
+- "Watch for updates" above the console, or W, switches the question for new versions on and off. Switched on, it
+  asks GitHub right away.
+
 ## 4.1.0
 
 - New alert "Last words": the narrator has one remark when you crash, when your ship comes apart with you inside, or when

@@ -21,6 +21,7 @@ const PAGE: &str = "Open download page";
 /// Everything about new versions that the player sees, from the news to the new program.
 pub struct Updater {
     home: PathBuf, // the folder of the program
+    watch: bool,   // whether to look for new releases at every start
     release: Option<Receiver<String>>,
     version: Option<String>, // a newer one that is out
     state: State,
@@ -36,9 +37,31 @@ enum State {
 }
 
 impl Updater {
-    pub fn new(home: PathBuf, look_for_release: bool) -> Updater {
-        let release = look_for_release.then(look);
-        Updater { home, release, version: None, state: State::Idle }
+    /// `watch` is the setting, and `look_now` whether to ask GitHub now.
+    pub fn new(home: PathBuf, watch: bool, look_now: bool) -> Updater {
+        let release = (watch && look_now).then(look);
+        Updater { home, watch, release, version: None, state: State::Idle }
+    }
+
+    /// Whether it looks for new releases at every start.
+    pub fn watches(&self) -> bool {
+        self.watch
+    }
+
+    /// Switches looking for new releases on or off, and returns which it is now. Switched on,
+    /// it asks right away, unless it knows already. Switched off, it forgets the news, but
+    /// not an update that is on its way.
+    pub fn switch(&mut self) -> bool {
+        self.watch = !self.watch;
+        if self.watch && self.version.is_none() && self.release.is_none() {
+            self.release = Some(look());
+        } else if !self.watch {
+            self.release = None;
+            if matches!(self.state, State::Idle) {
+                self.version = None;
+            }
+        }
+        self.watch
     }
 
     /// The version that is out, if it is newer than this one.
@@ -233,6 +256,15 @@ pub fn numbers(version: &str) -> Option<[u32; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switched_off_it_forgets_the_news() {
+        let mut updater = Updater::new(PathBuf::new(), true, false);
+        assert!(updater.watches() && updater.release.is_none(), "it only looks when told to");
+        updater.version = Some("9.0.0".into());
+        assert!(!updater.switch());
+        assert!(!updater.watches() && updater.version().is_none() && updater.notice().is_none());
+    }
 
     #[test]
     fn only_newer_versions_count() {

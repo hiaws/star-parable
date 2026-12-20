@@ -111,6 +111,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
   U         let blocked alerts speak again
   I         show everything known right now
   N         update, if there is a new release. In a console, open the download page
+  W         watch for updates at every start, or stop
   D         switch the window between dark and light
 
 Put your own sounds and alerts in the my-alerts folder. The guides are in the docs folder.";
@@ -243,7 +244,7 @@ impl App {
         let filter = options.filter.clone().unwrap_or(saved);
         let chosen = options.voice.clone().or_else(settings::voice).unwrap_or(DEFAULT_VOICE.into());
         let home = roots[0].parent().map_or_else(PathBuf::new, PathBuf::from);
-        let updater = Updater::new(home, !options.test && options.updates.unwrap_or_else(settings::updates));
+        let updater = Updater::new(home, options.updates.unwrap_or_else(settings::updates), !options.test);
         let mut app = App {
             voice: Voice::new(roots[1].clone(), &chosen, &filter),
             volume: options.volume.unwrap_or_else(settings::volume),
@@ -349,6 +350,7 @@ impl App {
             choice: self.voice.choice(),
             voice: self.voice.chosen(),
             filter: self.voice.filter().into(),
+            updates: self.updater.watches(),
             new_version: self.updater.version().map(String::from),
             update: self.updater.notice(),
             problem: self.broken.clone().or_else(|| self.no_log.then(|| NO_LOG.into())),
@@ -467,6 +469,19 @@ impl App {
             },
             'i' => self.show_facts(),
             'n' => self.updater.press(),
+            'w' => {
+                let on = self.updater.switch();
+                saved(settings::save_updates(on));
+                let text = match on {
+                    true => {
+                        "Watching for updates: it asks GitHub for the latest version at every start, and now."
+                    }
+                    false => {
+                        "No longer watching for updates. A new version can still be dropped on the window."
+                    }
+                };
+                log(Style::Plain, text);
+            }
             '\u{3}' => win::quit(), // Ctrl+C
             _ => {}
         }

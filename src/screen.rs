@@ -150,6 +150,7 @@ pub struct Panel {
     pub choice: Option<&'static str>, // what V changes, if it does
     pub voice: String,                // the chosen one
     pub filter: String,               // for sounds
+    pub updates: bool,                // whether it watches for new releases
     pub new_version: Option<String>,  // for a console
     pub update: Option<Notice>,       // for the window, which can also install it
     pub problem: Option<String>,      // something that the player should do something about

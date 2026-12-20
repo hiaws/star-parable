@@ -78,6 +78,8 @@ Everything also works with the mouse. Click the window, then:
   U      let everything that you blocked speak again
   I      show everything that is known right now, or the console again
   N      update. Only there if a new version is out
+  W      watch for updates at every start, or stop. You can still drop a new version on
+         the window when it is off
   D      switch between dark and light
   Ctrl   with + or - makes the text larger or smaller, and with 0 normal again
 
@@ -143,7 +145,8 @@ YOUR DATA
 - At every start, it asks GitHub for the number of the latest version, and tells you if yours
   is older. It downloads that one only if you click "Update now" or press N, and only from
   GitHub. GitHub sees your IP address, as with any website, and nothing about you or your
-  game. To switch the question off for good, start it once like this:
+  game. To switch the question off, click "Watch for updates" above the console,
+  or start it once like this:
     .\StarParable.exe --updates off
 - It reads the telemetry passphrase from the settings of the game, in this file next to
   Game.log, takes nothing else from it and changes nothing in it:

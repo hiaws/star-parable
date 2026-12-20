@@ -268,6 +268,7 @@ struct Ui {
     filter_label: Control,
     filter: Control,
     language: Control,
+    updates: Control, // whether it watches for new releases
     theme: Control,
     test: Control,
     block_last: Control,
@@ -325,6 +326,7 @@ impl Ui {
             filter_label: label("Only sounds named (F)"),
             filter: field(false),
             language: button(""),
+            updates: button(""),
             theme: button(""),
             version: Bar { text: text(""), field: None, button: button(""), other: Some(button("")) },
             problem: Bar { text: text(""), field: None, button: button("Dismiss"), other: None },
@@ -474,6 +476,8 @@ impl Ui {
     fn click(&mut self, button: Control) {
         if button == self.language {
             self.order(Order::Key('v'));
+        } else if button == self.updates {
+            self.order(Order::Key('w'));
         } else if button == self.test {
             self.order(Order::Key('t'));
         } else if button == self.block_last {
@@ -776,7 +780,7 @@ impl Ui {
                 tab.set_font(if shown { fonts.bold } else { fonts.normal });
             }
         }
-        for button in [self.copy, self.fold] {
+        for button in [self.updates, self.copy, self.fold] {
             button.set_look(Look { paper, ..usual });
         }
         self.fold.set_text(if self.folded { "Show console" } else { "Hide console" });
@@ -1018,6 +1022,7 @@ impl Ui {
             self.unblock,
             self.console_tab,
             self.facts_tab,
+            self.updates,
             self.copy,
             self.fold,
             self.console,
@@ -1230,6 +1235,19 @@ impl Ui {
         let last = width - edge - gap - fold;
         places.push((self.fold, at(last, y + gap, fold, high)));
         places.push((self.copy, at(last - gap - copy, y + gap, copy, high)));
+        // Whether it looks for new versions, in short if there is not enough room.
+        let tabs = edge + gap + tab + unit(4) + button(self.facts_tab) + 2 * gap;
+        let on = if self.panel.updates { "On" } else { "Off" };
+        let long = format!("Watch for updates: {on} (W)");
+        let text = match fonts.bold.label(&long) + unit(24) <= last - 2 * gap - copy - tabs {
+            true => long,
+            false => format!("Updates: {on} (W)"),
+        };
+        if self.updates.text() != text {
+            self.updates.set_text(&text);
+        }
+        let updates = button(self.updates);
+        places.push((self.updates, at(last - 2 * gap - copy - updates, y + gap, updates, high)));
         if !self.folded {
             let shown = if self.shows_facts { self.facts } else { self.console };
             let top = y + 2 * gap + high;
