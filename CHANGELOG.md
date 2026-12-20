@@ -1,5 +1,10 @@
 # Changes
 
+## 3.3.1
+
+- "Quantum travel" and "Contracts" are on from the start. If you had switched one of them on or off yourself,
+  that stays as it was. Press **A** to change it.
+
 ## 3.3.0
 
 - New alert "Favorite contracts": the narrator knows which three contracts you took most often in the last

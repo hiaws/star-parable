@@ -65,8 +65,8 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Law** | Your CrimeStat went up | Narrator |
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 20 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
-| Quantum travel (off at first) | You are about to arrive | Windows |
-| Contracts (off at first) | One is complete, and what you were paid | Windows |
+| **Quantum travel** | You are about to arrive | Windows |
+| **Contracts** | One is complete, and what you were paid | Windows |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
 
@@ -89,8 +89,8 @@ glance which alerts are on and when each one last spoke:
 21:43:14  ! Helmet on  suffocation/narrator/helmet_on_2.wav
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 ● on   Anyone there?       -                        │ ● on   Landing gear    21:24:30  Gear down
-○ off  Contracts           -                        │ ● on   Law             -
-● on   Falling             -                        │ ○ off  Quantum travel  -
+● on   Contracts           -                        │ ● on   Law             -
+● on   Falling             -                        │ ● on   Quantum travel  -
 ● on   Favorite contracts  20:58:12  Your favorite… │ ● on   Ship damage     21:31:07  [hull] blocked
 ● on   Food and water      -                        │ ● on   Suffocation     21:43:14  Helmet on
 ● on   Fuel                21:20:51  Fuel at 16 pe… │ ● on   Take-off        -
