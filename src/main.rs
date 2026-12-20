@@ -14,6 +14,7 @@
 //!   facts.rs      what we know about the game right now
 //!   telemetry.rs  the facts from the game's telemetry
 //!   gamelog.rs    what happens in Game.log, and whether the helmet is on
+//!   contracts.rs  which contracts the player takes most often
 //!   screen.rs     the window: the log, and the panel below it
 //!   settings.rs   what the program remembers
 //!   update.rs     whether there is a new release
@@ -26,6 +27,7 @@
 
 mod alerts;
 mod condition;
+mod contracts;
 mod engine;
 mod facts;
 mod gamelog;
@@ -40,6 +42,7 @@ mod wav;
 mod win;
 
 use alerts::{Alert, File, Moment};
+use contracts::Contracts;
 use engine::Engine;
 use facts::Facts;
 use gamelog::{EventLog, HelmetLog, News};
@@ -176,6 +179,7 @@ struct App {
     source: Option<(Option<u32>, Option<PathBuf>)>, // the game whose log we read
     events: EventLog,
     helmet: HelmetLog,
+    contracts: Contracts,
     player: String,
     start: Instant,
     next_log_check: f64,
@@ -210,6 +214,7 @@ impl App {
             source: None,
             events: EventLog::new(None),
             helmet: HelmetLog::new(None),
+            contracts: Contracts::default(),
             player: String::new(),
             start: Instant::now(),
             next_log_check: 0.0,
@@ -483,11 +488,21 @@ impl App {
     }
 
     fn read_log(&mut self) {
-        let App { events, alerts, facts, moments, .. } = self;
+        let App { events, alerts, facts, moments, contracts, .. } = self;
         events.update(|news| match news {
             News::Restart => forget_own_facts(alerts, facts),
-            News::Past(moment) => alerts::remember(alerts, &moment, facts),
+            News::Past(moment) => {
+                if let Moment::Log(line) = &moment {
+                    contracts.line(line);
+                }
+                alerts::remember(alerts, &moment, facts);
+            }
             News::Happened(moment) => {
+                if let Moment::Log(line) = &moment {
+                    if let Some(place) = contracts.line(line) {
+                        facts.set("contract_favorite", Some(place));
+                    }
+                }
                 alerts::remember(alerts, &moment, facts);
                 moments.push(moment);
             }
@@ -505,6 +520,7 @@ impl App {
         if source != self.source {
             let log = source.as_ref().and_then(|(_, log)| log.clone());
             self.events = EventLog::new(log.clone());
+            self.contracts = Contracts::new(log.as_deref());
             self.helmet = HelmetLog::new(log);
             forget_own_facts(&self.alerts, &mut self.facts);
             self.source = source;

@@ -1,0 +1,87 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+#
+# favorite_first   accepted the contract that was taken most often in the last 30 days. We know
+#                  its place, but a recording cannot say its name
+# favorite_second  the same for the second place
+# favorite_third   and for the third
+# contract_failed  a contract has failed. We do not know why, or whose fault it was
+
+# [sighs] It's your favourite contract again, and I could narrate this one in my sleep.
+favorite_first_1 | [sighs] Schon wieder dein Lieblingsauftrag, den erzähle ich inzwischen im Schlaf.
+
+# [dryly] Out of every contract on offer, the pilot took the usual one, like somebody who always orders the same soup.
+favorite_first_2 | [dryly] Unter allen Aufträgen nahm der Pilot den üblichen, wie jemand, der immer dieselbe Suppe bestellt.
+
+# [sarcastic] That contract again? I've kept the book open on the same page since last time.
+favorite_first_3 | [sarcastic] Wieder dieser Auftrag? Ich habe das Buch vom letzten Mal gleich auf der Seite offen gelassen.
+
+# [tired] You've taken no contract more often than this one, and I was there for all of them.
+favorite_first_4 | [tired] Keinen Auftrag hast du öfter angenommen als diesen, und ich war jedes Mal dabei.
+
+# [politely] There are other contracts, you know, I've read about them.
+favorite_first_5 | [politely] Es gibt auch noch andere Aufträge, ich habe davon gelesen.
+
+# [flatly] The pilot accepted the favourite contract once more, and the author of this story handed in his resignation.
+favorite_first_6 | [flatly] Der Pilot nahm noch einmal den Lieblingsauftrag an, und der Autor dieser Geschichte reichte die Kündigung ein.
+
+# [dryly] Ah, your second favourite contract, so the favourite one must be feeling neglected.
+favorite_second_1 | [dryly] Ah, dein zweitliebster Auftrag, da fühlt sich der liebste bestimmt vernachlässigt.
+
+# [sarcastic] The pilot longed for adventure, and then took the second most familiar contract instead.
+favorite_second_2 | [sarcastic] Der Pilot sehnte sich nach Abenteuern, und nahm dann doch wieder die Nummer zwei auf der Liste.
+
+# [sighs] This is the contract you take when you're tired of the other one, and I'm tired of both.
+favorite_second_3 | [sighs] Diesen Auftrag nimmst du, wenn du den anderen leid bist, und ich bin beide leid.
+
+# [politely] Your second favourite contract, how refreshing, it must have been hours since the last one.
+favorite_second_4 | [politely] Dein zweitliebster Auftrag, wie erfrischend, der letzte ist bestimmt schon Stunden her.
+
+# [tired] So it's the other one today, because apparently this galaxy only has two contracts.
+favorite_second_5 | [tired] Heute also der andere, denn offenbar gibt es in dieser Galaxis nur zwei Aufträge.
+
+# [flatly] The pilot wanted a change, so we're doing the contract we always do when we want a change.
+favorite_second_6 | [flatly] Der Pilot wollte Abwechslung, also machen wir den Auftrag, den wir zur Abwechslung immer machen.
+
+# [dryly] Your third favourite contract? Somebody is feeling adventurous today.
+favorite_third_1 | [dryly] Dein drittliebster Auftrag? Da ist heute aber jemand abenteuerlustig.
+
+# [sarcastic] Third place on your list of favourites, and that's what the pilot calls variety.
+favorite_third_2 | [sarcastic] Platz drei deiner Lieblingsaufträge, und so etwas nennt der Pilot dann Abwechslung.
+
+# [politely] This contract only made third place, but I'm sure it's honoured to be asked.
+favorite_third_3 | [politely] Für diesen Auftrag hat es nur zu Platz drei gereicht, aber die Einladung ehrt ihn bestimmt.
+
+# [sighs] The pilot has tried everything now, by which I mean the same three contracts.
+favorite_third_4 | [sighs] Nun hat der Pilot wirklich alles ausprobiert, womit ich dieselben drei Aufträge meine.
+
+# [curious] The bronze medal of contracts? The other two must have been busy.
+favorite_third_5 | [curious] Die Bronzemedaille unter den Aufträgen? Die anderen beiden hatten wohl keine Zeit.
+
+# [tired] We're doing your third favourite contract, and I had to dust off the page for it.
+favorite_third_6 | [tired] Wir machen deinen drittliebsten Auftrag, und ich musste die Seite dafür erst abstauben.
+
+# [sighs] The contract has failed, and I had already written the happy ending.
+contract_failed_1 | [sighs] Der Auftrag ist gescheitert, dabei hatte ich das glückliche Ende schon geschrieben.
+
+# [dryly] Well, the contract has failed, which does at least shorten the paperwork.
+contract_failed_2 | [dryly] Nun ja, der Auftrag ist gescheitert, was immerhin den Papierkram verkürzt.
+
+# [politely] I see the contract has failed, and I'm sure it was somebody else's fault.
+contract_failed_3 | [politely] Wie ich sehe, ist der Auftrag gescheitert, und ganz bestimmt war jemand anderes schuld.
+
+# [flatly] And so the contract failed, exactly as the pilot had secretly planned all along.
+contract_failed_4 | [flatly] Und so scheiterte der Auftrag, genau wie es der Pilot insgeheim geplant hatte.
+
+# [sarcastic] Yes, the contract has failed, but the pilot looked magnificent while failing it.
+contract_failed_5 | [sarcastic] Ja, der Auftrag ist gescheitert, aber der Pilot sah dabei großartig aus.
+
+# [tired] That contract has failed, so let's agree never to mention it again.
+contract_failed_6 | [tired] Dieser Auftrag ist gescheitert, also reden wir am besten nie wieder davon.

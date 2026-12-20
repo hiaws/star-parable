@@ -97,9 +97,9 @@ IF IT DOES NOT WORK
 It finds the game, its port and its log file by itself, also for PTU. If that fails, open
 a terminal in this folder and say where they are:
 
-  .\StarParable.exe --port 2942 --log "D:\...\StarCitizen\LIVE\Game.log"
+  .\StarParable.exe --port 2942 --log "C:\Games\StarCitizen\LIVE\Game.log"
 
-Contracts and Law only work while the game is in English.
+Contracts, Favorite contracts and Law only work while the game is in English.
 
 To hear every sound once, and to check the files of all alerts:
 
@@ -113,7 +113,8 @@ this.
 YOUR DATA
 ---------
 - It reads the telemetry of your game, with your player name to find your lines in the
-  log, and Game.log.
+  log, and Game.log. To know your favorite contracts, it also looks through the older logs
+  of the last 30 days, which the game keeps in the logbackups folder.
 - None of that is recorded or sent anywhere.
 - At every start, it asks GitHub for the number of the latest version, and tells you if yours
   is older. It downloads nothing. GitHub sees your IP address, as with any website, and

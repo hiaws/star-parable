@@ -1,5 +1,16 @@
 # Changes
 
+## 3.3.0
+
+- New alert "Favorite contracts": the narrator knows which three contracts you took most often in the last
+  30 days, and has a remark if you take one of them yet again, at most once in 4 hours for each. He also
+  comments on a contract that failed.
+- New alert "Anyone there?": if your ship has not moved for 20 seconds after a quantum jump, he asks whether you are
+  still in there, and is pleased when you fly on.
+- 37 new lines in English, and 37 in German.
+- "Contracts", which is off at first, no longer says that a contract failed.
+- New fact for your own alerts: `contract_favorite`.
+
 ## 3.2.0
 
 - The narrator speaks German, too, with a voice and lines of his own. He is in a separate download,

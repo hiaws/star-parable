@@ -90,7 +90,7 @@ impl EventLog {
 
 /// The text of a notice on the HUD, without its markup. A long one goes on in the next
 /// line, where we do not follow it.
-fn notice(line: &str) -> Option<String> {
+pub fn notice(line: &str) -> Option<String> {
     let text = line.split_once(NOTICE)?.1;
     let text = text.rsplit_once("\" [").map_or(text, |(text, _)| text);
     let mut plain = String::new();

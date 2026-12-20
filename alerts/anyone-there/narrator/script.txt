@@ -1,0 +1,23 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+#
+# still_there   the quantum jump is over, and the ship has not moved for 20 seconds
+# moving_again  it moves after that, or lines up the next jump
+
+still_there_1 | [dryly] We arrived a while ago, and the pilot is still staring at the place where the tunnel used to be.
+still_there_2 | [politely] Hello? The jump is over, and somebody is supposed to fly the ship now.
+still_there_3 | [clears throat] Are you still in there, or am I telling this story to an empty seat?
+still_there_4 | [sighs] We've arrived, nobody is steering, and I suspect the pilot went to make a sandwich.
+still_there_5 | [whispers] I think the pilot has fallen asleep, so I'll tell the rest of this quietly.
+still_there_6 | [sarcastic] The ship crossed half a star system, and then the pilot ran out of ideas.
+still_there_7 | [curious] Is anybody in there? The ship has stopped, and I can't reach the controls from here.
+still_there_8 | [tired] The jump is done, the ship is standing still, and I've already counted the stars twice.
+
+moving_again_1 | [dryly] Ah, there you are, and I hope it was nice, wherever you went.
+moving_again_2 | [sighs] The ship is moving again, so there is somebody in there after all.
+moving_again_3 | [sarcastic] And so the pilot awoke, and carried on as if nothing had happened.
+moving_again_4 | [relieved] We're moving again, so I can stop talking to an empty seat.
+moving_again_5 | [politely] Welcome back, I put a bookmark in the story while you were away.

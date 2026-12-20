@@ -96,6 +96,10 @@ pub fn built_in() -> Vec<(&'static str, Kind, &'static str)> {
     all.extend(MISSING.map(|(_, name, about)| (name, Kind::Number, about)));
     let words = ["on", "off"].map(String::from).to_vec();
     all.push(("helmet", Kind::Words(words), "Your helmet. Comes from `Game.log`, not from telemetry"));
+    let places = crate::contracts::PLACES.map(String::from).to_vec();
+    let about = "Whether the contract you accepted last is one of your three favorites: those you took most \
+                 often in the last 30 days, and at least 5 times. Comes from `Game.log` and needs the game in English";
+    all.push(("contract_favorite", Kind::Words(places), about));
     all
 }
 

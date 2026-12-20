@@ -1053,6 +1053,100 @@ mod tests {
         }
     }
 
+    /// The pilot of a ship in space, with the supplied alert.
+    fn traveler() -> Game {
+        let text = include_str!("../alerts/anyone-there/alert.ini");
+        let mut game = Game::new(vec![from_text("anyone-there", text)]);
+        game.word("role", "pilot");
+        game.facts.set("landed", Some(Value::YesNo(false)));
+        game.word("quantum", "idle");
+        game.number("speed", 0.0);
+        game
+    }
+
+    fn jump(game: &mut Game, seconds: f64, then: &str) {
+        game.word("quantum", "traveling");
+        game.number("speed", 100_000_000.0);
+        assert_eq!(game.run(seconds), []);
+        game.word("quantum", then);
+        game.number("speed", 0.0);
+    }
+
+    #[test]
+    fn nobody_moves_after_a_jump() {
+        for then in ["off", "idle", "cooldown"] {
+            let mut game = traveler();
+            assert_eq!(game.run(100.0), []); // standing still is fine without a jump
+            jump(&mut game, 60.0, then);
+            let calls = game.run(600.0);
+            assert!(calls.len() == 1 && calls[0].1 == "still_there", "{calls:?}");
+            assert!((20.0..21.0).contains(&calls[0].0), "{calls:?}");
+            game.number("speed", 50.0);
+            assert_eq!(game.run(60.0), said(&[(1.25, "moving_again")]));
+            jump(&mut game, 60.0, then); // much later: a new journey
+            assert_eq!(game.run(30.0).len(), 1);
+            game.facts.set("role", None); // leaves the seat, which is an answer, too
+            game.tick(&[Moment::Event(4)]);
+            game.word("role", "pilot");
+            game.number("speed", 50.0);
+            assert_eq!(game.run(60.0), []);
+        }
+    }
+
+    #[test]
+    fn who_goes_on_after_a_jump_is_awake() {
+        let mut game = traveler();
+        jump(&mut game, 60.0, "idle");
+        assert_eq!(game.run(10.0), []);
+        game.number("speed", 100.0); // flies on, and stops somewhere else
+        assert_eq!(game.run(30.0), []);
+        game.number("speed", 0.0);
+        assert_eq!(game.run(300.0), []);
+        let mut game = traveler();
+        jump(&mut game, 60.0, "cooldown");
+        assert_eq!(game.run(10.0), []);
+        game.word("quantum", "aligning"); // lines up the next jump
+        assert_eq!(game.run(30.0), []);
+        jump(&mut game, 60.0, "cooldown");
+        assert_eq!(game.run(60.0).len(), 1);
+        jump_away(&mut game);
+        assert_eq!(game.run(300.0), []); // one remark for each journey
+        let mut game = traveler();
+        game.word("role", "gunner");
+        jump(&mut game, 60.0, "idle");
+        assert_eq!(game.run(60.0), []);
+    }
+
+    /// The next jump of the same journey, after a remark.
+    fn jump_away(game: &mut Game) {
+        game.word("quantum", "traveling");
+        game.number("speed", 100_000_000.0);
+        assert_eq!(game.run(60.0), said(&[(1.25, "moving_again")]));
+        game.word("quantum", "idle");
+        game.number("speed", 0.0);
+    }
+
+    #[test]
+    fn each_favorite_contract_is_mocked_once() {
+        let text = include_str!("../alerts/favorite-contracts/alert.ini");
+        let mut game = Game::new(vec![from_text("favorite-contracts", text)]);
+        let accepted = [Moment::Notice("Contract Accepted: Boxes".into())];
+        assert_eq!(game.tick(&accepted), None); // unknown
+        for (place, expected) in
+            [("no", None), ("first", Some("favorite_firstBoxes")), ("second", Some("favorite_secondBoxes"))]
+        {
+            game.word("contract_favorite", place);
+            assert_eq!(game.run(60.0), []); // only when one is accepted
+            assert_eq!(game.tick(&accepted).as_deref(), expected);
+            game.run(600.0);
+            assert_eq!(game.tick(&accepted), None);
+        }
+        game.run(14_400.0);
+        assert_eq!(game.tick(&accepted).as_deref(), Some("favorite_secondBoxes"));
+        let failed = [Moment::Notice("Contract Failed: Boxes".into())];
+        assert_eq!(game.tick(&failed).as_deref(), Some("contract_failedBoxes"));
+    }
+
     #[test]
     fn an_alert_can_be_off() {
         let mut game = suffocation();

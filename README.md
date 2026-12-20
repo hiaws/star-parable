@@ -25,10 +25,12 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." |
 | You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
 | The missile is gone | "The missile is gone, and I was never worried." |
+| Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." |
+| Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" |
 
-He has 238 lines, and remembers all evening how often you forgot your helmet.
+He has 275 lines, and remembers all evening how often you forgot your helmet.
 
-He also speaks German, with 238 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
+He also speaks German, with 275 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
 läuft." That is a [separate download](#install). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
@@ -61,8 +63,10 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Temperature** | Your body gets dangerously cold or hot | Narrator |
 | **Intoxicated** | You fly a ship although you are intoxicated | Narrator |
 | **Law** | Your CrimeStat went up | Narrator |
+| **Anyone there?** | A quantum jump is over, and the ship has not moved for 20 seconds | Narrator |
+| **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
 | Quantum travel (off at first) | You are about to arrive | Windows |
-| Contracts (off at first) | One is complete or failed, and what you were paid | Windows |
+| Contracts (off at first) | One is complete, and what you were paid | Windows |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
 
@@ -84,12 +88,13 @@ glance which alerts are on and when each one last spoke:
 21:43:10  ! Helmet off. No air.  suffocation/narrator/helmet_off_5.wav
 21:43:14  ! Helmet on  suffocation/narrator/helmet_on_2.wav
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-○ off  Contracts       -                            │ ● on   Law             -
-● on   Falling         -                            │ ○ off  Quantum travel  -
-● on   Food and water  -                            │ ● on   Ship damage     21:31:07  [hull] blocked
-● on   Fuel            21:20:51  Fuel at 16 percen… │ ● on   Suffocation     21:43:14  Helmet on
-● on   Intoxicated     -                            │ ● on   Take-off        -
-● on   Landing gear    21:24:30  Gear down          │ ● on   Temperature     -
+● on   Anyone there?       -                        │ ● on   Landing gear    21:24:30  Gear down
+○ off  Contracts           -                        │ ● on   Law             -
+● on   Falling             -                        │ ○ off  Quantum travel  -
+● on   Favorite contracts  20:58:12  Your favorite… │ ● on   Ship damage     21:31:07  [hull] blocked
+● on   Food and water      -                        │ ● on   Suffocation     21:43:14  Helmet on
+● on   Fuel                21:20:51  Fuel at 16 pe… │ ● on   Take-off        -
+● on   Intoxicated         -                        │ ● on   Temperature     -
 ● connected  volume 50%
 A alerts  +- volume  F filter  T test  B block  U unblock  I facts
 ```
@@ -122,7 +127,8 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **It only speaks.** It never presses anything and cannot send the game a command. CIG's developer terms
   do not allow telemetry to set off an action in the game.
 - **Your data stays on your PC.** It reads the telemetry and `Game.log` of your game, and neither
-  records nor sends any of it.
+  records nor sends any of it. To know your favorite contracts, it also looks through the older logs of the last
+  30 days, which the game keeps in `logbackups`.
 - **It looks for new releases.** At every start, it asks GitHub for the number of the latest one, and tells you if
   yours is older. Press **N** then to open the download page. It never downloads anything itself. GitHub sees
   your IP address, as with any website, and nothing about you or your game. To switch this off for good, start it
@@ -133,7 +139,7 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **Don't bet your life on it.** A game patch can change the telemetry or the log, and alerts can then be
   wrong or missing. CIG does not document `Game.log`, and its developer terms do not clearly allow reading
   it. The state of your helmet, contracts and law come from there.
-- The notices that Contracts and Law look for are those of the English game.
+- The notices that Contracts, Favorite contracts and Law look for are those of the English game.
 
 ## Build it yourself
 
@@ -179,6 +185,7 @@ flowchart LR
 | [src/facts.rs](src/facts.rs) | What is known about the game right now |
 | [src/telemetry.rs](src/telemetry.rs) | Turns telemetry into facts |
 | [src/gamelog.rs](src/gamelog.rs) | What happens in `Game.log`, and whether the helmet is on |
+| [src/contracts.rs](src/contracts.rs) | Which contracts you take most often |
 | [src/voice.rs](src/voice.rs), [src/wav.rs](src/wav.rs) | Which sound to play, and its volume |
 | [src/screen.rs](src/screen.rs) | The window: the log, and the panel below it |
 | [src/settings.rs](src/settings.rs) | The only code that writes files |

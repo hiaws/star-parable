@@ -1,0 +1,51 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+#
+# still_there   the quantum jump is over, and the ship has not moved for 20 seconds
+# moving_again  it moves after that, or lines up the next jump
+
+# [dryly] We arrived a while ago, and the pilot is still staring at the place where the tunnel used to be.
+still_there_1 | [dryly] Wir sind schon eine Weile da, und der Pilot starrt immer noch auf die Stelle, wo eben der Tunnel war.
+
+# [politely] Hello? The jump is over, and somebody is supposed to fly the ship now.
+still_there_2 | [politely] Hallo? Der Sprung ist vorbei, und jetzt müsste jemand das Schiff fliegen.
+
+# [clears throat] Are you still in there, or am I telling this story to an empty seat?
+still_there_3 | [clears throat] Bist du noch da drin, oder erzähle ich diese Geschichte einem leeren Sitz?
+
+# [sighs] We've arrived, nobody is steering, and I suspect the pilot went to make a sandwich.
+still_there_4 | [sighs] Wir sind angekommen, niemand steuert, und ich fürchte, der Pilot macht gerade ein Käsebrot.
+
+# [whispers] I think the pilot has fallen asleep, so I'll tell the rest of this quietly.
+still_there_5 | [whispers] Ich glaube, der Pilot ist eingeschlafen, also erzähle ich den Rest etwas leiser.
+
+# [sarcastic] The ship crossed half a star system, and then the pilot ran out of ideas.
+still_there_6 | [sarcastic] Das Schiff hat das halbe Sternensystem durchquert, und dann gingen dem Piloten die Ideen aus.
+
+# [curious] Is anybody in there? The ship has stopped, and I can't reach the controls from here.
+still_there_7 | [curious] Ist da drin jemand? Das Schiff steht, und ich komme von hier aus nicht an die Steuerung.
+
+# [tired] The jump is done, the ship is standing still, and I've already counted the stars twice.
+still_there_8 | [tired] Der Sprung ist vorbei, das Schiff steht still, und ich habe die Sterne schon zweimal gezählt.
+
+# [dryly] Ah, there you are, and I hope it was nice, wherever you went.
+moving_again_1 | [dryly] Ach, da bist du ja, und ich hoffe, es war schön, wo auch immer du warst.
+
+# [sighs] The ship is moving again, so there is somebody in there after all.
+moving_again_2 | [sighs] Das Schiff bewegt sich wieder, also sitzt doch noch jemand drin.
+
+# [sarcastic] And so the pilot awoke, and carried on as if nothing had happened.
+moving_again_3 | [sarcastic] Und so erwachte der Pilot, und flog weiter, als wäre nichts gewesen.
+
+# [relieved] We're moving again, so I can stop talking to an empty seat.
+moving_again_4 | [relieved] Es geht weiter, also muss ich nicht länger mit einem leeren Sitz reden.
+
+# [politely] Welcome back, I put a bookmark in the story while you were away.
+moving_again_5 | [politely] Willkommen zurück, ich habe solange ein Lesezeichen in die Geschichte gelegt.

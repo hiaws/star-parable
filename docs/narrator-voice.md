@@ -101,6 +101,12 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `hot` | It is above 38.5 degrees | 11 to 14 | 3.8 to 4.5 |
 | | `normal_again` | It is normal again | 8 to 14 | 3.0 to 4.5 |
 | law | `crime_stat` | Your CrimeStat went up | 7 to 17 | 3.4 to 5.6 |
+| anyone-there | `still_there` | The ship has not moved for 20 seconds after a quantum jump | 14 to 20 | 4.4 to 6.3 |
+| | `moving_again` | It moves after all | 12 to 13 | 3.6 to 5.1 |
+| favorite-contracts | `favorite_first` | Took the contract that is taken most often | 10 to 20 | 3.2 to 6.4 |
+| | `favorite_second` | The same for the second place | 13 to 18 | 5.1 to 6.0 |
+| | `favorite_third` | And for the third | 9 to 16 | 3.9 to 6.1 |
+| | `contract_failed` | A contract failed | 12 to 14 | 4.4 to 5.3 |
 
 In short: about **3 seconds while somebody can still die**, and up to 9 once the danger is over. That
 is when he has time for a story. In a fight, keep the relief short as well: the next missile may be on
@@ -148,7 +154,7 @@ Somebody who always shouts is ignored when it matters, and gets on your nerves b
 | Your life: no air, a missile, no shields, a broken hull, the ground coming closer | Alarmed, with exclamation marks | `[urgently]` `[alarmed]` `[panicked]` `[shouting]` `[worried]` | `[panicked] Missile! Get out of nav mode, quickly!` |
 | Nothing yet, but soon: falling from high up | Puzzled, then worried | `[curious]` `[politely]` `[nervous]` `[concerned]` | `[politely] Excuse me, are we falling? There doesn't seem to be any thrust.` |
 | Your health, and it's nobody's fault: too cold or too hot | Calm, and without any mockery | `[calmly]` `[matter of fact]` `[concerned]` `[warmly]` | `[warmly] You're getting too cold, so please warm up before you carry on.` |
-| Everything else: landing gear, take-off, fuel, food, water, the law | Weary and mildly annoyed, with full stops | `[tired]` `[sighs]` `[resigned]` `[annoyed]` `[flatly]` `[dryly]` | `[sighs] The landing gear, please, I really shouldn't have to ask.` |
+| Everything else: landing gear, take-off, fuel, food, water, the law, contracts | Weary and mildly annoyed, with full stops | `[tired]` `[sighs]` `[resigned]` `[annoyed]` `[flatly]` `[dryly]` | `[sighs] The landing gear, please, I really shouldn't have to ask.` |
 
 The problem still comes first in all of them. Only the voice is different.
 
@@ -300,5 +306,5 @@ week.
   ```
 
   CONTRIBUTING.md in the repository explains the rest. These moments are not urgent, so they have no
-  recording and use the Windows voice: `arriving` of quantum-travel, and `complete`, `failed` and `paid`
-  of contracts. Where the Windows voice says a number or a name, a recording has to do without it.
+  recording and use the Windows voice: `arriving` of quantum-travel, and `complete` and `paid` of
+  contracts. Where the Windows voice says a number or a name, a recording has to do without it.

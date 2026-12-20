@@ -96,6 +96,7 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `decoys_missing` | number | How many fewer than the most this ship had since the program was started |
 | `noise_missing` | number | The same for noise charges |
 | `helmet` | on, off | Your helmet. Comes from `Game.log`, not from telemetry |
+| `contract_favorite` | first, second, third, no | Whether the contract you accepted last is one of your three favorites: those you took most often in the last 30 days, and at least 5 times. Comes from `Game.log` and needs the game in English |
 
 Facts come from the game's telemetry, about 20 times a second. Texts are in the language of
 your game. `fps`, `ping`, `packet_loss` and `server_fps` need the console variable

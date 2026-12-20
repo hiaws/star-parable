@@ -1,0 +1,39 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is weary, and makes fun of you.
+#
+# favorite_first   accepted the contract that was taken most often in the last 30 days. We know
+#                  its place, but a recording cannot say its name
+# favorite_second  the same for the second place
+# favorite_third   and for the third
+# contract_failed  a contract has failed. We do not know why, or whose fault it was
+
+favorite_first_1 | [sighs] It's your favourite contract again, and I could narrate this one in my sleep.
+favorite_first_2 | [dryly] Out of every contract on offer, the pilot took the usual one, like somebody who always orders the same soup.
+favorite_first_3 | [sarcastic] That contract again? I've kept the book open on the same page since last time.
+favorite_first_4 | [tired] You've taken no contract more often than this one, and I was there for all of them.
+favorite_first_5 | [politely] There are other contracts, you know, I've read about them.
+favorite_first_6 | [flatly] The pilot accepted the favourite contract once more, and the author of this story handed in his resignation.
+
+favorite_second_1 | [dryly] Ah, your second favourite contract, so the favourite one must be feeling neglected.
+favorite_second_2 | [sarcastic] The pilot longed for adventure, and then took the second most familiar contract instead.
+favorite_second_3 | [sighs] This is the contract you take when you're tired of the other one, and I'm tired of both.
+favorite_second_4 | [politely] Your second favourite contract, how refreshing, it must have been hours since the last one.
+favorite_second_5 | [tired] So it's the other one today, because apparently this galaxy only has two contracts.
+favorite_second_6 | [flatly] The pilot wanted a change, so we're doing the contract we always do when we want a change.
+
+favorite_third_1 | [dryly] Your third favourite contract? Somebody is feeling adventurous today.
+favorite_third_2 | [sarcastic] Third place on your list of favourites, and that's what the pilot calls variety.
+favorite_third_3 | [politely] This contract only made third place, but I'm sure it's honoured to be asked.
+favorite_third_4 | [sighs] The pilot has tried everything now, by which I mean the same three contracts.
+favorite_third_5 | [curious] The bronze medal of contracts? The other two must have been busy.
+favorite_third_6 | [tired] We're doing your third favourite contract, and I had to dust off the page for it.
+
+contract_failed_1 | [sighs] The contract has failed, and I had already written the happy ending.
+contract_failed_2 | [dryly] Well, the contract has failed, which does at least shorten the paperwork.
+contract_failed_3 | [politely] I see the contract has failed, and I'm sure it was somebody else's fault.
+contract_failed_4 | [flatly] And so the contract failed, exactly as the pilot had secretly planned all along.
+contract_failed_5 | [sarcastic] Yes, the contract has failed, but the pilot looked magnificent while failing it.
+contract_failed_6 | [tired] That contract has failed, so let's agree never to mention it again.
