@@ -1,5 +1,10 @@
 # Changes
 
+## 3.4.0
+
+- "Quantum travel": the narrator now says himself that you are about to arrive, with 10 lines in English and 10 in
+  German, instead of the Windows voice. He only does so if the whole jump takes longer than 30 seconds.
+
 ## 3.3.1
 
 - "Quantum travel" and "Contracts" are on from the start. If you had switched one of them on or off yourself,

@@ -28,9 +28,9 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." |
 | Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" |
 
-He has 275 lines, and remembers all evening how often you forgot your helmet.
+He has 285 lines, and remembers all evening how often you forgot your helmet.
 
-He also speaks German, with 275 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
+He also speaks German, with 285 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
 läuft." That is a [separate download](#install). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
@@ -65,7 +65,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Law** | Your CrimeStat went up | Narrator |
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 20 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
-| **Quantum travel** | You are about to arrive | Windows |
+| **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.

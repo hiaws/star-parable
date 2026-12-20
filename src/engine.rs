@@ -1117,6 +1117,38 @@ mod tests {
         assert_eq!(game.run(60.0), []);
     }
 
+    /// What is said during a jump that takes this many seconds.
+    fn arrivals(game: &mut Game, seconds: u32) -> Vec<f64> {
+        let mut calls = Vec::new();
+        game.word("quantum", "traveling");
+        for left in (0..seconds).rev() {
+            game.number("quantum_eta", f64::from(left) + 0.5);
+            for (time, rule) in game.run(1.0) {
+                assert_eq!(rule, "arriving");
+                calls.push(f64::from(seconds - left - 1) + time);
+            }
+        }
+        game.word("quantum", "cooldown");
+        game.facts.set("quantum_eta", None);
+        assert_eq!(game.run(5.0), []);
+        calls
+    }
+
+    #[test]
+    fn only_long_jumps_are_announced() {
+        let text = include_str!("../alerts/quantum-travel/alert.ini");
+        let mut game = Game::new(vec![from_text("quantum-travel", text)]);
+        for seconds in [5, 14, 20, 29, 60, 25, 32, 300, 10] {
+            let calls = arrivals(&mut game, seconds);
+            if seconds < 30 {
+                assert_eq!(calls, [], "{seconds} seconds");
+            } else {
+                let left = f64::from(seconds) - calls[0];
+                assert!(calls.len() == 1 && (13.0..=15.0).contains(&left), "{seconds}: {calls:?}");
+            }
+        }
+    }
+
     /// The next jump of the same journey, after a remark.
     fn jump_away(game: &mut Game) {
         game.word("quantum", "traveling");

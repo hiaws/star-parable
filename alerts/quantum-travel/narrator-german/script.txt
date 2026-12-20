@@ -1,0 +1,42 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
+#
+# Nobody dies of this, so he does not raise his voice: he is calm or weary, and makes fun of you.
+#
+# arriving  the quantum jump is over in less than 15 seconds. It can be fewer on a short jump, so
+#           these lines name no number
+
+# [dryly] We're about to arrive, so this would be a good moment to look at the screen again.
+arriving_1 | [dryly] Wir sind gleich da, das wäre also ein guter Moment, wieder auf den Bildschirm zu schauen.
+
+# [politely] In a few seconds we arrive, in case the pilot would like to take the controls.
+arriving_2 | [politely] In ein paar Sekunden kommen wir an, falls der Pilot das Steuer übernehmen möchte.
+
+# [sighs] Almost there, so somebody should wake the pilot.
+arriving_3 | [sighs] Fast da, also sollte jemand den Piloten wecken.
+
+# [calmly] The jump was nearly over, and the pilot put both hands back on the controls.
+arriving_4 | [calmly] Der Sprung war fast vorbei, und der Pilot nahm beide Hände wieder ans Steuer.
+
+# [sarcastic] Any moment now we arrive, and I'm sure the pilot was paying attention the whole time.
+arriving_5 | [sarcastic] Jeden Moment kommen wir an, und der Pilot hat bestimmt die ganze Zeit aufgepasst.
+
+# [tired] Nearly there, after a journey on which I did all the talking.
+arriving_6 | [tired] Gleich geschafft, nach einer Reise, auf der nur ich geredet habe.
+
+# [warmly] The journey is almost over, and so far nobody has complained about the view.
+arriving_7 | [warmly] Die Reise ist fast vorbei, und bisher hat sich niemand über die Aussicht beschwert.
+
+# [matter of fact] Quantum travel ends in a few seconds, and after that the ship needs a pilot again.
+arriving_8 | [matter of fact] Der Quantumsprung endet in ein paar Sekunden, und danach braucht das Schiff wieder einen Piloten.
+
+# [curious] We've nearly arrived, and does anybody remember what we wanted here?
+arriving_9 | [curious] Wir sind fast am Ziel, und weiß eigentlich noch jemand, was wir hier wollten?
+
+# [cheerfully] This is our stop, so put down the snack and pick up the ship.
+arriving_10 | [cheerfully] Gleich sind wir da, also leg den Snack weg und nimm das Schiff in die Hand.

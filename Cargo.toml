@@ -1,6 +1,6 @@
 [package]
 name = "star-parable"
-version = "3.3.1"
+version = "3.4.0"
 edition = "2021"
 rust-version = "1.64"
 description = "Spoken alerts for Star Citizen, told by a narrator who takes it personally. Unofficial."

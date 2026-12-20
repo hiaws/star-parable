@@ -1,0 +1,19 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is calm or weary, and makes fun of you.
+#
+# arriving  the quantum jump is over in less than 15 seconds. It can be fewer on a short jump, so
+#           these lines name no number
+
+arriving_1 | [dryly] We're about to arrive, so this would be a good moment to look at the screen again.
+arriving_2 | [politely] In a few seconds we arrive, in case the pilot would like to take the controls.
+arriving_3 | [sighs] Almost there, so somebody should wake the pilot.
+arriving_4 | [calmly] The jump was nearly over, and the pilot put both hands back on the controls.
+arriving_5 | [sarcastic] Any moment now we arrive, and I'm sure the pilot was paying attention the whole time.
+arriving_6 | [tired] Nearly there, after a journey on which I did all the talking.
+arriving_7 | [warmly] The journey is almost over, and so far nobody has complained about the view.
+arriving_8 | [matter of fact] Quantum travel ends in a few seconds, and after that the ship needs a pilot again.
+arriving_9 | [curious] We've nearly arrived, and does anybody remember what we wanted here?
+arriving_10 | [cheerfully] This is our stop, so put down the snack and pick up the ship.

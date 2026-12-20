@@ -35,9 +35,7 @@ START
    can read the source code and build it yourself.
 5. Paste the passphrase with a right-click and press Enter. You only do this once, or
    again if you make a new passphrase in the game.
-6. That's all. Everything urgent is on. Press A to switch off what you don't want to hear
-   about, or to switch on Contracts and Quantum travel, which are nice to know but not
-   urgent.
+6. That's all. Every alert is on. Press A to switch off what you don't want to hear about.
 
 Leave the window open while you play. Close it to stop. If the game crashes or you close
 it, the narrator waits and carries on when the game starts again.
