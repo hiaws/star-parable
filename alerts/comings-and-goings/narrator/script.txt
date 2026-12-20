@@ -1,0 +1,47 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# Nobody dies of this, so he does not raise his voice: he is calm, weary or amused. Nobody is to blame for a
+# crash, and a server error can send a player back to the menu, so these lines don't blame anybody.
+#
+# hello        the player is in the game for the first time since the program was started, or in 4 hours
+# menu         back in the main menu, after at least 5 minutes in the game
+# crash        the game crashed
+# after_crash  the player is in the game again after a crash
+
+hello_1 | [curious] So, where did we leave off last time?
+hello_2 | [dryly] Ah, the pilot is back, and I had only just started to enjoy the silence.
+hello_3 | [warmly] Welcome back, I kept your seat warm, and I only told a few people about your last landing.
+hello_4 | [cheerfully] Good, everybody is here, which is the pilot and me, so let's begin.
+hello_5 | [matter of fact] Once again the pilot entered the universe, and once again nobody had tidied it up.
+hello_6 | [politely] Today everything will go according to plan, because this time I have written one.
+hello_7 | [sighs] Here we go again, and this time we remember the helmet.
+hello_8 | [smugly] I knew you would come back, it says so on page one.
+
+menu_1 | [calmly] And so the story paused, right where it was getting interesting.
+menu_2 | [dryly] The menu, by far the safest place in the universe.
+menu_3 | [politely] Very well, I'll wait here and talk to the buttons.
+menu_4 | [curious] Is this the end, or do we get another chapter today?
+menu_5 | [warmly] Nobody has ever run out of air in the menu, and I find that very relaxing.
+menu_6 | [matter of fact] Everything went quiet, and the narrator finally had time for a cup of tea.
+menu_7 | [sighs] Back in the menu, and I had such a good sentence prepared.
+menu_8 | [sarcastic] What a lovely menu, I could look at it for hours, and I often have to.
+
+crash_1 | [surprised] Did you unplug something? Everything went black.
+crash_2 | [nervous] That was not in my script, and I would like it noted that I touched nothing.
+crash_3 | [matter of fact] The universe has ended, which it does sometimes.
+crash_4 | [concerned] Hello? Is anybody there? It's very dark, and I think the game crashed.
+crash_5 | [calmly] The game has crashed, and for once nobody in this room is to blame.
+crash_6 | [sighs] And there goes the game, in the middle of my best sentence.
+crash_7 | [dryly] We have crashed many ships, but this time it was the whole universe.
+crash_8 | [resigned] The story ended here, quite suddenly, and the author knows nothing about it.
+
+after_crash_1 | [warmly] Let's pretend that never happened, and carry on.
+after_crash_2 | [relieved] There it is again, the universe, and it looks almost the same.
+after_crash_3 | [politely] Where were we, before everything went black?
+after_crash_4 | [matter of fact] After a short technical break, the story continued as if nothing had happened.
+after_crash_5 | [cautiously] Everything seems to work again, so please don't touch anything.
+after_crash_6 | [cheerfully] The lights are back on, and nobody has to know about this.
+after_crash_7 | [dryly] Second attempt, and this time the universe stays on.
+after_crash_8 | [sighs] We're back, and I've lost my place in the script.

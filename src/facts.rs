@@ -100,6 +100,11 @@ pub fn built_in() -> Vec<(&'static str, Kind, &'static str)> {
     let about = "Whether the contract you accepted last is one of your three favorites: those you took most \
                  often in the last 30 days, and at least 5 times. Comes from `Game.log` and needs the game in English";
     all.push(("contract_favorite", Kind::Words(places), about));
+    let ways = crate::visits::WAYS.map(String::from).to_vec();
+    let about =
+        "How you got into the game: for the first time since the program was started or in 4 hours, again, \
+                 or after a crash, which comes from `Game.log`. Unknown while you are not in the game";
+    all.push(("entered", Kind::Words(ways), about));
     all
 }
 

@@ -29,13 +29,14 @@ START
      Game Telemetry           Yes
      Game Telemetry Actions   can stay on No
      Local Services Access    Local Only
-3. Click "Game Telemetry Passphrase" to copy the passphrase.
-4. Start StarParable.exe. Windows may warn about an unknown publisher, because the file is
+3. Start StarParable.exe. Windows may warn about an unknown publisher, because the file is
    not signed. If you trust where you got it: More info > Run anyway. If you don't, you
    can read the source code and build it yourself.
-5. Paste the passphrase with a right-click and press Enter. You only do this once, or
-   again if you make a new passphrase in the game.
-6. That's all. Every alert is on. Press A to switch off what you don't want to hear about.
+4. That's all. Every alert is on. Press A to switch off what you don't want to hear about.
+
+The telemetry needs a passphrase, which The Star Parable reads from the settings of the
+game. If it doesn't find one that works, it asks you: click "Game Telemetry Passphrase" in
+the game to copy it, paste it with a right-click and press Enter.
 
 Leave the window open while you play. Close it to stop. If the game crashes or you close
 it, the narrator waits and carries on when the game starts again.
@@ -118,9 +119,12 @@ YOUR DATA
   is older. It downloads nothing. GitHub sees your IP address, as with any website, and
   nothing about you or your game. To switch this off for good, start it once like this:
     .\StarParable.exe --updates off
-- The passphrase is stored encrypted for your Windows account, next to your other choices,
-  in %LOCALAPPDATA%\StarParable. Other programs running under your account could still
-  decrypt it.
+- It reads the telemetry passphrase from the settings of the game, in this file next to
+  Game.log, takes nothing else from it and changes nothing in it:
+    USER\Client\0\Profiles\default\attributes.xml
+- If you had to type the passphrase in, it is stored encrypted for your Windows account,
+  next to your other choices, in %LOCALAPPDATA%\StarParable. Other programs running under
+  your account could still decrypt it.
 - To remove everything, delete this folder and %LOCALAPPDATA%\StarParable, and
   also %LOCALAPPDATA%\HelmetAlert if you used Helmet Alert.
 

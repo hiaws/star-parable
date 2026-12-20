@@ -31,7 +31,7 @@ fn save(name: &str, data: &[u8]) -> Result<(), String> {
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// None if there is none yet, or if another account or PC saved it.
+/// The one that the player typed in. None if there is none, or if another account or PC saved it.
 pub fn passphrase() -> Option<String> {
     let data = win::decrypt(&read("passphrase.dpapi")?)?;
     String::from_utf8(data).ok().filter(|value| check(value).is_ok())
@@ -42,7 +42,8 @@ pub fn save_passphrase(value: &str) -> Result<(), String> {
     save("passphrase.dpapi", &win::encrypt(value.as_bytes()).ok_or("Windows could not encrypt it.")?)
 }
 
-fn check(value: &str) -> Result<(), String> {
+/// Whether the game could have such a passphrase.
+pub fn check(value: &str) -> Result<(), String> {
     // The game's own limits: up to 128 printable ASCII characters.
     if value.is_empty() {
         return Err("Nothing was entered.".into());

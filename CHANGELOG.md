@@ -1,5 +1,16 @@
 # Changes
 
+## 3.5.0
+
+- You no longer have to copy the telemetry passphrase. The Star Parable reads it from the settings of the game, also
+  after you made a new one, and only asks you if it finds none that works. If you typed it in before, that one is
+  still there, as a second try.
+- New alert "Comings and goings": the narrator welcomes you when you enter the game for the first time in an evening,
+  has a remark when you go back to the menu after at least 5 minutes, wonders what happened when the game crashes,
+  and pretends that it didn't once you are back. If you simply close the game, he says nothing.
+- A crash that leaves the game hanging is noticed at once. New fact for your own alerts: `entered`.
+- If a new version is out, a colored bar above the list of alerts says so, instead of a few words at its end.
+
 ## 3.4.0
 
 - "Quantum travel": the narrator now says himself that you are about to arrive, with 10 lines in English and 10 in

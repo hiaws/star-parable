@@ -1117,6 +1117,44 @@ mod tests {
         assert_eq!(game.run(60.0), []);
     }
 
+    #[test]
+    fn comings_and_goings_are_noticed_once() {
+        let text = include_str!("../alerts/comings-and-goings/alert.ini");
+        let mut game = Game::new(vec![from_text("comings-and-goings", text)]);
+        let state = |game: &mut Game, state: &str, entered: Option<&str>| {
+            game.word("game_state", state);
+            game.facts.set("entered", entered.map(|way| Value::Text(way.into())));
+        };
+        state(&mut game, "menu", None);
+        assert_eq!(game.run(600.0), []);
+        state(&mut game, "loading", None);
+        assert_eq!(game.run(60.0), []);
+        state(&mut game, "playing", Some("first"));
+        assert_eq!(game.run(60.0), said(&[(5.25, "hello")]));
+        state(&mut game, "menu", None); // after a minute, that is not worth a word
+        assert_eq!(game.run(60.0), []);
+        state(&mut game, "playing", Some("again"));
+        assert_eq!(game.run(600.0), []);
+        state(&mut game, "loading", None);
+        assert_eq!(game.run(20.0), []);
+        state(&mut game, "menu", None);
+        assert_eq!(game.run(600.0), said(&[(3.25, "menu")]));
+        state(&mut game, "playing", Some("again"));
+        assert_eq!(game.run(600.0), []);
+        let crash = Moment::Log("Cloud Imperium Games public crash handler taking over...".into());
+        game.facts.set("game_state", None);
+        game.facts.set("entered", None);
+        assert_eq!(game.tick(&[crash]).as_deref(), Some("crash"));
+        assert_eq!(game.run(60.0), []);
+        game.engine.restart();
+        state(&mut game, "menu", None); // not back from playing, but from the crash
+        assert_eq!(game.run(60.0), []);
+        state(&mut game, "playing", Some("after_crash"));
+        assert_eq!(game.run(600.0), said(&[(5.25, "after_crash")]));
+        let quit = Moment::Log("<SystemQuit> CSystem::Quit invoked with - cause=30016".into());
+        assert_eq!(game.tick(&[quit]), None);
+    }
+
     /// What is said during a jump that takes this many seconds.
     fn arrivals(game: &mut Game, seconds: u32) -> Vec<f64> {
         let mut calls = Vec::new();

@@ -28,6 +28,7 @@ pub enum Style {
     Notice, // an alert that can wait
     Warn,
     Urgent,
+    News, // a new version of this program
 }
 
 impl Style {
@@ -39,6 +40,7 @@ impl Style {
             Style::Notice => "\x1b[96m",
             Style::Warn => "\x1b[93m",
             Style::Urgent => "\x1b[97;41m",
+            Style::News => "\x1b[30;106m",
         }
     }
 }
@@ -272,7 +274,14 @@ fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
     if width < MIN_WIDTH || height < MIN_HEIGHT {
         return vec![last];
     }
-    let mut lines = vec![vec![(Style::Dim, "─".repeat(width))]];
+    // News takes the place of the line above the panel, as a bar in color from edge to edge.
+    let mut lines = vec![match &panel.new_version {
+        Some(version) => {
+            let news = format!("  NEW VERSION {version} IS OUT   Press N to open the download page");
+            vec![(Style::News, pad(&news, width))]
+        }
+        None => vec![(Style::Dim, "─".repeat(width))],
+    }];
 
     let titles = panel.rows.iter().map(|row| clean(&row.title).chars().map(columns).sum());
     let title = titles.max().unwrap_or(0).min(MAX_TITLE).min(width - 30);
@@ -311,12 +320,7 @@ fn lay_out(panel: &Panel, (width, height): (usize, usize)) -> Vec<Line> {
         false => (Style::Warn, "○ waiting for the game"),
     };
     let left = width - status.chars().count();
-    let mut line = vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings), left))];
-    if let Some(version) = &panel.new_version {
-        let left = width - length(&line);
-        line.push((Style::Notice, cut(&format!("  version {version} is out, press N"), left)));
-    }
-    lines.push(line);
+    lines.push(vec![(style, status.into()), (Style::Plain, cut(&format!("  {}", panel.settings), left))]);
     lines.push(last);
     lines
 }
@@ -389,8 +393,21 @@ mod tests {
         panel.typing = None;
         panel.new_version = Some("3.2.0".into());
         let lines = texts(&panel, (100, 30));
-        assert_eq!(lines[2], "● connected  volume 50%  version 3.2.0 is out, press N");
-        assert_eq!(lines[3], keys(Some("language")));
+        assert_eq!(lines[2..], ["● connected  volume 50%".to_string(), keys(Some("language"))]);
+    }
+
+    #[test]
+    fn a_new_version_gets_a_bar() {
+        let mut panel = panel(vec![row("Fuel", true)]);
+        assert_eq!(lay_out(&panel, (80, 30))[0], [(Style::Dim, "─".repeat(79))]);
+        panel.new_version = Some("3.2.0".into());
+        let bar = lay_out(&panel, (80, 30)).remove(0);
+        assert_eq!((bar[0].0, length(&bar)), (Style::News, 79));
+        assert_eq!(
+            texts(&panel, (80, 30))[0],
+            "  NEW VERSION 3.2.0 IS OUT   Press N to open the download page"
+        );
+        assert!(texts(&panel, (41, 30))[0].contains("Press N"));
     }
 
     #[test]

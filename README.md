@@ -28,9 +28,9 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." |
 | Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" |
 
-He has 285 lines, and remembers all evening how often you forgot your helmet.
+He has 317 lines, and remembers all evening how often you forgot your helmet.
 
-He also speaks German, with 285 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
+He also speaks German, with 317 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
 läuft." That is a [separate download](#install). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
@@ -65,6 +65,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Law** | Your CrimeStat went up | Narrator |
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 20 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
+| **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
 
@@ -89,12 +90,13 @@ glance which alerts are on and when each one last spoke:
 21:43:14  ! Helmet on  suffocation/narrator/helmet_on_2.wav
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 ● on   Anyone there?       -                        │ ● on   Landing gear    21:24:30  Gear down
-● on   Contracts           -                        │ ● on   Law             -
-● on   Falling             -                        │ ● on   Quantum travel  -
-● on   Favorite contracts  20:58:12  Your favorite… │ ● on   Ship damage     21:31:07  [hull] blocked
-● on   Food and water      -                        │ ● on   Suffocation     21:43:14  Helmet on
-● on   Fuel                21:20:51  Fuel at 16 pe… │ ● on   Take-off        -
-● on   Intoxicated         -                        │ ● on   Temperature     -
+● on   Comings and goings  20:31:40  Welcome back.  │ ● on   Law             -
+● on   Contracts           -                        │ ● on   Quantum travel  -
+● on   Falling             -                        │ ● on   Ship damage     21:31:07  [hull] blocked
+● on   Favorite contracts  20:58:12  Your favorite… │ ● on   Suffocation     21:43:14  Helmet on
+● on   Food and water      -                        │ ● on   Take-off        -
+● on   Fuel                21:20:51  Fuel at 16 pe… │ ● on   Temperature     -
+● on   Intoxicated         -                        │
 ● connected  volume 50%
 A alerts  +- volume  F filter  T test  B block  U unblock  I facts
 ```
@@ -133,9 +135,12 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
   yours is older. Press **N** then to open the download page. It never downloads anything itself. GitHub sees
   your IP address, as with any website, and nothing about you or your game. To switch this off for good, start it
   once with `--updates off`.
-- **What it saves:** the telemetry passphrase, encrypted for your Windows account, and your choice of
-  volume, language, filter, alerts and release check, in `%LOCALAPPDATA%\StarParable`. Other programs that run under your
-  account could decrypt the passphrase.
+- **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
+  `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
+  else from that file and changes nothing in it.
+- **What it saves:** your choice of volume, language, filter, alerts and release check, in `%LOCALAPPDATA%\StarParable`.
+  Only if it cannot find a passphrase that works, it asks you for it, and saves what you typed there, too, encrypted
+  for your Windows account. Other programs that run under your account could decrypt it.
 - **Don't bet your life on it.** A game patch can change the telemetry or the log, and alerts can then be
   wrong or missing. CIG does not document `Game.log`, and its developer terms do not clearly allow reading
   it. The state of your helmet, contracts and law come from there.
@@ -189,6 +194,8 @@ flowchart LR
 | [src/voice.rs](src/voice.rs), [src/wav.rs](src/wav.rs) | Which sound to play, and its volume |
 | [src/screen.rs](src/screen.rs) | The window: the log, and the panel below it |
 | [src/settings.rs](src/settings.rs) | The only code that writes files |
+| [src/visits.rs](src/visits.rs) | How you got into the game, and whether it crashed |
+| [src/profile.rs](src/profile.rs) | Reads the passphrase from the game's settings |
 | [src/http2.rs](src/http2.rs), [src/hpack.rs](src/hpack.rs) | The connection to the game. It connects only to `127.0.0.1` and can make only one call, which reads telemetry |
 | [src/update.rs](src/update.rs) | The only code that uses the internet. It asks GitHub for the number of the latest release |
 | [src/win.rs](src/win.rs) | Every direct call to Windows, and the only `unsafe` code |

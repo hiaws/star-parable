@@ -108,6 +108,10 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `favorite_third` | And for the third | 9 to 16 | 3.9 to 6.1 |
 | | `contract_failed` | A contract failed | 12 to 14 | 4.4 to 5.3 |
 | quantum-travel | `arriving` | A long quantum jump is over in 15 seconds. No number: it may be fewer | 8 to 17 | 3.9 to 5.3 |
+| comings-and-goings | `hello` | You enter the game, for the first time in an evening | 8 to 18 | 2.7 to 5.7 |
+| | `menu` | Back in the menu. It may be a server error, so nobody is blamed | 10 to 16 | 3.2 to 5.2 |
+| | `crash` | The game crashed, which is never the pilot's fault | 7 to 16 | 2.9 to 5.4 |
+| | `after_crash` | Back in the game after that | 7 to 13 | 2.8 to 4.5 |
 
 In short: about **3 seconds while somebody can still die**, and up to 9 once the danger is over. That
 is when he has time for a story. In a fight, keep the relief short as well: the next missile may be on

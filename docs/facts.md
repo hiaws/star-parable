@@ -97,6 +97,7 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `noise_missing` | number | The same for noise charges |
 | `helmet` | on, off | Your helmet. Comes from `Game.log`, not from telemetry |
 | `contract_favorite` | first, second, third, no | Whether the contract you accepted last is one of your three favorites: those you took most often in the last 30 days, and at least 5 times. Comes from `Game.log` and needs the game in English |
+| `entered` | first, again, after_crash | How you got into the game: for the first time since the program was started or in 4 hours, again, or after a crash, which comes from `Game.log`. Unknown while you are not in the game |
 
 Facts come from the game's telemetry, about 20 times a second. Texts are in the language of
 your game. `fps`, `ping`, `packet_loss` and `server_fps` need the console variable

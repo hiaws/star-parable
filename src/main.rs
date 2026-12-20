@@ -15,8 +15,10 @@
 //!   telemetry.rs  the facts from the game's telemetry
 //!   gamelog.rs    what happens in Game.log, and whether the helmet is on
 //!   contracts.rs  which contracts the player takes most often
+//!   visits.rs     how the player got into the game, and whether it crashed
 //!   screen.rs     the window: the log, and the panel below it
 //!   settings.rs   what the program remembers
+//!   profile.rs    the passphrase, from the game's own settings
 //!   update.rs     whether there is a new release
 //!   http2.rs      the connection to the game, only ever to 127.0.0.1
 //!   hpack.rs      a part of HTTP/2
@@ -33,10 +35,12 @@ mod facts;
 mod gamelog;
 mod hpack;
 mod http2;
+mod profile;
 mod screen;
 mod settings;
 mod telemetry;
 mod update;
+mod visits;
 mod voice;
 mod wav;
 mod win;
@@ -53,6 +57,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
+use visits::Visits;
 use voice::Voice;
 
 const MENU: &str = "Options > Comms, FOIP, VR & Head Tracking, at the end of the list";
@@ -148,8 +153,22 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Option
     Ok(Some(options))
 }
 
-/// Where the game is: its process, the telemetry port and Game.log.
-type Place = (Option<u32>, u16, Option<PathBuf>);
+/// Where the game is.
+struct Place {
+    pid: Option<u32>,
+    port: u16,
+    log: Option<PathBuf>,
+    /// The one with Game.log and the game's settings in it, such as ...\StarCitizen\LIVE.
+    folder: Option<PathBuf>,
+}
+
+impl Place {
+    fn new(game: Option<win::Game>, port: u16, chosen_log: Option<PathBuf>) -> Place {
+        let (pid, own_log) = game.map_or((None, None), |game| (Some(game.pid), game.log));
+        let folder = own_log.as_ref().or(chosen_log.as_ref()).and_then(|log| log.parent());
+        Place { pid, port, folder: folder.map(PathBuf::from), log: chosen_log.or(own_log) }
+    }
+}
 
 /// What the player is typing.
 enum Typing {
@@ -180,6 +199,8 @@ struct App {
     events: EventLog,
     helmet: HelmetLog,
     contracts: Contracts,
+    visits: Visits,
+    crashed: bool, // whether the log that we follow says so
     player: String,
     start: Instant,
     next_log_check: f64,
@@ -215,6 +236,8 @@ impl App {
             events: EventLog::new(None),
             helmet: HelmetLog::new(None),
             contracts: Contracts::default(),
+            visits: Visits::default(),
+            crashed: false,
             player: String::new(),
             start: Instant::now(),
             next_log_check: 0.0,
@@ -468,10 +491,7 @@ impl App {
                 self.describe();
             }
         }
-        if now >= self.next_log_check {
-            self.next_log_check = now + READ_LOG;
-            self.read_log();
-        }
+        self.check_log();
         let speaking = self.voice.speaking(&self.alerts);
         let moments = std::mem::take(&mut self.moments);
         if let Some(call) = self.engine.tick(&self.alerts, &self.facts, &moments, now, speaking) {
@@ -487,10 +507,22 @@ impl App {
         }
     }
 
+    /// Reads the log if it is time.
+    fn check_log(&mut self) {
+        let now = self.start.elapsed().as_secs_f64();
+        if now >= self.next_log_check {
+            self.next_log_check = now + READ_LOG;
+            self.read_log();
+        }
+    }
+
     fn read_log(&mut self) {
-        let App { events, alerts, facts, moments, contracts, .. } = self;
+        let App { events, alerts, facts, moments, contracts, visits, crashed, .. } = self;
         events.update(|news| match news {
-            News::Restart => forget_own_facts(alerts, facts),
+            News::Restart => {
+                *crashed = false;
+                forget_own_facts(alerts, facts);
+            }
             News::Past(moment) => {
                 if let Moment::Log(line) = &moment {
                     contracts.line(line);
@@ -502,6 +534,7 @@ impl App {
                     if let Some(place) = contracts.line(line) {
                         facts.set("contract_favorite", Some(place));
                     }
+                    *crashed |= visits.line(line);
                 }
                 alerts::remember(alerts, &moment, facts);
                 moments.push(moment);
@@ -524,6 +557,7 @@ impl App {
             self.helmet = HelmetLog::new(log);
             forget_own_facts(&self.alerts, &mut self.facts);
             self.source = source;
+            self.crashed = false;
         }
     }
 
@@ -534,6 +568,7 @@ impl App {
             self.facts.set(name, None);
         }
         self.player.clear();
+        self.visits.update(false, self.start.elapsed().as_secs_f64());
     }
 
     /// Prints the facts that alerts want to show, if they changed.
@@ -564,9 +599,7 @@ impl App {
         let games = win::games(&self.options.game_exe);
         let chosen_log = self.options.log.clone();
         if let Some(port) = self.options.port {
-            let game = games.into_iter().next();
-            let pid = game.as_ref().map(|game| game.pid);
-            return Ok((pid, port, chosen_log.or_else(|| game?.log)));
+            return Ok(Place::new(games.into_iter().next(), port, chosen_log));
         }
         if games.is_empty() {
             return Err(self.no_game());
@@ -574,8 +607,8 @@ impl App {
         // Alerts that only need the log work without telemetry.
         let first = (Some(games[0].pid), chosen_log.clone().or_else(|| games[0].log.clone()));
         for game in games {
-            if let Some(port) = game.ports.into_iter().find(|&port| is_telemetry(port)) {
-                return Ok((Some(game.pid), port, chosen_log.or(game.log)));
+            if let Some(port) = game.ports.iter().copied().find(|&port| is_telemetry(port)) {
+                return Ok(Place::new(Some(game), port, chosen_log));
             }
         }
         self.follow_log(first.0, first.1);
@@ -615,7 +648,11 @@ impl App {
             let message = match stream.next(Duration::from_millis(100)) {
                 Ok(Some(message)) => message,
                 Ok(None) => {
-                    // A crash can leave the connection open without a word.
+                    // A crash can leave the connection open without a word, and the game running.
+                    self.check_log();
+                    if self.crashed {
+                        return Status::UNAVAILABLE;
+                    }
                     if heard.elapsed() >= SILENCE {
                         heard = Instant::now();
                         if !self.game_runs() {
@@ -645,6 +682,8 @@ impl App {
                 self.facts.set(name, value);
             }
             self.facts.count_missing();
+            let playing = self.facts.text("game_state") == "playing";
+            self.facts.set("entered", self.visits.update(playing, self.start.elapsed().as_secs_f64()));
             for event in frame.events {
                 let moment = Moment::Event(event);
                 alerts::remember(&self.alerts, &moment, &mut self.facts);
@@ -658,10 +697,9 @@ impl App {
     }
 
     fn run(&mut self) -> Result<(), String> {
-        let mut passphrase = match settings::passphrase() {
-            Some(passphrase) => passphrase,
-            None => ask_passphrase()?,
-        };
+        let mut typed = settings::passphrase();
+        let mut refused: Vec<String> = Vec::new();
+        let mut looked_again = false;
         if let Some(on) = self.options.updates {
             saved(settings::save_updates(on));
         }
@@ -679,7 +717,7 @@ impl App {
         loop {
             match self.locate() {
                 Err(problem) => self.tell(&problem),
-                Ok((pid, port, log)) => {
+                Ok(Place { pid, port, log, folder }) => {
                     if !warned_about_log && !log.as_ref().map_or(false, |log| log.exists()) {
                         warned_about_log = true;
                         screen::log(
@@ -690,19 +728,38 @@ impl App {
                         );
                     }
                     self.follow_log(pid, log);
-                    let status = self.watch(port, &passphrase);
-                    self.forget_telemetry();
-                    match status {
-                        Status::UNAUTHENTICATED => {
-                            screen::log(
-                                Style::Warn,
-                                "The game refused the passphrase. It may have been regenerated.",
-                            );
-                            screen::hide();
-                            passphrase = ask_passphrase()?;
-                            self.said.clear(); // so that "Connected" shows again
+                    let mut known = folder.map_or(Vec::new(), |folder| profile::passphrases(&folder));
+                    known.extend(typed.clone());
+                    let passphrase = match next_passphrase(known, &refused) {
+                        Some(passphrase) => passphrase,
+                        None if !looked_again => {
+                            looked_again = true; // the game may be saving its settings right now
+                            self.wait(RETRY);
                             continue;
                         }
+                        None => {
+                            let problem = match refused.is_empty() {
+                                true => "The passphrase is not in the game's settings.",
+                                false => "The game refused the passphrase. It may have been regenerated.",
+                            };
+                            screen::log(Style::Warn, problem);
+                            screen::hide();
+                            let passphrase = ask_passphrase()?;
+                            self.said.clear(); // so that "Connected" shows again
+                            refused.retain(|other| *other != passphrase);
+                            typed = Some(passphrase);
+                            continue;
+                        }
+                    };
+                    let status = self.watch(port, &passphrase);
+                    self.forget_telemetry();
+                    if status == Status::UNAUTHENTICATED {
+                        refused.push(passphrase);
+                        continue;
+                    }
+                    refused.clear();
+                    looked_again = false;
+                    match status {
                         _ if self.seen && !self.game_runs() => {
                             let message = self.no_game();
                             self.tell(&message);
@@ -750,6 +807,12 @@ fn saved(result: Result<(), String>) {
     }
 }
 
+/// The first passphrase that could be right. The game blocks everybody for a moment after several
+/// wrong ones, so none is tried twice.
+fn next_passphrase(known: Vec<String>, refused: &[String]) -> Option<String> {
+    known.into_iter().find(|value| settings::check(value).is_ok() && !refused.contains(value))
+}
+
 /// Whether the telemetry service answers here. Does not send the passphrase.
 fn is_telemetry(port: u16) -> bool {
     let answer = Stream::open(port, None).and_then(|mut stream| stream.next(Duration::from_secs(3)));
@@ -758,7 +821,7 @@ fn is_telemetry(port: u16) -> bool {
 
 fn ask_passphrase() -> Result<String, String> {
     if !win::has_keyboard() {
-        return Err("There is no saved passphrase, and no window to type it in.".into());
+        return Err("There is no passphrase that works, and no window to type it in.".into());
     }
     println!(
         "\nIn the game, open {MENU}.\n\
@@ -850,6 +913,17 @@ mod tests {
 
     fn parse(line: &str) -> Result<Option<Options>, String> {
         parse_options(line.split_whitespace().map(String::from))
+    }
+
+    #[test]
+    fn no_passphrase_is_tried_twice() {
+        let known = || vec!["".into(), "caf\u{e9}".into(), "from the game".into(), "typed in".into()];
+        let next = |refused: &[&str]| {
+            next_passphrase(known(), &refused.iter().map(|value| value.to_string()).collect::<Vec<_>>())
+        };
+        assert_eq!(next(&[]).as_deref(), Some("from the game"));
+        assert_eq!(next(&["from the game"]).as_deref(), Some("typed in"));
+        assert_eq!(next(&["typed in", "from the game"]), None);
     }
 
     #[test]
