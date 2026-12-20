@@ -1,0 +1,61 @@
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+#
+# The worst is over already, so there is time for a story. First he is taken by surprise, and tells a
+# lie that gets bigger with every word. Once you are back, he is dry about it. He only knows that you
+# were fine and then dead: not how, and not whether it was on purpose.
+#
+# gone  you were in full health and in an armistice zone, and died from one moment to the next
+# back  you are on your feet again after that
+
+# [startled] Oh! [nervous] That was, um... [clears throat] The pilot had been struck by a very small comet, which happens here all the time, and which unfortunately nobody saw but me.
+gone_1 | [startled] Oh! [nervous] Das war, ähm... [clears throat] Der Pilot wurde von einem sehr kleinen Kometen getroffen, was hier ständig passiert, und was außer mir leider niemand gesehen hat.
+
+# [surprised] Wait, what? [clears throat] What you just saw was of course a stunt double, and the real pilot is backstage, having tea with an admiral.
+gone_2 | [surprised] Moment, was? [clears throat] Das eben war natürlich ein Stuntdouble, und der echte Pilot sitzt hinter der Bühne und trinkt Tee mit einer Admiralin.
+
+# [gasps] That's not in my script! [nervous] I mean, it is, it's right here, on a page I'm not allowed to show you, just after the wedding with the talking horse.
+gone_3 | [gasps] Das steht nicht in meinem Text! [nervous] Also doch, es steht genau hier, auf einer Seite, die ich niemandem zeigen darf, gleich nach der Hochzeit mit dem sprechenden Pferd.
+
+# [startled] But you were fine! [matter of fact] The pilot had in fact been called away on a secret mission, so secret that even the heart had to keep quiet about it.
+gone_4 | [startled] Aber dir ging es doch gut! [matter of fact] Der Pilot wurde nämlich auf eine Geheimmission gerufen, und die ist so geheim, dass sogar das Herz stillhalten muss.
+
+# [confused] Hello? [cheerfully] The pilot is only resting, as has been the custom here since the days of the first emperor, face down and in the middle of the floor.
+gone_5 | [confused] Hallo? [cheerfully] Der Pilot ruht sich nur aus, wie es hier seit den Tagen des ersten Kaisers Brauch ist, mit dem Gesicht nach unten und mitten auf dem Boden.
+
+# [surprised] Nobody told me about this! [smugly] Which is to say, I planned it for months, with a committee, a lawyer and a choreographer.
+gone_6 | [surprised] Davon hat mir niemand etwas gesagt! [smugly] Das heißt, ich habe es monatelang geplant, mit einem Ausschuss, einem Anwalt und einer Choreografin.
+
+# [nervous] No, no, no, not now! [calmly] Ladies and gentlemen, this is the scheduled intermission, and we'll continue as soon as the orchestra has finished tuning its spaceship.
+gone_7 | [nervous] Nein, nein, nein, doch nicht jetzt! [calmly] Meine Damen und Herren, das ist die planmäßige Pause, und es geht weiter, sobald das Orchester sein Raumschiff gestimmt hat.
+
+# [startled] Who did that? [whispers] It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache.
+gone_8 | [startled] Wer war das? [whispers] Es war der Herzog von einem fernen Mond, aus Eifersucht und mit einem vergifteten Regenschirm, und ich habe seinen Schnurrbart erkannt.
+
+# [dryly] You were perfectly healthy, in the safest place for miles, and still you found a way.
+back_1 | [dryly] Du warst kerngesund, am sichersten Ort weit und breit, und hast trotzdem einen Weg gefunden.
+
+# [sighs] Welcome back, and let's agree that my version of what happened is the official one.
+back_2 | [sighs] Willkommen zurück, und wir einigen uns darauf, dass meine Version der Geschichte die offizielle ist.
+
+# [politely] There you are again, as good as new, and I'd be grateful if nobody asked any questions.
+back_3 | [politely] Da bist du ja wieder, so gut wie neu, und ich wäre dankbar, wenn niemand Fragen stellt.
+
+# [sarcastic] They had banned every weapon in that place, and it turns out the pilot didn't need one.
+back_4 | [sarcastic] Man hatte dort alle Waffen verboten, und wie sich zeigt, hat der Pilot gar keine gebraucht.
+
+# [tired] The pilot is back, and I've had to rewrite an entire chapter because of you.
+back_5 | [tired] Der Pilot ist wieder da, und ich musste deinetwegen ein ganzes Kapitel umschreiben.
+
+# [relieved] Oh good, you're back, because I was running out of things to make up.
+back_6 | [relieved] Ach gut, du bist wieder da, denn mir gingen langsam die Ausreden aus.
+
+# [curious] I've been through the whole script, and I can't find the part where you do that.
+back_7 | [curious] Ich habe das ganze Drehbuch durchgesehen, und die Stelle, an der du das tust, finde ich nicht.
+
+# [flatly] In a place where nothing can happen to anybody, something happened to you.
+back_8 | [flatly] An einem Ort, an dem niemandem etwas passieren kann, ist dir etwas passiert.

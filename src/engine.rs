@@ -478,7 +478,8 @@ mod tests {
             assert_eq!(game.run(5.0).len(), calls, "{vehicle}");
             game.word("gear", "deployed");
             game.run(1.0);
-            (game.number("speed", 30.0), game.number("climb", 5.0));
+            game.number("speed", 30.0);
+            game.number("climb", 5.0);
             assert_eq!(game.run(15.0).len(), calls, "{vehicle}");
         }
     }
@@ -1083,6 +1084,69 @@ mod tests {
             assert_eq!(game.tick(&downed), None); // it waits, but not for long
             assert_eq!(game.run(20.0).len(), expected);
         }
+    }
+
+    /// Somebody who feels fine and stands in an armistice zone, with the supplied alert.
+    fn bystander() -> Game {
+        let text = include_str!("../alerts/out-of-the-blue/alert.ini");
+        let mut game = Game::new(vec![from_text("out-of-the-blue", text)]);
+        game.number("health", 100.0);
+        game.word("movement", "on_foot");
+        game.facts.set("armistice", Some(Value::YesNo(true)));
+        assert_eq!(game.run(30.0), []);
+        game
+    }
+
+    fn happens(game: &mut Game, event: u64) {
+        crate::alerts::remember(&game.alerts, &Moment::Event(event), &mut game.facts);
+        assert_eq!(game.tick(&[Moment::Event(event)]), None);
+    }
+
+    /// As in a recording of the game: health is 0 at once, and "dead" comes a moment later.
+    fn drop_dead(game: &mut Game) -> Vec<(f64, String)> {
+        game.number("health", 0.0);
+        happens(game, 2);
+        let mut calls = game.run(18.0);
+        for name in ["health", "movement", "armistice"] {
+            game.facts.set(name, None);
+        }
+        calls.extend(game.run(1.5));
+        game.number("health", 100.0);
+        game.word("movement", "on_foot");
+        game.facts.set("armistice", Some(Value::YesNo(true)));
+        calls.extend(game.run(60.0));
+        calls
+    }
+
+    #[test]
+    fn dropping_dead_in_safety_surprises_him_once() {
+        let mut game = bystander();
+        assert_eq!(drop_dead(&mut game), said(&[(2.0, "gone"), (2.25, "back")]));
+        assert_eq!(drop_dead(&mut game), []); // not funny twice
+    }
+
+    #[test]
+    fn other_deaths_are_no_surprise() {
+        let mut game = bystander();
+        game.facts.set("armistice", Some(Value::YesNo(false))); // maybe somebody shot you
+        game.run(5.0);
+        assert_eq!(drop_dead(&mut game), []);
+        let mut game = bystander();
+        game.number("health", 60.0); // hurt before
+        game.run(5.0);
+        assert_eq!(drop_dead(&mut game), []);
+        let mut game = bystander();
+        game.word("movement", "seated");
+        game.run(5.0);
+        assert_eq!(drop_dead(&mut game), []);
+        let mut game = bystander();
+        game.number("health", 0.0); // down first, and dead two minutes later
+        happens(&mut game, 6);
+        assert_eq!(game.run(120.0), []);
+        assert_eq!(drop_dead(&mut game), []);
+        assert_eq!(drop_dead(&mut game).len(), 2); // and that one did come out of the blue
+        game.number("health", 0.0); // leaving the game is no death
+        assert_eq!(game.run(60.0), []);
     }
 
     /// The pilot of a ship in space, with the supplied alert.

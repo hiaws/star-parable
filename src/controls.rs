@@ -1367,14 +1367,7 @@ impl Font {
         }
         (area.right, area.bottom)
     }
-}
 
-/// The font for the keys in labels.
-pub fn set_key_font(font: Font) {
-    KEY_FONT.with(|cell| cell.set(font.0));
-}
-
-impl Font {
     /// How wide the text of a button is, with its key.
     pub fn label(self, label: &str) -> i32 {
         // SAFETY: the canvas is given back.
@@ -1388,6 +1381,11 @@ impl Font {
             text + key
         }
     }
+}
+
+/// The font for the keys in labels.
+pub fn set_key_font(font: Font) {
+    KEY_FONT.with(|cell| cell.set(font.0));
 }
 
 /// How many pixels an inch has on the screen with our window. 96 is the normal size.

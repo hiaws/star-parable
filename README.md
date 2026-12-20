@@ -27,10 +27,11 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | The missile is gone | "The missile is gone, and I was never worried." |
 | Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." |
 | Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" |
+| You drop dead in a safe place | "Who did that? It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache." |
 
-He has 317 lines, and remembers all evening how often you forgot your helmet.
+He has 333 lines, and remembers all evening how often you forgot your helmet.
 
-He also speaks German, with 317 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
+He also speaks German, with 333 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
 läuft." That is a [separate download](#install). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
@@ -65,6 +66,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Law** | Your CrimeStat went up | Narrator |
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 30 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
+| **Out of the blue** | You were in full health, on foot and in an armistice zone, and died all the same. He is as surprised as you are, and makes something up. Once until you close the program | Narrator |
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |

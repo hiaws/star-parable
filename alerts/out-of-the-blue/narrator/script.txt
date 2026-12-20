@@ -1,0 +1,28 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# The worst is over already, so there is time for a story. First he is taken by surprise, and tells a
+# lie that gets bigger with every word. Once you are back, he is dry about it. He only knows that you
+# were fine and then dead: not how, and not whether it was on purpose.
+#
+# gone  you were in full health and in an armistice zone, and died from one moment to the next
+# back  you are on your feet again after that
+
+gone_1 | [startled] Oh! [nervous] That was, um... [clears throat] The pilot had been struck by a very small comet, which happens here all the time, and which unfortunately nobody saw but me.
+gone_2 | [surprised] Wait, what? [clears throat] What you just saw was of course a stunt double, and the real pilot is backstage, having tea with an admiral.
+gone_3 | [gasps] That's not in my script! [nervous] I mean, it is, it's right here, on a page I'm not allowed to show you, just after the wedding with the talking horse.
+gone_4 | [startled] But you were fine! [matter of fact] The pilot had in fact been called away on a secret mission, so secret that even the heart had to keep quiet about it.
+gone_5 | [confused] Hello? [cheerfully] The pilot is only resting, as has been the custom here since the days of the first emperor, face down and in the middle of the floor.
+gone_6 | [surprised] Nobody told me about this! [smugly] Which is to say, I planned it for months, with a committee, a lawyer and a choreographer.
+gone_7 | [nervous] No, no, no, not now! [calmly] Ladies and gentlemen, this is the scheduled intermission, and we'll continue as soon as the orchestra has finished tuning its spaceship.
+gone_8 | [startled] Who did that? [whispers] It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache.
+
+back_1 | [dryly] You were perfectly healthy, in the safest place for miles, and still you found a way.
+back_2 | [sighs] Welcome back, and let's agree that my version of what happened is the official one.
+back_3 | [politely] There you are again, as good as new, and I'd be grateful if nobody asked any questions.
+back_4 | [sarcastic] They had banned every weapon in that place, and it turns out the pilot didn't need one.
+back_5 | [tired] The pilot is back, and I've had to rewrite an entire chapter because of you.
+back_6 | [relieved] Oh good, you're back, because I was running out of things to make up.
+back_7 | [curious] I've been through the whole script, and I can't find the part where you do that.
+back_8 | [flatly] In a place where nothing can happen to anybody, something happened to you.

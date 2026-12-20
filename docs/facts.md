@@ -110,9 +110,9 @@ For `on = event ...`:
 | Event | When |
 |---|---|
 | `spawn` | Your character appears in the world |
-| `downed` | You are incapacitated |
-| `dead` | You died |
-| `respawn` | You are back after dying |
+| `downed` | You are incapacitated, and can still be revived |
+| `dead` | You died. The game does not say of what. `health` is 0 a moment before |
+| `respawn` | You are back after dying. Don't rely on it: it did not come when we tried it in December 2026. `health` above 0 did |
 | `enter_seat` | You sat down in a vehicle, a turret or another seat |
 | `leave_seat` | You left it |
 

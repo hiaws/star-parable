@@ -108,6 +108,8 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `favorite_third` | And for the third | 9 to 16 | 3.9 to 6.1 |
 | | `contract_failed` | A contract failed | 12 to 14 | 4.4 to 5.3 |
 | quantum-travel | `arriving` | A long quantum jump is over in 15 seconds. No number: it may be fewer | 8 to 17 | 3.9 to 5.3 |
+| out-of-the-blue | `gone` | You dropped dead in a safe place. He is surprised, and then makes something up | 21 to 29 | 7.6 to 11.1 |
+| | `back` | You are on your feet again after that | 13 to 17 | 4.1 to 6.9 |
 | comings-and-goings | `hello` | You enter the game, for the first time in an evening | 8 to 18 | 2.7 to 5.7 |
 | | `menu` | Back in the menu. It may be a server error, so nobody is blamed | 10 to 16 | 3.2 to 5.2 |
 | | `crash` | The game crashed, which is never the pilot's fault | 7 to 16 | 2.9 to 5.4 |
@@ -138,8 +140,9 @@ counts until the next one.
 | Something is wrong | `[concerned]` `[worried]` `[nervous]` `[cautiously]` `[serious]` |
 | Danger | `[urgently]` `[alarmed]` `[panicked]` `[shouting]` |
 | Losing his patience | `[irritated]` `[annoyed]` `[impatiently]` `[exasperated]` `[angry]` `[tired]` `[resigned]` `[flatly]` `[pleading]` |
+| Caught off guard | `[startled]` `[surprised]` `[confused]` |
 | Afterwards | `[relieved]` `[pleased]` `[smugly]` `[delighted]` `[surprised]` `[sarcastic]` |
-| Sounds and pauses | `[sighs]` `[exhales]` `[clears throat]` `[short pause]` |
+| Sounds and pauses | `[sighs]` `[exhales]` `[gasps]` `[clears throat]` `[short pause]` `[whispers]` |
 
 - **A warning gets one tag, at the start.** There is no time for more.
 - **A story can turn once or twice.** That turn is often what makes it funny:
@@ -162,6 +165,9 @@ Somebody who always shouts is ignored when it matters, and gets on your nerves b
 | Everything else: landing gear, take-off, fuel, food, water, the law, contracts | Weary and mildly annoyed, with full stops | `[tired]` `[sighs]` `[resigned]` `[annoyed]` `[flatly]` `[dryly]` | `[sighs] The landing gear, please, I really shouldn't have to ask.` |
 
 The problem still comes first in all of them. Only the voice is different.
+
+Once it is too late, he has time to be silly: `gone` starts with real surprise, `[startled]` or `[gasps]`, and then a
+second tag for the lie, told as if nothing had ever been more certain. The more needless details it has, the better.
 
 ## Recording with ElevenLabs
 

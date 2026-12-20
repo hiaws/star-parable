@@ -15,6 +15,10 @@
 - The window is dark, in the colors of the night sky. "Light mode" or D changes it to ink on paper.
 - The console can be hidden, to leave more room for the story.
 - The console of earlier versions is still there: start the program with `--console`.
+- New alert "Out of the blue": if you drop dead in an armistice zone, on foot and in full health, the narrator did not
+  see it coming. He makes something up to save his story, and has a remark once you are back on your feet. The game
+  does not say how somebody died, so he cannot tell your own doing from an accident. He does this once until you
+  close the program.
 
 ## 3.5.1
 

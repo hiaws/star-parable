@@ -546,7 +546,9 @@ impl Ui {
             match controls::menu(&items, place) {
                 Some(0) if start != end => control.copy_selection(),
                 Some(0) => match self.chosen.map(|chosen| &self.parts[chosen]) {
-                    Some(Part::Told(told, ..)) => drop(controls::copy(&told.words)),
+                    Some(Part::Told(told, ..)) => {
+                        controls::copy(&told.words);
+                    }
                     _ => self.copy_all(),
                 },
                 Some(1) => self.play_again(),

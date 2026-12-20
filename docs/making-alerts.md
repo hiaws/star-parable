@@ -110,9 +110,9 @@ An alert that speaks too often gets switched off. Before you keep one, ask:
 - **Does it have to come again?** Without `repeat` it speaks once, which is usually enough.
 - **Can the value waver?** A value that goes up and down around your limit sets the alert off again and
   again. A longer `ends` prevents that.
-- **Is it true on the ground, too?** Ships report 0 for what is switched off. `fuel` is 0 until the ship
-  is on, and `shields` are 0 after every change from NAV to SCM, until they have recharged. So our
-  alerts ask for more: `shields < 5 and shields is falling and power.shields and not landed`.
+- **Is it true on the ground, too?** Ships report 0 for much of what is switched off, and `shields` are 0
+  after every change from NAV to SCM, until they have recharged. So our alerts ask for more:
+  `shields < 5 and shields is falling and power.shields and not landed`.
 
 ### The relief afterwards
 
