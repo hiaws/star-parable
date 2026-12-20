@@ -1,0 +1,61 @@
+# The narrator's lines, as sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator"). Words in [brackets] say how to speak and are not spoken.
+# How to write more of them is in docs/narrator-voice.md.
+#
+# It is too late to warn, so there is time for a sentence or two. He is taken by surprise, and then
+# ironic or a little embarrassed on the pilot's behalf, but never angry and never insulting. Cold and
+# heat are nobody's fault, so there he is only surprised and kind. He knows how it ended, but not
+# why: a crash may have been an accident, and a ship that comes apart may have been shot or may
+# simply have broken. A crash can also be survived, so its lines don't say that the pilot is dead.
+#
+# crashed        the ship you fly hit something and broke
+# another_crash  the same, from the fourth time in a session
+# blown_up       your ship came apart with you inside, without a crash
+# suffocated     you died, or went down, without air
+# frozen         you died, or went down, of the cold
+# overheated     you died, or went down, of the heat
+
+crashed_1 | [startled] Oh! [clears throat] And so the pilot landed, all at once, and in several places at the same time.
+crashed_2 | [surprised] Ah, the ground. [dryly] It had been there the whole time, which, in fairness to the pilot, nobody mentioned in the briefing.
+crashed_3 | [gasps] Oh dear. [matter of fact] The ship and the scenery have finally met, and I'm afraid they didn't get along at all.
+crashed_4 | [startled] Whoa! [cheerfully] A bold approach, the pilot thought, and for about half a second it really was.
+crashed_5 | [surprised] Well, that was quick. [politely] The insurance company would like to thank the pilot for making its paperwork so very exciting today.
+crashed_6 | [confused] Was that... a landing? [curious] I'll write it down as one, because technically the ship did come to a stop.
+crashed_7 | [gasps] Oh no, the paint! [clears throat] And the wings, and the engines, and, now that I look a little closer, most of the rest.
+crashed_8 | [startled] Oh! [dryly] Something solid was in the way, and the ship, being slightly less solid, gave up first.
+
+another_crash_1 | [sighs] Another one. [dryly] By now the ground recognises the pilot, and it has started to wave whenever a ship comes in.
+another_crash_2 | [tired] And there goes another ship. [dryly] I've stopped counting, but the insurance people haven't, and they've started sending flowers.
+another_crash_3 | [flatly] Again. [sighs] I'm beginning to suspect that the pilot simply likes the noise.
+another_crash_4 | [resigned] The pilot crashed once more, [short pause] and somewhere a shipyard opened a bottle of champagne.
+another_crash_5 | [politely] I'm told there's a much slower way of reaching the ground. [dryly] It's called landing, and I hear it's very popular.
+
+blown_up_1 | [startled] Oh! [nervous] The ship has come apart, and the pilot, being inside it at the time, came along.
+blown_up_2 | [gasps] Goodness! [dryly] The ship was in one piece a moment ago, and I'm sure it would like that noted.
+blown_up_3 | [surprised] Well, that's one way to leave a ship. [matter of fact] All at once, in every direction, and with the pilot still in the seat.
+blown_up_4 | [startled] Ah! [clears throat] I'm told that ships aren't supposed to do that, [short pause] or at least not with anybody inside them.
+blown_up_5 | [confused] Where did the ship go? [cautiously] Oh, I see, it's here, and there, and a little bit over there as well.
+blown_up_6 | [surprised] Oh, that was loud. [politely] The ship has been rearranged into a great many smaller pieces, none of which can fly.
+blown_up_7 | [gasps] That was the ship! [nervous] That was the whole ship, and the pilot was very much in it.
+blown_up_8 | [startled] Oh my. [dryly] And so the ship became a cloud of very expensive confetti, with the pilot somewhere in the middle.
+
+suffocated_1 | [surprised] Oh. [dryly] It turns out that breathing was rather important after all, and I did mention that more than once.
+suffocated_2 | [nervous] Well, this is embarrassing. [clears throat] The pilot has run out of air, in space, where there has always been a shortage of it.
+suffocated_3 | [sighs] There it is. [matter of fact] The pilot ran out of air, which, I'd like to point out, I saw coming from quite some distance.
+suffocated_4 | [surprised] Oh, you weren't holding your breath for effect, then. [politely] I had assumed it was some sort of dramatic pause.
+suffocated_5 | [dryly] And so the pilot learned the most important lesson about space, [short pause] just slightly too late to use it.
+suffocated_6 | [gasps] Oh no. [cautiously] I had hoped my warnings would be helpful, but it seems they were more of a countdown.
+suffocated_7 | [resigned] The pilot breathed out, [short pause] and that, I'm sorry to say, was the end of the breathing part of the day.
+suffocated_8 | [curious] Was that a protest against oxygen? [dryly] Because if it was, the oxygen didn't notice, and the pilot very much did.
+
+frozen_1 | [surprised] Oh, the cold. [warmly] The pilot has frozen solid, which nobody could have planned, and which at least looks very peaceful.
+frozen_2 | [concerned] The pilot got colder, and colder, [short pause] and then simply stopped. [calmly] It happens to the best of us, out here.
+frozen_3 | [startled] Oh! [matter of fact] The pilot is now a statue, and I must say a rather dignified one.
+frozen_4 | [surprised] Well, I didn't expect the weather to win. [warmly] Next time a warmer coat, and perhaps a warmer planet.
+frozen_5 | [calmly] The cold got the pilot in the end. [dryly] There's no shame in it, it got the coffee long before.
+
+overheated_1 | [surprised] Oh, the heat. [warmly] The pilot has been cooked right through, which nobody could have guessed from the forecast.
+overheated_2 | [startled] Oh! [matter of fact] It got hotter and hotter, and in the end the pilot simply stopped arguing with it.
+overheated_3 | [concerned] Too hot, much too hot. [calmly] Well, the pilot is out of the heat now, in a manner of speaking.
+overheated_4 | [surprised] I didn't know it could get that hot. [warmly] Neither did the pilot, and that is nobody's fault.
+overheated_5 | [calmly] The heat won in the end. [dryly] At least the pilot will never complain about the cold again.

@@ -14,25 +14,28 @@ The Star Parable reads the game's telemetry and its log file, and tells you abou
 early: no air and no helmet, a missile while you cannot drop decoys, a landing without landing gear. If you
 ignore him, he takes it personally. Once the danger is over, he is relieved, and takes the credit.
 
-| When | What he says |
-|---|---|
-| No air, helmet off | "The pilot put the helmet on, because there was no air." |
-| Still off | "I said the pilot put the helmet ON." |
-| A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" |
-| No landing gear | "The landing gear, please, I really shouldn't have to ask." |
-| Climbing with the landing gear still out | "I see the landing gear is still out, in case the sky turns out to have a floor." |
-| Leaving without refuelling | "We took off without refuelling, because planning is for other people." |
-| Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." |
-| You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
-| The missile is gone | "The missile is gone, and I was never worried." |
-| Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." |
-| Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" |
-| You drop dead in a safe place | "Who did that? It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache." |
+| When | What he says | Listen |
+|---|---|---|
+| No air, helmet off | "The pilot put the helmet on, because there was no air." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/helmet-off.mp3) |
+| Still off | "I said the pilot put the helmet ON." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/still-off.mp3) |
+| A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/missile.mp3) |
+| No landing gear | "The landing gear, please, I really shouldn't have to ask." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/landing-gear.mp3) |
+| Climbing with the landing gear still out | "I see the landing gear is still out, in case the sky turns out to have a floor." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/gear-still-out.mp3) |
+| Leaving without refuelling | "We took off without refuelling, because planning is for other people." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/no-refuelling.mp3) |
+| Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/fuel-low.mp3) |
+| You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/thirst.mp3) |
+| The missile is gone | "The missile is gone, and I was never worried." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/missile-gone.mp3) |
+| Your favorite contract, again | "It's your favourite contract again, and I could narrate this one in my sleep." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/favorite-contract.mp3) |
+| Nobody flies on after a quantum jump | "Are you still in there, or am I telling this story to an empty seat?" | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/anyone-there.mp3) |
+| You drop dead in a safe place | "Who did that? It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/out-of-the-blue.mp3) |
+| You crash | "Ah, the ground. It had been there the whole time, which, in fairness to the pilot, nobody mentioned in the briefing." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/crash.mp3) |
+| Your fourth crash of the evening | "Another one. By now the ground recognises the pilot, and it has started to wave whenever a ship comes in." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/another-crash.mp3) |
+| You run out of air after all | "Oh, you weren't holding your breath for effect, then. I had assumed it was some sort of dramatic pause." | [▶](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/suffocated.mp3) |
 
-He has 333 lines, and remembers all evening how often you forgot your helmet.
+He has 372 lines, and remembers all evening how often you forgot your helmet.
 
-He also speaks German, with 333 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
-läuft." That is a [separate download](#install). The window itself stays in English.
+He also speaks German, with 372 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
+läuft." ([▶ listen](https://raw.githubusercontent.com/hiaws/star-parable/main/.github/audio/german-doors-open.mp3)) That is a [separate download](#install). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
 > Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
@@ -68,6 +71,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Law** | Your CrimeStat went up | Narrator |
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 30 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
+| **Last words** | You crash, your ship comes apart with you inside, or you die of no air, cold or heat. One surprised, slightly embarrassed remark, never an angry one. Crashing a fourth time in a session gets lines of its own | Narrator |
 | **Out of the blue** | You were in full health, on foot and in an armistice zone, and died all the same. He is as surprised as you are, and makes something up. Once until you close the program | Narrator |
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |

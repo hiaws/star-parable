@@ -1149,6 +1149,106 @@ mod tests {
         assert_eq!(game.run(60.0), []);
     }
 
+    /// Somebody in good health and good air, with the supplied alert.
+    fn mortal() -> Game {
+        let text = include_str!("../alerts/last-words/alert.ini");
+        let mut game = Game::new(vec![from_text("last-words", text)]);
+        game.number("health", 100.0);
+        game.number("oxygen", 100.0);
+        game.number("body_temperature", 36.5);
+        game.breathable(true);
+        game.helmet(Some("on"));
+        assert_eq!(game.run(5.0), []);
+        game
+    }
+
+    /// Lines as the game wrote them in November 2026, shortened.
+    const CRASH: &str = "<2026-11-25T08:30:18.004Z> [Notice] <FatalCollision> Fatal Collision occured for vehicle \
+         CRUS_Starfighter_Inferno_948731411748 [Part: body, Pos: x: 1.0, y: 2.0, z: 3.0, Zone: pyro4, PlayerPilot: 1] \
+         after hitting entity: UNKNOWN [Zone: UNKNOWN State: ]. [Team_CGP4][Vehicle]";
+    const DEAD_IN_SHIP: &str = "<2026-11-25T08:30:18.304Z> [Notice] <[ActorState] Dead> [ACTOR STATE]\
+         [CSCActorControlStateDead::PrePhysicsUpdate] Actor 'Me' [1] ejected from zone \
+         'CRUS_Starfighter_Inferno_948731411748' [2] to zone 'pyro4' [3] due to previous zone being in a \
+         destroyed vehicle with detached interior. [Team_ActorFeatures][Actor]";
+
+    fn logs(game: &mut Game, line: &str) -> Option<String> {
+        let moment = Moment::Log(line.into());
+        crate::alerts::remember(&game.alerts, &moment, &mut game.facts);
+        game.tick(&[moment])
+    }
+
+    fn dies(game: &mut Game, event: u64) -> Option<String> {
+        crate::alerts::remember(&game.alerts, &Moment::Event(event), &mut game.facts);
+        let said = game.tick(&[Moment::Event(event)]);
+        said.or_else(|| game.run(11.0).pop().map(|(_, what)| what))
+    }
+
+    #[test]
+    fn a_crash_is_one_remark() {
+        let mut game = mortal();
+        happens(&mut game, 3); // into the pilot's seat
+        assert_eq!(logs(&mut game, CRASH).as_deref(), Some("crashed"));
+        assert_eq!(logs(&mut game, DEAD_IN_SHIP), None); // that was the crash, not a second death
+        assert_eq!(dies(&mut game, 2), None);
+        assert_eq!(game.run(60.0), []);
+        happens(&mut game, 3); // the next ship is shot to pieces
+        assert_eq!(logs(&mut game, DEAD_IN_SHIP).as_deref(), Some("blown_up"));
+        game.breathable(false); // thrown out into space, and the helmet was in the locker
+        game.helmet(Some("off"));
+        assert_eq!(dies(&mut game, 2), None);
+        assert_eq!(game.run(60.0), []);
+        happens(&mut game, 5); // alive again, and outside without a helmet
+        assert_eq!(dies(&mut game, 6).as_deref(), Some("suffocated"));
+    }
+
+    #[test]
+    fn crashing_again_and_again_wears_him_out() {
+        let mut game = mortal();
+        let mut said = Vec::new();
+        for _ in 0..5 {
+            happens(&mut game, 3);
+            said.extend(logs(&mut game, CRASH));
+            game.run(60.0);
+        }
+        assert_eq!(said, ["crashed", "crashed", "crashed", "crashed fed up", "crashed fed up"]);
+    }
+
+    #[test]
+    fn dying_without_air_is_told_once() {
+        let mut game = mortal();
+        game.breathable(false);
+        game.helmet(Some("off"));
+        game.number("oxygen", 20.0);
+        game.number("body_temperature", 30.0); // a cold vacuum: the air is what mattered
+        assert_eq!(dies(&mut game, 6).as_deref(), Some("suffocated"));
+        assert_eq!(dies(&mut game, 2), None); // lying there until the end changes nothing
+        let mut game = mortal();
+        game.breathable(false); // with the helmet on, only an empty tank counts
+        assert_eq!(dies(&mut game, 2), None);
+        game.helmet(None);
+        assert_eq!(dies(&mut game, 2).as_deref(), Some("suffocated"));
+    }
+
+    #[test]
+    fn cold_and_heat_are_told_apart() {
+        let mut game = mortal();
+        game.number("body_temperature", 31.0);
+        assert_eq!(dies(&mut game, 2).as_deref(), Some("frozen"));
+        let mut game = mortal();
+        game.number("body_temperature", 42.0);
+        assert_eq!(dies(&mut game, 6).as_deref(), Some("overheated"));
+    }
+
+    #[test]
+    fn an_ordinary_death_gets_no_remark() {
+        let mut game = mortal();
+        game.number("health", 0.0);
+        assert_eq!(dies(&mut game, 6), None);
+        assert_eq!(dies(&mut game, 2), None);
+        game.word("movement", "seated");
+        assert_eq!(dies(&mut game, 2), None);
+    }
+
     /// The pilot of a ship in space, with the supplied alert.
     fn traveler() -> Game {
         let text = include_str!("../alerts/anyone-there/alert.ini");

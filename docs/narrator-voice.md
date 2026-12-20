@@ -110,6 +110,11 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | quantum-travel | `arriving` | A long quantum jump is over in 15 seconds. No number: it may be fewer | 8 to 17 | 3.9 to 5.3 |
 | out-of-the-blue | `gone` | You dropped dead in a safe place. He is surprised, and then makes something up | 21 to 29 | 7.6 to 11.1 |
 | | `back` | You are on your feet again after that | 13 to 17 | 4.1 to 6.9 |
+| last-words | `crashed` | The ship you fly hit something and broke. Surprised and ironic, and he does not say you are dead | 16 to 22 | 6.4 to 9.3 |
+| | `another_crash` | The same, from the fourth time in a session. Weary, but amused | 12 to 20 | 5.3 to 7.6 |
+| | `blown_up` | Your ship came apart with you inside. He does not guess why | 17 to 22 | 5.9 to 7.7 |
+| | `suffocated` | You died without air. A little embarrassed for you | 18 to 22 | 6.2 to 8.5 |
+| | `frozen`, `overheated` | You died of cold or heat, which is nobody's fault, so he is kind | 15 to 20 | 5.1 to 8.0 |
 | comings-and-goings | `hello` | You enter the game, for the first time in an evening | 8 to 18 | 2.7 to 5.7 |
 | | `menu` | Back in the menu. It may be a server error, so nobody is blamed | 10 to 16 | 3.2 to 5.2 |
 | | `crash` | The game crashed, which is never the pilot's fault | 7 to 16 | 2.9 to 5.4 |

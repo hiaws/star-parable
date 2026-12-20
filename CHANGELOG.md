@@ -1,5 +1,13 @@
 # Changes
 
+## 4.1.0
+
+- New alert "Last words": the narrator has one remark when you crash, when your ship comes apart with you inside, or when
+  you die of no air, cold or heat. He is surprised, ironic or a little embarrassed for you, but never angry. Cold and
+  heat are nobody's fault, so there he is only kind. From the fourth crash in a session he has other lines. Crashes and
+  ships that come apart come from `Game.log`, which CIG does not document. Other deaths stay without comment, because
+  the game does not say what killed you.
+
 ## 4.0.1
 
 - Updates take one click: "Update now" downloads the new version, puts it in the place of the old one and starts again.
