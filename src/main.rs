@@ -24,6 +24,8 @@
 //!   profile.rs    the passphrase, from the game's own settings
 //!   update.rs     whether there is a new release, and its download
 //!   install.rs    puts a new version in the place of this one
+//!   store.rs      packages: more languages and add-ons, from GitHub
+//!   sha256.rs     checks that a package arrived whole
 //!   http2.rs      the connection to the game, only ever to 127.0.0.1
 //!   hpack.rs      a part of HTTP/2
 //!   win.rs        every other call to Windows
@@ -48,6 +50,8 @@ mod install;
 mod profile;
 mod screen;
 mod settings;
+mod sha256;
+mod store;
 mod telemetry;
 mod update;
 mod visits;
@@ -68,6 +72,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+use store::Store;
 use update::Updater;
 use visits::Visits;
 use voice::{Heard, Voice};
@@ -114,6 +119,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
   U         let blocked alerts speak again
   I         show everything known right now
   N         update, if there is a new release. In a console, open the download page
+  P         packages: more languages and add-ons, to install or remove
   W         watch for updates every 15 minutes, or stop
   D         switch the window between dark and light
 
@@ -194,6 +200,7 @@ impl Place {
 enum Typing {
     Filter,
     Alert,
+    Package,
 }
 
 impl Typing {
@@ -201,13 +208,14 @@ impl Typing {
         match self {
             Typing::Filter => "Only play sounds with this in their name (just Enter for all): ",
             Typing::Alert => "Number of an alert to switch on or off (just Enter for none): ",
+            Typing::Package => "Number of a package to install, update or remove (just Enter for none): ",
         }
     }
 }
 
 struct App {
     options: Options,
-    roots: [PathBuf; 2], // the folders with alerts: ours, then the player's own
+    home: PathBuf, // the folder of the program
     files: Vec<File>,
     alerts: Vec<Alert>,
     engine: Engine, // remembers the whole session, also when the game restarts
@@ -234,6 +242,7 @@ struct App {
     typing: Option<(Typing, String)>,   // what the player has typed so far
     triggers: HashMap<String, Trigger>, // when each alert last spoke
     updater: Updater,
+    store: Store,
     broken: Option<String>,   // an alert that does not work
     no_log: bool,             // Game.log is not where it should be
     question: Option<String>, // why we need a passphrase, if we do
@@ -242,18 +251,19 @@ struct App {
 }
 
 impl App {
-    fn new(options: Options, roots: [PathBuf; 2]) -> App {
+    fn new(options: Options, home: PathBuf) -> App {
         // --test plays everything, whatever filter is saved.
         let saved = if options.test { String::new() } else { settings::filter() };
         let filter = options.filter.clone().unwrap_or(saved);
         let chosen = options.voice.clone().or_else(settings::voice).unwrap_or(DEFAULT_VOICE.into());
-        let home = roots[0].parent().map_or_else(PathBuf::new, PathBuf::from);
-        let updater = Updater::new(home, options.updates.unwrap_or_else(settings::updates), !options.test);
+        let updater =
+            Updater::new(home.clone(), options.updates.unwrap_or_else(settings::updates), !options.test);
         let mut app = App {
-            voice: Voice::new(roots[1].clone(), &chosen, &filter),
+            voice: Voice::new(home.join("my-alerts"), &chosen, &filter),
             volume: options.volume.unwrap_or_else(settings::volume),
             options,
-            roots,
+            store: Store::new(home.clone(), false),
+            home,
             files: Vec::new(),
             alerts: Vec::new(),
             engine: Engine::default(),
@@ -291,12 +301,13 @@ impl App {
     /// Reads the alerts and their sounds, if any file was added, changed or removed.
     /// True if so.
     fn load_alerts(&mut self) -> bool {
-        let files = alerts::files(&self.roots);
+        let roots = store::roots(&self.home);
+        let files = alerts::files(&roots);
         if files == self.files {
             return false;
         }
         self.files = files;
-        let (alerts, problems) = alerts::load(&self.roots);
+        let (alerts, problems) = alerts::load(&roots);
         self.alerts = alerts;
         let switched = settings::switched();
         for alert in &mut self.alerts {
@@ -358,6 +369,8 @@ impl App {
             updates: self.updater.watches(),
             new_version: self.updater.version().map(String::from),
             update: self.updater.notice(),
+            packages: self.store.rows(),
+            store: self.store.note(),
             problem: self.broken.clone().or_else(|| self.no_log.then(|| NO_LOG.into())),
             passphrase: self.question.clone(),
             typing: self.typing.as_ref().map(|(what, text)| format!("{}{text}", what.question())),
@@ -382,6 +395,9 @@ impl App {
                 },
                 Order::Instead => self.updater.instead(),
                 Order::Install(file) => self.updater.take(file),
+                Order::Package(name, true) => self.store.install(&name),
+                Order::Package(name, false) => self.store.remove(&name),
+                Order::UpdatePackages => self.store.update_all(),
                 Order::Volume(volume) => self.set_volume(volume),
                 Order::Switch(id, on) => self.switch(&id, on),
                 Order::Block(name) => {
@@ -474,6 +490,12 @@ impl App {
             },
             'i' => self.show_facts(),
             'n' => self.updater.press(),
+            'p' => {
+                self.store.look();
+                if !screen::has_window() {
+                    self.list_packages();
+                }
+            }
             'w' => {
                 let on = self.updater.switch();
                 saved(settings::save_updates(on));
@@ -505,6 +527,7 @@ impl App {
                 return match what {
                     Typing::Filter => self.set_filter(&text),
                     Typing::Alert => self.switch_number(text.trim()),
+                    Typing::Package => self.package_number(text.trim()),
                 };
             }
             // Esc
@@ -535,6 +558,39 @@ impl App {
         match index.and_then(|index| self.alerts.get(index)).map(|alert| (alert.id.clone(), !alert.on)) {
             Some((id, on)) => self.switch(&id, on),
             None => log(Style::Plain, "There is no alert with this number."),
+        }
+    }
+
+    /// In a console: the packages, to choose one by its number.
+    fn list_packages(&mut self) {
+        log(Style::Plain, "");
+        let rows = self.store.rows();
+        for (number, row) in rows.iter().enumerate() {
+            log(Style::Plain, &format!("{:3}  {} ({}): {}", number + 1, row.title, row.state, row.about));
+        }
+        log(
+            Style::Plain,
+            &self
+                .store
+                .note()
+                .replace("Tick a package to install it, untick it to remove it. Right-click for more.", ""),
+        );
+        if !rows.is_empty() {
+            self.ask(Typing::Package);
+        }
+    }
+
+    /// Installs the package with this number, or its update, or removes it.
+    fn package_number(&mut self, number: &str) {
+        if number.is_empty() {
+            return log(Style::Plain, "Not changed.");
+        }
+        let rows = self.store.rows();
+        let index = number.parse::<usize>().ok().and_then(|number| number.checked_sub(1));
+        match index.and_then(|index| rows.get(index)) {
+            Some(row) if row.installed && !row.update => self.store.remove(&row.name),
+            Some(row) => self.store.install(&row.name),
+            None => log(Style::Plain, "There is no package with this number."),
         }
     }
 
@@ -578,6 +634,7 @@ impl App {
     /// Looks at the log and the files if it is time, and lets the alerts speak.
     fn step(&mut self) {
         self.updater.step(self.voice.speaking(&self.alerts).is_none());
+        self.store.step();
         let now = self.start.elapsed().as_secs_f64();
         if now >= self.next_file_check {
             self.next_file_check = now + READ_ALERTS;
@@ -824,8 +881,13 @@ impl App {
         screen::start();
         let stop = if screen::has_window() { "Closing" } else { "Ctrl+C or closing" };
         log(Style::Plain, &format!("{NAME} is watching. {stop} this window stops it."));
-        let arrived = self.roots[0].parent().and_then(install::arrived);
+        let arrived = install::arrived(&self.home);
         arrived.iter().for_each(|text| log(Style::Good, text));
+        if arrived.is_some() {
+            self.store.after_update();
+        } else if self.updater.watches() && !self.options.test {
+            self.store.look();
+        }
         self.describe();
         if !screen::has_panel() {
             println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.choice()));
@@ -1040,7 +1102,7 @@ fn main() {
     };
     let folder = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
     let folder = folder.unwrap_or_default();
-    let roots = [folder.join("alerts"), folder.join("my-alerts")];
+    let roots = store::roots(&folder);
     if options.facts {
         answer(&facts::table(), 0);
     }
@@ -1050,18 +1112,18 @@ fn main() {
     }
     if options.test {
         win::find_output();
-        let mut app = App::new(options, roots);
+        let mut app = App::new(options, folder);
         return app.voice.play_all(app.volume);
     }
     if !options.console {
         return window::open(NAME, move |link| {
             screen::use_window(link);
-            let _ = App::new(options, roots).run(); // ends only with the window
+            let _ = App::new(options, folder).run(); // ends only with the window
         });
     }
     win::open_console();
     win::select_with_mouse(false);
-    if let Err(problem) = App::new(options, roots).run() {
+    if let Err(problem) = App::new(options, folder).run() {
         eprintln!("{problem}");
         std::process::exit(1);
     }

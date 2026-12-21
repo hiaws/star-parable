@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 const PACKAGE: &str = "StarParable"; // the folder in the .zip
 const PROGRAM: &str = "StarParable.exe";
 const OWN: &str = "my-alerts"; // what belongs to the player
+const PACKAGES: &str = crate::store::FOLDER; // only those in the new version are replaced
 const OLD: &str = "old-version";
 const WORKPLACE: &str = "update-in-progress.tmp";
 const TITLE: &str = "THE STAR PARABLE "; // starts README.txt, and the version follows
@@ -136,60 +137,82 @@ impl Worker {
         Ok(zip)
     }
 
-    /// Unpacks a .zip with the tool that comes with Windows. It gets the file and the folder
-    /// in a way that works with any letters in their names.
     fn unpack(&self, zip: &Path, target: &Path) -> Result<(), String> {
-        let tar = |what: &str| -> Result<Command, String> {
-            let file = File::open(zip).map_err(|e| format!("The .zip cannot be read: {e}"))?;
-            let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-            let mut command = Command::new(Path::new(&windows).join("System32\\tar.exe"));
-            command.args([what, "-"]).current_dir(target).stdin(file).stderr(Stdio::null());
-            command.creation_flags(NO_WINDOW);
-            Ok(command)
-        };
-        let missing = |e| format!("Windows cannot unpack the .zip: {e}");
-        let list = tar("-tf")?.output().map_err(missing)?;
-        if !list.status.success() || !is_package(&String::from_utf8_lossy(&list.stdout)) {
-            return Err("This is not a package of The Star Parable. It has to be StarParable.zip or \
-                        StarParable-German.zip from the download page."
-                .into());
-        }
-        let mut unpacking = tar("-xf")?.stdout(Stdio::null()).spawn().map_err(missing)?;
-        loop {
-            if let Some(status) = unpacking.try_wait().map_err(missing)? {
-                return match status.success() {
-                    true => Ok(()),
-                    false => {
-                        Err("The .zip is damaged, or there is not enough space. Download it again.".into())
-                    }
-                };
-            }
-            if let Err(cancelled) = self.check() {
-                let _ = unpacking.kill();
-                let _ = unpacking.wait();
-                return Err(cancelled);
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
+        let not_ours = "This is not a package of The Star Parable. It has to be StarParable.zip or \
+                        StarParable-German.zip from the download page.";
+        unpack(zip, target, is_package, not_ours, &self.stop)
     }
+}
+
+/// Unpacks a .zip with the tool that comes with Windows, if `fits` likes the names of its files.
+/// Otherwise it fails with `unfit`. It gets the file and the folder in a way that works with any
+/// letters in their names. `stop` ends it early.
+pub fn unpack(
+    zip: &Path,
+    target: &Path,
+    fits: impl Fn(&str) -> bool,
+    unfit: &str,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let tar = |what: &str| -> Result<Command, String> {
+        let file = File::open(zip).map_err(|e| format!("The .zip cannot be read: {e}"))?;
+        let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        let mut command = Command::new(Path::new(&windows).join("System32\\tar.exe"));
+        command.args([what, "-"]).current_dir(target).stdin(file).stderr(Stdio::null());
+        command.creation_flags(NO_WINDOW);
+        Ok(command)
+    };
+    let missing = |e| format!("Windows cannot unpack the .zip: {e}");
+    let list = tar("-tf")?.output().map_err(missing)?;
+    if !list.status.success() || !fits(&String::from_utf8_lossy(&list.stdout)) {
+        return Err(unfit.into());
+    }
+    let mut unpacking = tar("-xf")?.stdout(Stdio::null()).spawn().map_err(missing)?;
+    loop {
+        if let Some(status) = unpacking.try_wait().map_err(missing)? {
+            return match status.success() {
+                true => Ok(()),
+                false => Err("The .zip is damaged, or there is not enough space. Download it again.".into()),
+            };
+        }
+        if stop.load(Ordering::Relaxed) {
+            let _ = unpacking.kill();
+            let _ = unpacking.wait();
+            return Err("Cancelled.".into());
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Whether all files of a .zip are in this one folder, and none tries to get out of it.
+pub fn all_inside(list: &str, folder: &str) -> bool {
+    let names = list.lines().map(|name| name.trim_end().replace('\\', "/"));
+    let inside = |name: String| {
+        name.starts_with(&format!("{folder}/"))
+            && !name.contains(':')
+            && !name.split('/').any(|part| part == "..")
+    };
+    names.filter(|name| !name.is_empty()).all(inside)
 }
 
 /// Whether a .zip with these files can be one of ours, with everything in its one folder.
 fn is_package(list: &str) -> bool {
     let names: Vec<String> = list.lines().map(|name| name.trim_end().replace('\\', "/")).collect();
-    let inside = |name: &String| {
-        name.starts_with(&format!("{PACKAGE}/"))
-            && !name.contains(':')
-            && !name.split('/').any(|part| part == "..")
-    };
     let has = |wanted: &str| names.iter().any(|name| name.starts_with(&format!("{PACKAGE}/{wanted}")));
-    names.iter().all(inside) && has(PROGRAM) && has("README.txt") && has("alerts/")
+    all_inside(list, PACKAGE) && has(PROGRAM) && has("README.txt") && has("alerts/")
 }
 
-/// Whether the alerts of the program in this folder also speak German.
+/// Whether the alerts of the program in this folder also speak German, as they did before 4.4.0.
+/// Since then, German is the package "german", which an update leaves alone.
 fn has_german(home: &Path) -> bool {
     let alerts = fs::read_dir(home.join("alerts")).into_iter().flatten().flatten();
-    alerts.into_iter().any(|alert| alert.path().join(GERMAN).is_dir())
+    let has_sounds = |folder: PathBuf| {
+        let files = fs::read_dir(folder).into_iter().flatten().flatten();
+        files
+            .into_iter()
+            .any(|file| file.path().extension().map_or(false, |end| end.eq_ignore_ascii_case("wav")))
+    };
+    alerts.into_iter().any(|alert| has_sounds(alert.path().join(GERMAN)))
 }
 
 /// A new version, unpacked and looked at.
@@ -337,16 +360,29 @@ fn swap(new: &Path, home: &Path, exe: &OsStr) -> Result<Moves, String> {
     let mut names: Vec<_> = names.map_err(|e| format!("The new version cannot be read: {e}"))?;
     names.sort_by_key(|name| name == PROGRAM);
     let mut moves = Moves::default();
+    let mut pairs = Vec::new(); // what goes where, and the place of the old one
     for name in names {
         let place = home.join(if name == PROGRAM { exe } else { &name });
         if name == OWN && place.exists() {
             continue;
         }
+        if name == PACKAGES && place.is_dir() {
+            let inside = fs::read_dir(new.join(&name)).into_iter().flatten().flatten();
+            for package in inside.into_iter().map(|package| package.file_name()) {
+                let old = old.join(&name);
+                let _ = fs::create_dir_all(&old);
+                pairs.push((new.join(&name).join(&package), place.join(&package), old.join(&package)));
+            }
+            continue;
+        }
+        pairs.push((new.join(&name), place, old.join(&name)));
+    }
+    for (from, place, keep) in pairs {
         let mut moved = Ok(());
         if place.exists() {
-            moved = moves.go(place.clone(), old.join(&name));
+            moved = moves.go(place.clone(), keep);
         }
-        if let Err(problem) = moved.and_then(|_| moves.go(new.join(&name), place)) {
+        if let Err(problem) = moved.and_then(|_| moves.go(from, place)) {
             moves.undo()?;
             return Err(problem);
         }
@@ -355,7 +391,7 @@ fn swap(new: &Path, home: &Path, exe: &OsStr) -> Result<Moves, String> {
 }
 
 /// Deletes a folder. Fine if there is none.
-fn remove(folder: &Path) -> std::io::Result<()> {
+pub fn remove(folder: &Path) -> std::io::Result<()> {
     match fs::remove_dir_all(folder) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
@@ -363,7 +399,7 @@ fn remove(folder: &Path) -> std::io::Result<()> {
 }
 
 /// Tries again for a moment: virus scanners like to look at new files.
-fn patiently(mut action: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+pub fn patiently(mut action: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
     let end = Instant::now() + PATIENCE;
     loop {
         match action() {
@@ -469,6 +505,35 @@ mod tests {
         let mut back = read(&home);
         back.insert("old-version/README.txt".into(), "oldest".into()); // that one is gone for good
         assert_eq!(back, before);
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn packages_stay_unless_the_new_version_brings_them() {
+        let home = folder("packages");
+        let new = home.join(WORKPLACE).join(PACKAGE);
+        write(&home, &INSTALLED);
+        write(&home, &[("packages/arrivals/x.wav", "mine"), ("packages/german/a.wav", "mine")]);
+        write(&new, &NEW);
+        write(&new, &[("packages/german/a.wav", "new")]);
+        let before = read(&home);
+        let moves = swap(&new, &home, OsStr::new("My Parable.exe")).unwrap();
+        let after = read(&home);
+        assert_eq!(after["packages/arrivals/x.wav"], "mine");
+        assert_eq!(after["packages/german/a.wav"], "new");
+        assert_eq!(after["old-version/packages/german/a.wav"], "mine");
+        moves.undo().unwrap();
+        assert_eq!(read(&home), before);
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn german_needs_its_sounds() {
+        let home = folder("german");
+        write(&home, &[("alerts/fuel/narrator-german/README.txt", "moved")]);
+        assert!(!has_german(&home));
+        write(&home, &[("alerts/fuel/narrator-german/low_1.WAV", "")]);
+        assert!(has_german(&home));
         fs::remove_dir_all(home).unwrap();
     }
 

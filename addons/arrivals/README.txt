@@ -6,16 +6,13 @@ the lore knows about the place: 52 places in Stanton, Pyro and Nyx. In a jump tu
 of the system ahead as soon as the game knows where it leads.
 
 Each place comes once a session, a minute after you got there. Never in a fight, and never
-where you spawned or woke up. The lines are in English, and in German too if you took
-StarParable-Arrivals-German.zip: press V in the window to change the language.
+where you spawned or woke up. The lines are in English, and in German too with the package
+"Arrivals in German": press V in the window to change the language.
 
 HOW TO ADD IT
 -------------
-Put this folder, arrivals, into the folder my-alerts next to StarParable.exe:
-
-  StarParable\my-alerts\arrivals\alert.ini
-
-The Star Parable notices it within two seconds, also while it runs. Updates of the program
-leave my-alerts alone. To switch it off, select "Arrivals" in the window and press A.
+Press P in the window of The Star Parable and tick "Arrivals". It works within two seconds,
+also while the program runs. Updates of the program leave it alone. To switch it off, select
+"Arrivals" in the window and press A. To remove it, untick it under Packages.
 
 If a place stays silent, alert.ini says how to teach it a name.

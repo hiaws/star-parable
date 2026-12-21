@@ -35,7 +35,7 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 He has 372 lines, and remembers all evening how often you forgot your helmet.
 
 He also speaks German, with 372 lines written for it, such as "Wir fliegen mit offenen Türen, und die Heizung
-läuft." That is a [separate download](#install). The window itself stays in English.
+läuft." That is a [package](#packages). The window itself stays in English.
 
 > This is an unofficial fan project. It is neither endorsed nor supported by Roberts Space Industries or Cloud
 > Imperium Games. It also has nothing to do with the makers of The Stanley Parable, whose way of telling a
@@ -45,13 +45,23 @@ läuft." That is a [separate download](#install). The window itself stays in Eng
 
 You need Windows 10 or 11 (64-bit), on the same PC as the game.
 
-1. Download one of these from the Releases page of this repository, and unzip the whole folder anywhere:
-   - `StarParable.zip`: the narrator in English
-   - `StarParable-German.zip`: the narrator in English and German. Press **V** in the window to change the language
-   - `StarParable-Arrivals.zip`, if you like, an add-on on top of either: the lore of the places you arrive at, in
-     English. `StarParable-Arrivals-German.zip` has it in English and German. Put its folder `arrivals` into the
-     folder `my-alerts`
+1. Download `StarParable.zip` from the Releases page of this repository, and unzip the whole folder anywhere.
+   (`StarParable-German.zip` is the same with German already in it.)
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
+3. If you like, press **P** in the window for [packages](#packages): German, and the add-on Arrivals.
+
+## Packages
+
+What not everybody wants is not in the download, but in the window: press **P**, or click **Packages**. Tick one to
+install it, untick it to remove it.
+
+- **German**: the narrator in German, for all alerts that come with the program. Press **V** to change the language.
+- **Arrivals**: the lore of the places you arrive at, in English. **Arrivals in German** adds the German lines.
+
+The program asks GitHub for the list of packages when it starts, if it watches for updates (**W**), and whenever
+you open the tab. It downloads a package only when you tick it. Packages are in the folder `packages`, and updates
+of the program leave them alone. When a new version of one is out, it says so, and **Update all** gets it. After
+an update of the program, it updates the packages that you have, too.
 
 From version 4.0.1 on, it can [update itself](#updates).
 
@@ -79,7 +89,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
-| **Arrivals** (add-on) | You arrive at one of 52 places in Stanton, Pyro and Nyx, a minute after you got there and never in a fight, or a jump tunnel nears its end. A little of the lore of the place, once a session | Narrator |
+| **Arrivals** (package) | You arrive at one of 52 places in Stanton, Pyro and Nyx, a minute after you got there and never in a fight, or a jump tunnel nears its end. A little of the lore of the place, once a session | Narrator |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
 
@@ -127,14 +137,14 @@ goes to a file, that gets the log.
 
 ## Updates
 
-When a new version is out, a green bar says so. Click **Update now**: it downloads the package with the languages
-you have, puts it in the place of the old one and starts again. It waits until the narrator has finished his sentence.
+When a new version is out, a green bar says so. Click **Update now**: it downloads the new version, puts it in the
+place of the old one and starts again, and then updates your packages. It waits until the narrator has finished his sentence.
 
 You can also **drop the .zip of a version on the window**. That works without internet, and with a package that you
 built yourself. It asks first if you already have that version, or if the German voice would be gone.
 
 - It never updates unless you tell it to.
-- `my-alerts` and your settings stay as they are. Everything else of the program is replaced.
+- `my-alerts`, `packages` and your settings stay as they are. Everything else of the program is replaced.
 - The version before stays in the folder `old-version` until the next update. If the new one does not start,
   everything goes back to how it was.
 - To go back to an older version later, unpack its `.zip` yourself.

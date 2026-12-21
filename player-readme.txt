@@ -68,8 +68,8 @@ Everything also works with the mouse. Click the window, then:
 
   A      go to the alerts. The arrow keys choose one, and Space switches it on or off
   + -    louder and quieter. It starts at 50% of the recordings' full volume
-  V      change the language: English or German. Only there if you have the German
-         download, which has both, or have added a voice of your own
+  V      change the language: English or German. Only there if you have the package
+         German (press P), or have added a voice of your own
   T      play a random sound. Each one comes once before any comes again
   F      only play sounds with a certain text in their name: type it and press Enter.
          Empty the field and press Enter to play all again
@@ -78,6 +78,8 @@ Everything also works with the mouse. Click the window, then:
   U      let everything that you blocked speak again
   I      show everything that is known right now, or the console again
   N      update. Only there if a new version is out
+  P      packages: German, and add-ons such as Arrivals. Tick one to install it,
+         untick it to remove it. It downloads only what you tick
   W      watch for updates, or stop. You can still drop a new version on
          the window when it is off
   D      switch between dark and light
@@ -96,8 +98,8 @@ When a new version is out, a green bar says so. Click "Update now": it downloads
 version, puts it in the place of the old one and starts again. Or drop the .zip of a version
 on the window, and it does the same without a download.
 
-It never does that unless you tell it to. Your my-alerts folder and your settings stay as
-they are. The version before stays in the folder old-version until the next update. If
+It never does that unless you tell it to. Your my-alerts folder, your packages and your
+settings stay as they are, and the packages are updated too. The version before stays in the folder old-version until the next update. If
 something goes wrong, everything goes back to how it was, and the bar says why.
 
 

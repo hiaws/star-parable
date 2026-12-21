@@ -246,6 +246,8 @@ the file. With several that fit, each plays once in random order before any come
 `my-alerts`, for example `my-alerts\suffocation`, and put your sounds in it. They play in turn
 with ours. To change its rules too, copy its `alert.ini` there and edit the copy, which then
 counts instead of ours. Don't change anything in `alerts`: a new version replaces that folder.
+Packages (press **P**) are in `packages`, one folder each, with alerts in them that work the same way: they
+add to ours, and yours in `my-alerts` win over both.
 
 **Voices:** sounds in a folder inside the alert, such as `suffocation\narrator\helmet_off_1.wav`,
 belong to the voice `narrator`. Press **V** to change the voice. `narrator` is shown as the

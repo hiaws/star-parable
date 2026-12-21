@@ -1,12 +1,11 @@
-# Tests and builds the program, and packs two downloads with the same program:
+# Tests and builds the program, and packs:
 #
-#   dist\StarParable.zip          English
-#   dist\StarParable-German.zip   English and German
+#   dist\StarParable.zip          the program, in English
+#   dist\packages\*.zip           packages, which the program installs from GitHub: see src\store.rs
+#   dist\packages\packages.txt    the list of them
+#   dist\StarParable-German.zip   the program with the package "german" already in it
 #
-# and, if its recordings are here, the add-on "Arrivals" the same way:
-#
-#   dist\StarParable-Arrivals.zip          English
-#   dist\StarParable-Arrivals-German.zip   English and German
+# publish-packages.ps1 puts the packages on GitHub.
 #
 #   powershell -ExecutionPolicy Bypass -File build.ps1
 #
@@ -51,9 +50,57 @@ $rest = [regex]::Replace($readme.Substring($title.Length), '^(\r?\n)=+', '$1' + 
 Copy-Item my-alerts-readme.txt "$package\my-alerts\README.txt"
 Copy-Item alerts, docs, licenses, tools $package -Recurse
 Copy-Item LICENSE "$package\licenses\The Star Parable - LICENSE.txt"
-Compress-Archive $package 'dist\StarParable-German.zip' -Force
 
-# Update the copy to use here, with both languages, all but the player's own alerts.
+# Packages: more languages and add-ons, which not everybody wants. Each is a folder with alerts
+# in it, which the program reads along with its own. Its version changes with what is in it, and
+# its .zip has the folder at the top.
+$staged = 'target\packages'
+if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
+New-Item -ItemType Directory $staged, 'dist\packages' -Force | Out-Null
+Remove-Item 'dist\packages\*' -Recurse -Force
+$offers = @(
+    @{ name = 'german'; needs = ''; title = 'German'
+       about = 'The narrator in German (Deutsch), for all alerts that come with the program. Press V to change the language.' }
+    @{ name = 'arrivals'; needs = ''; title = 'Arrivals'
+       about = 'When you arrive at one of 52 places in Stanton, Pyro and Nyx, the narrator tells a little of its lore. In English.' }
+    @{ name = 'arrivals-german'; needs = 'arrivals'; title = 'Arrivals in German'
+       about = 'The lines of Arrivals in German too. Press V to change the language.' }
+)
+foreach ($alert in Get-ChildItem "$package\alerts" -Directory) {
+    if (Test-Path "$($alert.FullName)\narrator-german") {
+        New-Item -ItemType Directory "$staged\german\$($alert.Name)" -Force | Out-Null
+        Move-Item "$($alert.FullName)\narrator-german" "$staged\german\$($alert.Name)"
+    }
+}
+if (Test-Path 'addons\arrivals\narrator\*.wav') {
+    New-Item -ItemType Directory "$staged\arrivals", "$staged\arrivals-german\arrivals" | Out-Null
+    Copy-Item 'addons\arrivals' "$staged\arrivals" -Recurse
+    Move-Item "$staged\arrivals\arrivals\narrator-german" "$staged\arrivals-german\arrivals"
+}
+$list = @('# The packages that The Star Parable offers. publish-packages.ps1 puts them on GitHub.')
+foreach ($offer in $offers) {
+    $folder = "$staged\$($offer.name)"
+    if (-not (Test-Path $folder)) { Write-Warning "No package $($offer.name): its files are not here."; continue }
+    $inside = Get-ChildItem $folder -Recurse -File | Sort-Object FullName | ForEach-Object {
+        $_.FullName.Substring((Resolve-Path $folder).Path.Length + 1) + ' ' + (Get-FileHash $_.FullName).Hash
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $sum = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($inside -join "`n"))
+    $offer.version = (($sum | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 16)
+    $zip = "dist\packages\$($offer.name).zip"
+    New-Item -ItemType Directory "$staged\zip-$($offer.name)" | Out-Null
+    Move-Item $folder "$staged\zip-$($offer.name)\$($offer.name)"
+    Compress-Archive "$staged\zip-$($offer.name)\$($offer.name)" $zip -Force
+    Move-Item "$staged\zip-$($offer.name)\$($offer.name)" $folder
+    [IO.File]::WriteAllText("$PSScriptRoot\$folder\version.txt", "$($offer.version)`n$($offer.title)`n") # as the program writes it
+    $list += '', "[$($offer.name)]", "title = $($offer.title)", "about = $($offer.about)",
+        "version = $($offer.version)", "size = $((Get-Item $zip).Length)",
+        "sha256 = $((Get-FileHash $zip).Hash.ToLower())", "program = $version"
+    if ($offer.needs) { $list += "needs = $($offer.needs)" }
+}
+[IO.File]::WriteAllText("$PSScriptRoot\dist\packages\packages.txt", ($list -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
+
+# Update the copy to use here, with all packages, all but the player's own alerts.
 $app = 'dist\StarParable'
 $running = Get-Process StarParable -ErrorAction SilentlyContinue
 if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
@@ -63,36 +110,34 @@ if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
     New-Item -ItemType Directory "$app\my-alerts" -Force | Out-Null
     Copy-Item "$package\my-alerts\README.txt" "$app\my-alerts"
     # Only touches what changed: a sound that is open in a player must not stop the rest.
-    robocopy $package $app /MIR /XD my-alerts /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) {
+    robocopy $package $app /MIR /XD my-alerts packages /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    $leftovers = $LASTEXITCODE
+    robocopy $staged "$app\packages" /MIR /XD 'zip-*' /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ([Math]::Max($leftovers, $LASTEXITCODE) -ge 8) {
         Write-Warning "$app is incomplete: a file in it is in use. Close what uses it and run this again."
     }
     $global:LASTEXITCODE = 0 # robocopy counts with it, so 1 is fine
 }
-
-# Most players don't need the German recordings, and they are half of the download.
-Remove-Item "$package\alerts\*\narrator-german" -Recurse
 Compress-Archive $package 'dist\StarParable.zip' -Force
 
-# The add-on "Arrivals" is its own download: its recordings are big, and not for everybody.
-# The player puts its folder into my-alerts. Without the recordings here, there is no add-on to pack.
-# Like the program, it comes in English, and in English and German.
-$zips = 'dist\StarParable.zip', 'dist\StarParable-German.zip'
-if (Test-Path 'addons\arrivals\narrator\*.wav') {
-    $addon = 'target\package-arrivals'
-    if (Test-Path $addon) { Remove-Item $addon -Recurse -Force }
-    New-Item -ItemType Directory $addon | Out-Null
-    Copy-Item 'addons\arrivals' $addon -Recurse
-    if (Test-Path "$addon\arrivals\narrator-german\*.wav") {
-        Compress-Archive "$addon\arrivals" 'dist\StarParable-Arrivals-German.zip' -Force
-        $zips += 'dist\StarParable-Arrivals-German.zip'
-    }
-    if (Test-Path "$addon\arrivals\narrator-german") { Remove-Item "$addon\arrivals\narrator-german" -Recurse }
-    Compress-Archive "$addon\arrivals" 'dist\StarParable-Arrivals.zip' -Force
-    $zips += 'dist\StarParable-Arrivals.zip'
+# The same with German in it, for those who want it all at once, and for the Star Parable 4.3.0
+# and older, which update to this .zip if they have German. Those also ask if the new version
+# "is without the German voice" unless an alert has a folder narrator-german: hence the note.
+if (Test-Path "$staged\german") {
+    $bundle = 'target\package-german\StarParable'
+    if (Test-Path $bundle) { Remove-Item (Split-Path $bundle) -Recurse -Force }
+    New-Item -ItemType Directory "$bundle\packages" -Force | Out-Null
+    Copy-Item "$package\*" $bundle -Recurse
+    Copy-Item "$staged\german" "$bundle\packages" -Recurse
+    $first = (Get-ChildItem "$staged\german" -Directory | Select-Object -First 1).Name
+    New-Item -ItemType Directory "$bundle\alerts\$first\narrator-german" | Out-Null
+    [IO.File]::WriteAllText("$PSScriptRoot\$bundle\alerts\$first\narrator-german\README.txt",
+        "The German voice is in the folder packages\german now. This file is only here so that an older`r`n" +
+        "Star Parable keeps German when it updates itself.`r`n")
+    Compress-Archive $bundle 'dist\StarParable-German.zip' -Force
 }
 
-foreach ($zip in Get-Item $zips) {
+foreach ($zip in Get-Item 'dist\StarParable.zip', 'dist\StarParable-German.zip', 'dist\packages\*.zip') {
     "{0}  {1:N1} MB" -f $zip.FullName, ($zip.Length / 1e6)
 }
 "The program is {0:N0} KB" -f ($bytes.Length / 1e3)

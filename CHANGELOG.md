@@ -1,11 +1,14 @@
 # Changes
 
-## Unreleased
+## 4.4.0
 
-- New add-on "Arrivals", as its own download: the narrator tells a little of the lore of 52 places in Stanton, Pyro and
-  Nyx when you arrive, and of the system ahead while you are still in the jump tunnel. Each place once a session, a
-  minute after you got there, never in a fight, and never where you spawned. Put the folder `arrivals` into `my-alerts`.
-  218 lines in English, and 218 in German in `StarParable-Arrivals-German.zip`.
+- Packages: press P in the window for what not everybody wants, and tick it to install it. German is one now, so
+  `StarParable.zip` is all you need: if you had German, the update brings the package with it. Packages stay when the
+  program updates, and are updated after it.
+- New package "Arrivals": the narrator tells a little of the lore of 52 places in Stanton, Pyro and Nyx when you
+  arrive, and of the system ahead while you are still in the jump tunnel. Each place once a session, a minute after
+  you got there, never in a fight, and never where you spawned. 218 lines in English, and 218 in German in the package
+  "Arrivals in German".
 - Alerts can name places with `[place ...]`, and use the new facts `arrived` and `jump_to`. See "Places" in
   docs/making-alerts.md.
 - New fact `location_id`: the location with the names the game uses inside, which are the same in every language.

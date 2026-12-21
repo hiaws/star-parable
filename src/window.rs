@@ -237,6 +237,14 @@ enum Part {
     Stage(String, String),    // when, and what
 }
 
+/// What is shown below the alerts.
+#[derive(Clone, Copy, PartialEq)]
+enum Tab {
+    Console,
+    Facts,
+    Packages,
+}
+
 struct Fonts {
     normal: Font,
     bold: Font,
@@ -292,17 +300,21 @@ struct Ui {
     unblock: Control,
     console_tab: Control,
     facts_tab: Control,
+    packages_tab: Control,
     copy: Control,
+    update_packages: Control,
     fold: Control,
     console: Control,
     facts: Control,
+    store: Control, // what it is doing with packages
+    packages: Control,
 
     panel: Panel,
     known: Vec<Known>,
     parts: Vec<Part>,
     log: Vec<(Style, String, String, Range)>,
-    chosen: Option<usize>,     // a line of the story
-    shows_facts: bool,         // instead of the console
+    chosen: Option<usize>, // a line of the story
+    tab: Tab,
     dismissed: Option<String>, // a problem that the player has seen
 }
 
@@ -350,16 +362,20 @@ impl Ui {
             unblock: button("Let it speak again"),
             console_tab: button("Console"),
             facts_tab: button("Known right now (I)"),
+            packages_tab: button("Packages (P)"),
             copy: button("Copy all"),
+            update_packages: button("Update all"),
             fold: button(""),
             console: page(),
             facts: list(&[name_of, name_of, more], false),
+            store: text(""),
+            packages: list(&[name_of, more, more], true),
             panel: Panel::default(),
             known: Vec::new(),
             parts: Vec::new(),
             log: Vec::new(),
             chosen: None,
-            shows_facts: false,
+            tab: Tab::Console,
             dismissed: None,
         }
     }
@@ -385,6 +401,11 @@ impl Ui {
             Event::Caret(page) => {
                 let place = page.selection().0;
                 self.choose(self.part_at(page, place), page);
+            }
+            Event::Check(list, row, on) if list == self.packages => {
+                if let Some(row) = self.panel.packages.get(row) {
+                    self.order(Order::Package(row.name.clone(), on));
+                }
             }
             Event::Check(_, row, on) => {
                 if let Some(row) = self.panel.rows.get(row) {
@@ -471,7 +492,11 @@ impl Ui {
                 self.filter.focus();
                 self.filter.select_all();
             }
-            'i' => self.show_tab(!self.shows_facts),
+            'i' => self.show_tab(if self.tab == Tab::Facts { Tab::Console } else { Tab::Facts }),
+            'p' => {
+                self.show_tab(if self.tab == Tab::Packages { Tab::Console } else { Tab::Packages });
+                self.order(Order::Key('p')); // to ask GitHub what there is
+            }
             'd' if !controls::high_contrast() => self.change_theme(),
             key => self.order(Order::Key(key)),
         }
@@ -509,9 +534,14 @@ impl Ui {
                 self.order(Order::Unblock((row.map_or(String::new(), |row| row.id.clone()), rule.clone())));
             }
         } else if button == self.console_tab {
-            self.show_tab(false);
+            self.show_tab(Tab::Console);
         } else if button == self.facts_tab {
-            self.show_tab(true);
+            self.show_tab(Tab::Facts);
+        } else if button == self.packages_tab {
+            self.show_tab(Tab::Packages);
+            self.order(Order::Key('p'));
+        } else if button == self.update_packages {
+            self.order(Order::UpdatePackages);
         } else if button == self.copy {
             self.copy_all();
         } else if button == self.theme {
@@ -532,7 +562,22 @@ impl Ui {
     }
 
     fn open_menu(&mut self, control: Control, place: (i32, i32)) {
-        if control == self.alerts {
+        if control == self.packages {
+            if let Some(row) = self.packages.row().and_then(|row| self.panel.packages.get(row)) {
+                let mut items = Vec::new();
+                if row.update && row.can_get {
+                    items.push(("Update", true));
+                }
+                match row.installed || row.state == "waiting" || row.state.starts_with("downloading") {
+                    true => items.push(("Remove", false)),
+                    false => items.push(("Install", true)),
+                }
+                let names: Vec<&str> = items.iter().map(|(name, _)| *name).collect();
+                if let Some(item) = controls::menu(&names, place) {
+                    self.order(Order::Package(row.name.clone(), items[item].1));
+                }
+            }
+        } else if control == self.alerts {
             if let Some(row) = self.alerts.row().and_then(|row| self.panel.rows.get(row)) {
                 let mut items = vec![format!("Switch {} {}", row.title, if row.on { "off" } else { "on" })];
                 items.extend(row.blocked.iter().map(|rule| format!("Let [{rule}] speak again")));
@@ -692,6 +737,8 @@ impl Ui {
             }
             self.alerts.set_checked(number, row.on);
         }
+        self.show_packages(&before.packages);
+        let panel = &self.panel;
         let asks = before.passphrase.is_none() && panel.passphrase.is_some();
         self.color_status();
         self.color_rows();
@@ -755,18 +802,54 @@ impl Ui {
         }
     }
 
-    fn show_tab(&mut self, facts: bool) {
-        self.shows_facts = facts;
+    fn show_tab(&mut self, tab: Tab) {
+        self.tab = tab;
         self.folded = false;
         self.change_tabs();
         self.lay_out();
-        if facts { self.facts } else { self.console }.focus();
+        self.shown_tab().focus();
+    }
+
+    /// What is below the tabs.
+    fn shown_tab(&self) -> Control {
+        match self.tab {
+            Tab::Console => self.console,
+            Tab::Facts => self.facts,
+            Tab::Packages => self.packages,
+        }
+    }
+
+    fn show_packages(&self, before: &[crate::store::Row]) {
+        let rows = &self.panel.packages;
+        self.packages.set_rows(rows.len());
+        for (number, row) in rows.iter().enumerate() {
+            if before.get(number) != Some(row) {
+                self.packages.set_cell(number, 0, &row.title);
+                self.packages.set_cell(number, 1, &row.state);
+                self.packages.set_cell(number, 2, &row.about);
+            }
+            let busy =
+                row.state == "waiting" || row.state.starts_with("downloading") || row.state == "unpacking";
+            self.packages.set_checked(number, row.installed || busy);
+        }
+        self.store.set_text(&self.panel.store);
+        self.color_packages();
+    }
+
+    fn color_packages(&self) {
+        for (number, row) in self.panel.packages.iter().enumerate() {
+            let color = match row.update {
+                true => Some(self.colors.warn),
+                false => (!row.installed && !row.can_get).then_some(self.colors.faint),
+            };
+            self.packages.set_row_color(number, color);
+        }
     }
 
     /// The one that is shown is bold and raised. All buttons in there go with what is below them.
     fn change_tabs(&self) {
         let colors = &self.colors;
-        let (paper, usual) = match self.shows_facts {
+        let (paper, usual) = match self.tab != Tab::Console {
             true => (colors.paper, self.look_on(colors.paper)),
             false => {
                 let (ink, faint, chosen) = (colors.console_ink, colors.console_faint, colors.console_chosen);
@@ -777,16 +860,22 @@ impl Ui {
         let flat = Look { paper, border: paper, ink: usual.faint, ..usual };
         // In the few colors of high contrast, only a border can show it.
         let chosen = Look { paper: usual.chosen, border: usual.border, ..usual };
-        for (tab, shown) in [(self.console_tab, !self.shows_facts), (self.facts_tab, self.shows_facts)] {
-            let shown = shown && !self.folded;
+        let tabs = [
+            (self.console_tab, Tab::Console),
+            (self.facts_tab, Tab::Facts),
+            (self.packages_tab, Tab::Packages),
+        ];
+        for (tab, which) in tabs {
+            let shown = which == self.tab && !self.folded;
             tab.set_look(if shown { chosen } else { flat });
             if let Some(fonts) = &self.fonts {
                 tab.set_font(if shown { fonts.bold } else { fonts.normal });
             }
         }
-        for button in [self.copy, self.fold] {
+        for button in [self.copy, self.update_packages, self.fold] {
             button.set_look(Look { paper, ..usual });
         }
+        self.store.set_look(Look { paper, ink: usual.faint, ..usual });
         self.fold.set_text(if self.folded { "Show console" } else { "Hide console" });
     }
 
@@ -892,7 +981,7 @@ impl Ui {
         }
         controls::set_key_font(fonts.normal);
         let high = fonts.normal.measure("X", 1000).1 + 9 * self.dpi / 96;
-        [self.alerts, self.facts].iter().for_each(|list| list.set_row_height(high));
+        [self.alerts, self.facts, self.packages].iter().for_each(|list| list.set_row_height(high));
         self.zoomed = false; // the pages follow once they have a size
         if let Some(old) = self.fonts.replace(fonts) {
             [old.normal, old.bold, old.story, old.icons].into_iter().for_each(Font::delete);
@@ -960,7 +1049,7 @@ impl Ui {
         }
         self.console.set_look(Look { ink: console_ink, ..self.look_on(console) });
         self.console.darken(!controls::high_contrast());
-        for control in [self.story, self.alerts, self.facts] {
+        for control in [self.story, self.alerts, self.facts, self.packages] {
             control.darken(dark);
         }
         self.theme.set_text(if self.light { MOON } else { SUN });
@@ -968,6 +1057,7 @@ impl Ui {
         self.change_tabs();
         self.color_rows();
         self.color_facts();
+        self.color_packages();
         self.write_again();
     }
 
@@ -1028,10 +1118,14 @@ impl Ui {
             self.unblock,
             self.console_tab,
             self.facts_tab,
+            self.packages_tab,
             self.copy,
+            self.update_packages,
             self.fold,
             self.console,
             self.facts,
+            self.store,
+            self.packages,
         ];
         for bar in [&self.version, &self.problem, &self.question] {
             all.extend([bar.text, bar.button]);
@@ -1246,19 +1340,33 @@ impl Ui {
 
         // The console, or only its tabs.
         y = end + gap;
-        let color = if self.shows_facts { paper } else { self.colors.console };
+        let color = if self.tab != Tab::Console { paper } else { self.colors.console };
         areas.push(card(at(edge, y, inside, below), color));
-        let tab = button(self.console_tab);
-        places.push((self.console_tab, at(edge + gap, y + gap, tab, high)));
-        places.push((self.facts_tab, at(edge + gap + tab + unit(4), y + gap, button(self.facts_tab), high)));
+        let mut x = edge + gap;
+        for tab in [self.console_tab, self.facts_tab, self.packages_tab] {
+            places.push((tab, at(x, y + gap, button(tab), high)));
+            x += button(tab) + unit(4);
+        }
         let (copy, fold) = (button(self.copy), button(self.fold));
         let last = width - edge - gap - fold;
         places.push((self.fold, at(last, y + gap, fold, high)));
-        places.push((self.copy, at(last - gap - copy, y + gap, copy, high)));
+        let updates = self.panel.packages.iter().any(|row| row.update && row.can_get);
+        match self.tab {
+            Tab::Packages if updates => {
+                let update = button(self.update_packages);
+                places.push((self.update_packages, at(last - gap - update, y + gap, update, high)));
+            }
+            Tab::Packages => {}
+            _ => places.push((self.copy, at(last - gap - copy, y + gap, copy, high))),
+        }
         if !self.folded {
-            let shown = if self.shows_facts { self.facts } else { self.console };
-            let top = y + 2 * gap + high;
-            places.push((shown, at(edge + slim, top, inside - 2 * slim, y + below - unit(6) - top)));
+            let mut top = y + 2 * gap + high;
+            if self.tab == Tab::Packages {
+                places.push((self.store, at(edge + pad, top, inside - 2 * pad, high)));
+                top += high + gap;
+            }
+            places
+                .push((self.shown_tab(), at(edge + slim, top, inside - 2 * slim, y + below - unit(6) - top)));
         }
 
         let all = self.controls().into_iter().map(|control| {
@@ -1290,6 +1398,10 @@ impl Ui {
         let name = fonts.normal.measure("power.countermeasures", width).0 + unit(30);
         let value = fonts.normal.measure("breathable atmosphere", width).0 + unit(14);
         self.facts.set_widths(&[name, value, (self.facts.size().0 - name - value).max(unit(200))]);
+        let titles = self.panel.packages.iter().map(|row| fonts.normal.measure(&row.title, width).0);
+        let title = titles.max().unwrap_or(0) + self.packages.switch_width() + unit(34);
+        let state = fonts.normal.measure("installed, update ready: 888 MB", width).0 + unit(14);
+        self.packages.set_widths(&[title, state, (self.packages.size().0 - title - state).max(unit(200))]);
     }
 }
 

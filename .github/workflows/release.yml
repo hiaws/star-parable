@@ -1,6 +1,6 @@
-# Push a tag such as v3.0.0 to get a draft release with StarParable.zip and StarParable-German.zip,
-# and the add-on StarParable-Arrivals.zip and StarParable-Arrivals-German.zip.
-# It is public only once you publish the draft on GitHub.
+# Push a tag such as v3.0.0 to get a draft release with StarParable.zip and StarParable-German.zip.
+# It is public only once you publish the draft on GitHub. The packages, which the program installs
+# itself, go to the release "packages" at once: see publish-packages.ps1.
 name: Release
 
 on:
@@ -27,16 +27,17 @@ jobs:
           rustup toolchain install 1.64.0 --profile minimal
           rustup default 1.64.0
       - run: powershell -ExecutionPolicy Bypass -File build.ps1
+      - name: Bring the packages up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: powershell -ExecutionPolicy Bypass -File publish-packages.ps1
       - name: Make a draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The add-on is only there if build.ps1 found its recordings.
           $zips = [ordered]@{
-            'StarParable.zip' = 'the narrator in English'
-            'StarParable-German.zip' = 'the narrator in English and German (Deutsch). Press V to change the language'
-            'StarParable-Arrivals.zip' = 'an add-on on top of either: the lore of the places you arrive at, in English. Put its folder arrivals into my-alerts'
-            'StarParable-Arrivals-German.zip' = 'the same add-on in English and German'
+            'StarParable.zip' = 'the narrator in English. More languages and add-ons are in the window: press P'
+            'StarParable-German.zip' = 'the same with German (Deutsch) in it. Press V to change the language'
           }
           $files = @($zips.Keys | Where-Object { Test-Path "dist\$_" })
           $notes = @($files | ForEach-Object { "- **$_**: $($zips[$_])" }) + '' + 'See CHANGELOG.md for what is new.'

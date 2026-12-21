@@ -15,6 +15,7 @@ const HOST: &str = "github.com";
 const PATH: &str = "/hiaws/star-parable/releases/latest";
 const RELEASE: &str = "https://github.com/hiaws/star-parable/releases/tag/v";
 const FILES: &str = "/hiaws/star-parable/releases/download/v";
+const PACKAGES: &str = "/hiaws/star-parable/releases/download/packages/";
 const STORE: &str = ".githubusercontent.com"; // where GitHub keeps the files of releases
 
 const PAGE: &str = "Open download page";
@@ -239,7 +240,19 @@ pub fn download(
     file: &str,
     take: impl FnMut(&[u8], u32) -> Result<(), String>,
 ) -> Result<(), String> {
-    let address = win::redirect(HOST, &format!("{FILES}{version}/{file}"));
+    fetch(&format!("{FILES}{version}/{file}"), take)
+}
+
+/// The same for a file of the release "packages", which never counts as the latest one.
+pub fn download_package(
+    file: &str,
+    take: impl FnMut(&[u8], u32) -> Result<(), String>,
+) -> Result<(), String> {
+    fetch(&format!("{PACKAGES}{file}"), take)
+}
+
+fn fetch(path: &str, take: impl FnMut(&[u8], u32) -> Result<(), String>) -> Result<(), String> {
+    let address = win::redirect(HOST, path);
     let address = address.ok_or("GitHub does not offer the download. Are you online?")?;
     let (host, path) = in_store(&address).ok_or("GitHub sends us to an unknown place.")?;
     win::download(host, path, take)

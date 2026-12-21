@@ -25,7 +25,7 @@ const BETWEEN: &str = " │ "; // the columns
 /// The keys that do something. V only does if there is a choice of languages or voices.
 pub fn keys(choice: Option<&str>) -> String {
     let choice = choice.map_or(String::new(), |choice| format!("V {choice}  "));
-    format!("A alerts  +- volume  {choice}F filter  T test  B block  U unblock  I facts")
+    format!("A alerts  +- volume  {choice}F filter  T test  B block  U unblock  I facts  P packages")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,8 +70,10 @@ pub enum News {
 #[derive(Debug, PartialEq)]
 pub enum Order {
     Key(char),
-    Instead,          // the other button of the notice about an update
-    Install(PathBuf), // the .zip of another version
+    Instead,               // the other button of the notice about an update
+    Install(PathBuf),      // the .zip of another version
+    Package(String, bool), // to install, or to remove
+    UpdatePackages,
     Volume(u8),
     Switch(String, bool), // an alert
     Block(Name),
@@ -153,9 +155,11 @@ pub struct Panel {
     pub updates: bool,                // whether it watches for new releases
     pub new_version: Option<String>,  // for a console
     pub update: Option<Notice>,       // for the window, which can also install it
-    pub problem: Option<String>,      // something that the player should do something about
-    pub passphrase: Option<String>,   // why we need one, if we do
-    pub typing: Option<String>,       // a question, and what the player has typed so far
+    pub packages: Vec<crate::store::Row>,
+    pub store: String,              // what it is doing with packages, in a line
+    pub problem: Option<String>,    // something that the player should do something about
+    pub passphrase: Option<String>, // why we need one, if we do
+    pub typing: Option<String>,     // a question, and what the player has typed so far
 }
 
 impl Panel {
@@ -535,7 +539,7 @@ mod tests {
         assert_eq!(lines[1], "● on   Fuel       21:43:10  Fuel at 16 percent.");
         assert_eq!(lines[2], "○ off  Contracts  -");
         assert_eq!(lines[3], "● connected  volume 50%");
-        assert_eq!(lines[4], keys(None));
+        assert!(lines[4].starts_with("A alerts  +- volume") && lines[4].ends_with('…'), "{}", lines[4]); // cut to fit
         (panel.choice, panel.voice) = (Some("language"), "German".into());
         panel.rows[0].blocked = vec!["very_low".into()];
         panel.typing = Some("Number: 4".into());
