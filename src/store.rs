@@ -49,6 +49,7 @@ pub struct Row {
     pub state: String, // in a few words
     pub update: bool,  // whether a newer version is there
     pub can_get: bool, // whether this program can install it
+    pub busy: bool,    // on its way, or waiting for its turn
 }
 
 /// Where alerts are: ours, then the packages, then the player's own, which win over all others.
@@ -231,6 +232,7 @@ impl Store {
             let update = here.map_or(false, |version| *version != offer.version);
             let can_get = offer.program <= mine;
             let megabytes = format!("{} MB", (offer.size + 500_000) / 1_000_000);
+            let busy = self.state(&offer.name).is_some();
             let state = match self.state(&offer.name) {
                 Some(state) => state,
                 None if update && !can_get => {
@@ -242,16 +244,25 @@ impl Store {
                 None => megabytes,
             };
             let (name, title, about) = (offer.name.clone(), offer.title.clone(), offer.about.clone());
-            rows.push(Row { name, title, about, installed: here.is_some(), state, update, can_get });
+            rows.push(Row { name, title, about, installed: here.is_some(), state, update, can_get, busy });
         }
         for name in installed.keys().filter(|name| self.offer(name).is_none()) {
+            let busy = self.state(name).is_some();
             let state = self.state(name).unwrap_or_else(|| "installed".into());
             let about = match self.offers {
                 Some(_) => "GitHub no longer has it. You can remove it.".into(),
                 None => String::new(),
             };
             let title = stamp(&self.home.join(FOLDER).join(name)).1.unwrap_or_else(|| name.clone());
-            rows.push(Row { name: name.clone(), title, about, installed: true, state, ..Row::default() });
+            rows.push(Row {
+                name: name.clone(),
+                title,
+                about,
+                installed: true,
+                state,
+                busy,
+                ..Row::default()
+            });
         }
         rows
     }
@@ -302,7 +313,11 @@ impl Store {
     }
 
     /// Removes a package, and those that need it. One on its way stops.
+    /// One that is on its way or waiting only stops, with those that need it: what is here stays.
     pub fn remove(&mut self, name: &str) {
+        if self.state(name).is_some() {
+            return self.cancel(name);
+        }
         let installed = installed(&self.home);
         let needing: Vec<String> = self
             .offers
@@ -328,6 +343,23 @@ impl Store {
         }
     }
 
+    fn cancel(&mut self, name: &str) {
+        let needing: Vec<String> = self
+            .offers
+            .iter()
+            .flatten()
+            .filter(|offer| offer.needs.iter().any(|need| need == name) && self.state(&offer.name).is_some())
+            .map(|offer| offer.name.clone())
+            .collect();
+        needing.iter().for_each(|other| self.cancel(other));
+        self.queue.retain(|queued| queued != name);
+        if let Some(job) = self.job.as_mut().filter(|job| job.name == name) {
+            job.stop.store(true, Ordering::Relaxed);
+            job.doing = "cancelling".into(); // until it has cleaned up
+        }
+        log(Style::Plain, &format!("{} is cancelled. Nothing has changed.", self.title(name)));
+    }
+
     /// Goes on with whatever is on its way.
     pub fn step(&mut self) {
         match self.asking.as_ref().map(Receiver::try_recv) {
@@ -348,6 +380,7 @@ impl Store {
         if let Some(job) = &mut self.job {
             loop {
                 match job.steps.try_recv() {
+                    Ok(Step::Doing(_)) if job.stop.load(Ordering::Relaxed) => {}
                     Ok(Step::Doing(doing)) => job.doing = doing,
                     Ok(Step::Done(result)) => break ended = Some(result),
                     Err(TryRecvError::Empty) => break,
@@ -355,7 +388,8 @@ impl Store {
                 }
             }
         }
-        if let Some((result, job)) = ended.zip(self.job.take()) {
+        // Only then: the job must stay while it runs, or it would go on unseen.
+        if let Some((result, job)) = ended.and_then(|result| Some((result, self.job.take()?))) {
             let title = self.title(&job.name);
             match result {
                 Ok(()) => log(Style::Plain, &format!("{title} is installed.")),
@@ -426,7 +460,8 @@ fn fetch(home: &Path, offer: &Offer, say: &dyn Fn(String), stop: &AtomicBool) ->
         done += bytes.len() as u64;
         if done / 1_000_000 != shown {
             shown = done / 1_000_000;
-            say(format!("downloading, {shown} of {all} MB"));
+            let percent = (done * 100).checked_div(offer.size).unwrap_or(0).min(100);
+            say(format!("downloading: {shown} of {all} MB, {percent}%"));
         }
         Ok(())
     })?;
@@ -548,8 +583,10 @@ mod tests {
         store.update_all();
         assert_eq!(store.queue, ["german"]);
         assert_eq!(store.rows()[0].state, "waiting");
+        store.remove("german"); // only stops the update that waits
+        assert!(store.queue.is_empty() && home.join("packages/german").exists());
         store.remove("german");
-        assert!(store.queue.is_empty() && !home.join("packages/german").exists());
+        assert!(!home.join("packages/german").exists());
         fs::remove_dir_all(&home).unwrap();
     }
 
@@ -585,6 +622,81 @@ mod tests {
         offer.name = "arrivals".into();
         let problem = put_in_place(&home, &offer, &zip, &|_| {}, &stop).err().unwrap();
         assert_eq!(problem, "The package has files in the wrong place.");
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn a_download_stays_in_view_until_it_ends() {
+        let home = folder("job");
+        let mut store = Store::new(home.clone(), false);
+        store.offers = Some(parse(LIST_TEXT));
+        fs::create_dir_all(home.join("packages/german")).unwrap();
+        fs::write(home.join("packages/german/version.txt"), "old").unwrap();
+        let (sender, steps) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        store.job = Some(Job { name: "german".into(), steps, stop: stop.clone(), doing: "starting".into() });
+        store.step();
+        store.step();
+        assert!(store.job.is_some(), "the job went away while it ran");
+        sender.send(Step::Doing("downloading: 1 of 2 MB, 50%".into())).unwrap();
+        store.step();
+        let row = store.rows().remove(0);
+        assert_eq!(
+            (row.state.as_str(), row.busy, row.installed),
+            ("downloading: 1 of 2 MB, 50%", true, true)
+        );
+        assert!(store.note().ends_with("downloading: 1 of 2 MB, 50%"));
+        // Unticking it now only stops the update: the version that is here stays.
+        store.remove("german");
+        assert!(stop.load(Ordering::Relaxed) && home.join("packages/german").exists());
+        assert_eq!(store.rows()[0].state, "cancelling");
+        sender.send(Step::Done(Err("Cancelled.".into()))).unwrap();
+        store.step();
+        assert!(store.job.is_none() && !store.rows()[0].busy);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    /// Downloads from GitHub, so only on request: cargo test real_download -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_download() {
+        let home = folder("real");
+        let mut store = Store::new(home.clone(), false);
+        store.look();
+        let start = Instant::now();
+        while store.offers.is_none() && start.elapsed() < Duration::from_secs(30) {
+            store.step();
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(store.offers.is_some(), "{:?}", store.problem);
+        store.install("arrivals-german"); // needs arrivals, which comes first
+        let mut seen: Vec<(String, String, bool)> = Vec::new();
+        while (store.job.is_some() || !store.queue.is_empty()) && start.elapsed() < Duration::from_secs(600) {
+            store.step();
+            for row in store.rows().into_iter().filter(|row| row.name.starts_with("arrivals")) {
+                let now = (row.name.clone(), row.state.clone(), row.busy);
+                if seen.iter().rev().find(|(name, ..)| *name == row.name) != Some(&now) {
+                    println!(
+                        "{:7.2}s  {:16} {:32} busy {}",
+                        start.elapsed().as_secs_f64(),
+                        now.0,
+                        now.1,
+                        now.2
+                    );
+                    seen.push(now);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let rows = store.rows();
+        assert!(rows
+            .iter()
+            .filter(|row| row.name.starts_with("arrivals"))
+            .all(|row| row.installed && !row.busy));
+        assert!(seen
+            .iter()
+            .any(|(name, state, busy)| name == "arrivals" && state.starts_with("downloading") && *busy));
+        assert!(crate::alerts::load(&roots(&home)).1.is_empty());
         fs::remove_dir_all(&home).unwrap();
     }
 

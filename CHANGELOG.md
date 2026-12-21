@@ -1,5 +1,13 @@
 # Changes
 
+## 4.4.1
+
+- A package on its way now shows how far it is: "downloading: 34 of 113 MB, 30%", then "unpacking", then "installed".
+  In 4.4.0 the window lost sight of it as soon as it started, so the tick went off again and nothing was said until it
+  was there. A package that another one needs comes first, and the other one waits for it.
+- Untick a package while it downloads to cancel it. If it was an update, the version you have stays.
+- The window no longer redraws everything while a package downloads, only what changed.
+
 ## 4.4.0
 
 - Packages: press P in the window for what not everybody wants, and tick it to install it. German is one now, so

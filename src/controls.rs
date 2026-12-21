@@ -537,6 +537,7 @@ thread_local! {
     static FONTS: RefCell<HashMap<isize, isize>> = RefCell::default();
     static LOOKS: RefCell<Looks> = RefCell::default();
     static LISTS: RefCell<HashMap<isize, List>> = RefCell::default();
+    static PLACES: RefCell<HashMap<isize, Option<Rect>>> = RefCell::default(); // as `arrange` left them
     static QUEUE: RefCell<VecDeque<Event>> = RefCell::default();
     static HANDLER: RefCell<Option<Box<dyn FnMut(Event)>>> = RefCell::default();
     static BUSY: Cell<bool> = Cell::new(false);
@@ -1336,8 +1337,15 @@ pub fn set_smallest(width: i32, height: i32) {
 
 /// Moves controls, and hides those without a place.
 pub fn arrange(places: &[(Control, Option<Rect>)]) {
+    // Only what changed, so that nothing flickers while a download counts up, say.
+    let places: Vec<&(Control, Option<Rect>)> = PLACES.with(|known| {
+        let mut known = known.borrow_mut();
+        let changed =
+            |(control, place): &&(Control, Option<Rect>)| known.insert(control.0, *place) != Some(*place);
+        places.iter().filter(changed).collect()
+    });
     // First what appears: the focus may have to go there.
-    for (control, place) in places {
+    for (control, place) in &places {
         if let Some(Rect { left, top, right, bottom }) = *place {
             let (width, height) = (right - left, bottom - top);
             // SAFETY: a plain call. 0x54: show it, and keep the order and what has the focus.

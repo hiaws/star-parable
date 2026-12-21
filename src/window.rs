@@ -568,9 +568,10 @@ impl Ui {
                 if row.update && row.can_get {
                     items.push(("Update", true));
                 }
-                match row.installed || row.state == "waiting" || row.state.starts_with("downloading") {
-                    true => items.push(("Remove", false)),
-                    false => items.push(("Install", true)),
+                match (row.busy, row.installed) {
+                    (true, _) => items.push(("Cancel", false)),
+                    (false, true) => items.push(("Remove", false)),
+                    (false, false) => items.push(("Install", true)),
                 }
                 let names: Vec<&str> = items.iter().map(|(name, _)| *name).collect();
                 if let Some(item) = controls::menu(&names, place) {
@@ -828,9 +829,7 @@ impl Ui {
                 self.packages.set_cell(number, 1, &row.state);
                 self.packages.set_cell(number, 2, &row.about);
             }
-            let busy =
-                row.state == "waiting" || row.state.starts_with("downloading") || row.state == "unpacking";
-            self.packages.set_checked(number, row.installed || busy);
+            self.packages.set_checked(number, row.installed || row.busy);
         }
         self.store.set_text(&self.panel.store);
         self.color_packages();
