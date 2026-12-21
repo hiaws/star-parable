@@ -318,6 +318,9 @@ extern "system" {
     fn PostMessageW(window: Handle, message: u32, w: usize, l: isize) -> i32;
     fn SendMessageW(window: Handle, message: u32, w: usize, l: isize) -> isize;
     fn ShowWindow(window: Handle, how: i32) -> i32;
+    fn IsWindowVisible(window: Handle) -> i32;
+    #[cfg(test)]
+    fn GetWindowLongW(window: Handle, index: i32) -> i32;
     fn SetWindowPos(window: Handle, after: Handle, x: i32, y: i32, w: i32, h: i32, flags: u32) -> i32;
     fn GetClientRect(window: Handle, area: *mut Rect) -> i32;
     fn InvalidateRect(window: Handle, area: *const Rect, erase: i32) -> i32;
@@ -1895,15 +1898,23 @@ impl Control {
             let (at_end, selected) = (self.is_at_end(), self.selection());
             let mut place = [0i32; 2];
             self.send(WM_USER + 221, 0, &mut place as *mut [i32; 2] as isize);
-            self.send(WM_SETREDRAW, 0, 0);
+            // Switching drawing on again also shows a page that is hidden, such as the console
+            // behind another tab. A hidden page draws nothing anyway.
+            // SAFETY: a plain call.
+            let shown = unsafe { IsWindowVisible(handle(self.0)) } != 0;
+            if shown {
+                self.send(WM_SETREDRAW, 0, 0);
+            }
             let result = change();
             self.set_selection(selected.0, selected.1);
             match at_end {
                 true => self.send(WM_VSCROLL, 7, 0), // all the way down
                 false => self.send(WM_USER + 222, 0, &place as *const [i32; 2] as isize),
             };
-            self.send(WM_SETREDRAW, 1, 0);
-            self.redraw();
+            if shown {
+                self.send(WM_SETREDRAW, 1, 0);
+                self.redraw();
+            }
             result
         })
     }
@@ -1974,6 +1985,28 @@ fn no_format() -> CharFormat {
 mod tests {
     use super::*;
     use std::mem::size_of;
+
+    /// A page behind another tab stays hidden when a line is added to it. The window is never
+    /// shown, so it only says whether the page itself would be.
+    #[test]
+    fn a_hidden_page_stays_hidden() {
+        let window = open("test");
+        let page = page();
+        let style = |control: Control| unsafe { GetWindowLongW(handle(control.0), -16) }; // GWL_STYLE
+        arrange(&[(page, Some(Rect { left: 0, top: 0, right: 200, bottom: 100 }))]);
+        assert!(style(page) & 0x1000_0000 != 0, "it should be shown at first"); // WS_VISIBLE
+        arrange(&[(page, None)]);
+        let ink = Ink {
+            font: ("Consolas", 10.0),
+            color: Color::default(),
+            paper: None,
+            bold: false,
+            italic: false,
+        };
+        page.add_line(&[(ink, "Welcome back.")]);
+        assert!(style(page) & 0x1000_0000 == 0, "adding a line showed the hidden page");
+        let _ = window;
+    }
 
     #[test]
     fn layouts_match_windows() {

@@ -344,6 +344,58 @@ mod tests {
         expected.iter().map(|(at, what)| (*at, what.to_string())).collect()
     }
 
+    /// A quantum jump to Orison with Arrivals on: the pilot walks away once it is over.
+    /// `early`: how many seconds before the end of the jump the game already says Orison.
+    fn jump_to_orison(early: f64) -> Vec<(f64, String)> {
+        let anyone = from_text("anyone-there", include_str!("../alerts/anyone-there/alert.ini"));
+        let arrivals = from_text("arrivals", include_str!("../addons/arrivals/alert.ini"));
+        let mut game = Game::new(vec![anyone, arrivals]);
+        game.line = 16.0; // the longest arrival
+        let mut places = crate::arrivals::Arrivals::default();
+        places.entered(Some("first"), 0.0);
+        let mut said = Vec::new();
+        let seraphim = ("Stanton > Crusader > Seraphim", "Stanton System > Crusader > Seraphim Station");
+        let orison = ("Stanton > Crusader > Orison", "Stanton System > Crusader > Orison");
+        let mut step = |game: &mut Game, seconds: f64, quantum: &str, speed: f64, at: (&str, &str)| {
+            game.word("quantum", quantum);
+            game.number("speed", speed);
+            game.word("location_id", at.0);
+            game.word("location", at.1);
+            let end = game.now + seconds;
+            while game.now < end {
+                let found: Vec<&crate::alerts::Place> =
+                    game.alerts.iter().flat_map(|alert| &alert.places).collect();
+                places.update(&game.facts, &found, game.now);
+                for (name, value) in places.facts() {
+                    game.facts.set(name, value);
+                }
+                if let Some(what) = game.tick(&[]) {
+                    said.push((game.now, what));
+                }
+            }
+        };
+        game.word("role", "pilot");
+        game.facts.set("landed", Some(Value::YesNo(false)));
+        game.number("health", 100.0);
+        step(&mut game, 120.0, "idle", 0.0, seraphim); // spawned there, so never told
+        step(&mut game, 15.0, "aligning", 0.0, seraphim);
+        step(&mut game, 90.0 - early, "traveling", 200_000.0, seraphim);
+        step(&mut game, early, "traveling", 200_000.0, orison);
+        let over = game.now;
+        step(&mut game, 300.0, "idle", 0.0, orison);
+        said.into_iter().map(|(at, what)| (at - over, what)).collect()
+    }
+
+    /// Arrivals must not keep "Anyone there?" quiet: both speak, one after the other.
+    #[test]
+    fn anyone_there_with_arrivals() {
+        let both = |orison: f64| said(&[(30.25, "still_there"), (orison, "orison")]);
+        assert_eq!(jump_to_orison(0.25), both(60.0)); // Orison is told a minute after the game says it
+        assert_eq!(jump_to_orison(10.0), both(50.25));
+        // The game said Orison long before the end: Orison right away, then the question.
+        assert_eq!(jump_to_orison(70.0), said(&[(0.25, "orison"), (30.25, "still_there")]));
+    }
+
     /// The supplied alert, in good air and without a helmet.
     fn suffocation() -> Game {
         let text = include_str!("../alerts/suffocation/alert.ini");

@@ -1,5 +1,10 @@
 # Changes
 
+## 4.4.2
+
+- With the tab "Known right now" or "Packages" open, a new line in the console no longer shows the console on top of
+  it.
+
 ## 4.4.1
 
 - A package on its way now shows how far it is: "downloading: 34 of 113 MB, 30%", then "unpacking", then "installed".
