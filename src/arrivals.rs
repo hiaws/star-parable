@@ -1,0 +1,420 @@
+//! Where the pilot arrives: a place, once per session, and the system at the end of a jump tunnel.
+//!
+//! A place is told a while after the pilot got there, never during a fight, and never
+//! because the pilot spawned there. The places come from `[place ...]` in the alerts.
+
+use crate::alerts::{Part, Place};
+use crate::facts::{Facts, Value};
+use std::collections::{HashMap, HashSet};
+
+const STAY: f64 = 60.0; // the pilot must be at a place this long before it is told
+const CALM: f64 = 90.0; // and this long after the last sign of a fight
+const GAP: f64 = 240.0; // between two arrivals, the jump tunnel included
+const HOLD: f64 = 60.0; // how long the facts stay, so that a line can wait for another one to end
+const GRACE: f64 = 45.0; // after a spawn: places around the pilot count as told
+const SAME_JUMP: f64 = 300.0; // signs of a jump to the same system within this time are one jump
+
+/// The game writes this when the pilot gets near a gateway station, also in the jump tunnel, at the
+/// moment the tunnel passes to the other system: `Location[RR_JP_NyxCastra]` is in Nyx.
+const GATEWAY: &str = "Location[RR_JP_";
+
+#[derive(Default)]
+pub struct Arrivals {
+    playing: bool,
+    told: HashSet<String>,      // places told, or where the pilot spawned, this session
+    here: HashMap<String, f64>, // places the pilot is at, and since when
+    grace: Option<f64>,         // until when places count as told
+    fight: Option<f64>,         // the last sign of a fight
+    last: Option<f64>,          // when we last told of an arrival or a jump
+    arrived: Option<(String, f64)>, // the fact `arrived`, and since when
+    jump: Option<(String, f64)>, // the fact `jump_to`, and since when
+    last_jump: Option<(String, f64)>, // where the last jump went, and when
+    system: Option<String>,     // where telemetry last said the pilot is: "nyx"
+    health: Option<f64>,
+    hull: Option<f64>,
+}
+
+impl Arrivals {
+    /// The two facts: `arrived` and `jump_to`.
+    pub fn facts(&self) -> [(&'static str, Option<Value>); 2] {
+        let text = |fact: &Option<(String, f64)>| fact.as_ref().map(|(name, _)| Value::Text(name.clone()));
+        [("arrived", text(&self.arrived)), ("jump_to", text(&self.jump))]
+    }
+
+    /// How the player got into the game, from `visits`: None while not in it.
+    pub fn entered(&mut self, way: Option<&str>, now: f64) {
+        let playing = way.is_some();
+        if playing && !self.playing {
+            if way == Some("first") {
+                self.told.clear(); // a new session
+            }
+            self.spawned(now);
+        }
+        if !playing {
+            self.here.clear();
+            self.system = None;
+            self.health = None;
+            self.hull = None;
+            self.arrived = None;
+            self.jump = None;
+        }
+        self.playing = playing;
+    }
+
+    /// A moment from telemetry, by its name.
+    pub fn event(&mut self, event: &str, now: f64) {
+        match event {
+            "spawn" | "respawn" => self.spawned(now),
+            "downed" | "dead" => self.fight = Some(now),
+            _ => {}
+        }
+    }
+
+    /// A line that was added to Game.log.
+    pub fn line(&mut self, line: &str, now: f64) {
+        if !line.contains("<RequestLocationInventory>") {
+            return;
+        }
+        let rest = match line.split_once(GATEWAY) {
+            Some((_, rest)) => rest,
+            None => return,
+        };
+        // The system is the first word: "NyxCastra" is in Nyx.
+        let mut chars = rest.char_indices();
+        let first = chars.next().map_or(0, |(_, c)| c.len_utf8());
+        let end = chars.find(|(_, c)| !c.is_ascii_lowercase()).map_or(rest.len(), |(at, _)| at.max(first));
+        let system = rest[..end].to_lowercase();
+        if !system.is_empty() && self.system.as_ref().map_or(false, |here| *here != system) {
+            self.jumped(system, now);
+        }
+    }
+
+    /// Looks at the facts from telemetry. `places` are those of the alerts that are on.
+    pub fn update(&mut self, facts: &Facts, places: &[&Place], now: f64) {
+        for fact in [&mut self.arrived, &mut self.jump] {
+            if fact.as_ref().map_or(false, |(_, since)| now - since >= HOLD) {
+                *fact = None;
+            }
+        }
+        if !self.playing {
+            return;
+        }
+
+        // Signs of a fight.
+        let warned = ["warning.hit", "warning.missile"].iter().any(|name| {
+            let level = facts.text(name);
+            level == "minor" || level == "major"
+        });
+        let number = |name| match facts.get(name) {
+            Some(Value::Number(number)) => Some(*number),
+            _ => None,
+        };
+        let (health, hull) = (number("health"), number("hull"));
+        let fell = |old: Option<f64>, new: Option<f64>| matches!((old, new), (Some(old), Some(new)) if new < old - 0.5);
+        if warned || fell(self.health, health) || fell(self.hull, hull) {
+            self.fight = Some(now);
+        }
+        // Coming back to life is a spawn, which the game does not always report.
+        if matches!((self.health, health), (Some(old), Some(new)) if old <= 0.0 && new > 0.0) {
+            self.spawned(now);
+        }
+        self.health = health;
+        self.hull = hull;
+
+        let levels = levels(facts);
+        if levels.is_empty() {
+            if self.in_grace(now) {
+                self.grace = Some(now + GRACE); // the places are not known yet
+            }
+            return;
+        }
+        let system = system_of(&levels[0]);
+        if self.system.as_ref().map_or(false, |here| *here != system) {
+            self.jumped(system.clone(), now);
+        }
+        self.system = Some(system);
+
+        // Where the pilot is: name, how deep in the location, and the order in the file.
+        let mut found: Vec<(&str, usize, usize)> = Vec::new();
+        for (order, place) in places.iter().enumerate() {
+            if let Some(depth) = place.matches.iter().filter_map(|parts| depth(parts, &levels)).max() {
+                found.push((&place.name, depth, order));
+            }
+        }
+        self.here.retain(|name, _| found.iter().any(|(here, ..)| here == name));
+        for (name, ..) in &found {
+            self.here.entry(name.to_string()).or_insert(now);
+            if self.in_grace(now) {
+                self.told.insert(name.to_string());
+            }
+        }
+
+        let calm = self.fight.map_or(true, |fight| now - fight >= CALM);
+        let quiet = self.last.map_or(true, |last| now - last >= GAP);
+        let traveling = facts.text("quantum") == "traveling";
+        if !calm || !quiet || traveling || self.arrived.is_some() || self.jump.is_some() {
+            return;
+        }
+        let due = found.iter().filter(|(name, ..)| {
+            !self.told.contains(*name) && self.here.get(*name).map_or(false, |since| now - since >= STAY)
+        });
+        // The deepest place first: the station before the planet it is on.
+        if let Some((name, ..)) = due.max_by_key(|(_, depth, order)| (*depth, std::cmp::Reverse(*order))) {
+            self.told.insert(name.to_string());
+            self.arrived = Some((name.to_string(), now));
+            self.last = Some(now);
+        }
+    }
+
+    fn spawned(&mut self, now: f64) {
+        self.grace = Some(now + GRACE);
+        self.arrived = None;
+    }
+
+    fn in_grace(&self, now: f64) -> bool {
+        self.grace.map_or(false, |until| now < until)
+    }
+
+    fn jumped(&mut self, system: String, now: f64) {
+        if self.in_grace(now) {
+            return;
+        }
+        if let Some((known, at)) = &self.last_jump {
+            if *known == system && now - at < SAME_JUMP {
+                return;
+            }
+        }
+        self.last_jump = Some((system.clone(), now));
+        self.jump = Some((system, now));
+        self.arrived = None;
+        self.last = Some(now);
+        self.here.clear();
+    }
+}
+
+/// Each level of the location, outermost first: its internal name and the one shown.
+fn levels(facts: &Facts) -> Vec<Vec<String>> {
+    let split = |name| match facts.get(name) {
+        Some(Value::Text(text)) => text.split(" > ").map(String::from).collect(),
+        _ => Vec::new(),
+    };
+    let (ids, names): (Vec<String>, Vec<String>) = (split("location_id"), split("location"));
+    (0..ids.len().max(names.len()))
+        .map(|level| ids.get(level).into_iter().chain(names.get(level)).cloned().collect())
+        .collect()
+}
+
+/// "nyx" for `NyxSolarSystem` or "Nyx System".
+fn system_of(level: &[String]) -> String {
+    let id = level.iter().find_map(|name| name.strip_suffix("SolarSystem"));
+    let name = id.or_else(|| level.last().and_then(|name| name.split_whitespace().next()));
+    name.unwrap_or_default().to_lowercase()
+}
+
+/// How deep the last part fits, if each part fits a deeper level than the one before.
+fn depth(parts: &[Part], levels: &[Vec<String>]) -> Option<usize> {
+    let mut parts = parts.iter().peekable();
+    for (depth, level) in levels.iter().enumerate() {
+        if let Some(part) = parts.peek() {
+            if level.iter().any(|name| part.fits(name)) {
+                parts.next();
+                if parts.peek().is_none() {
+                    return Some(depth);
+                }
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::alerts::{self, Alert};
+
+    fn alert() -> Alert {
+        alerts::from_text(
+            "arrivals",
+            "[place delamar]\nmatch = Nyx > =Delamar\n\
+             [place levski]\nmatch = Nyx > Levski\n\
+             [place keeger_belt]\nmatch = Keeger\n\
+             [place stanton_gateway]\nmatch = Pyro > Stanton Gateway\nmatch = RR_JP_PyroStanton\n\
+             [levski]\nwhen = arrived is levski\n",
+        )
+    }
+
+    struct Pilot {
+        arrivals: Arrivals,
+        facts: Facts,
+        alert: Alert,
+        time: f64,
+        known: [Option<Value>; 2], // the facts as the last step left them
+    }
+
+    impl Pilot {
+        /// Enters the game here.
+        fn new(ids: &str, names: &str) -> Pilot {
+            let mut pilot = Pilot {
+                arrivals: Arrivals::default(),
+                facts: Facts::default(),
+                alert: alert(),
+                time: 0.0,
+                known: [None, None],
+            };
+            pilot.facts.set("health", Some(Value::Number(100.0)));
+            pilot.go(ids, names);
+            pilot.arrivals.entered(Some("first"), 0.0);
+            pilot
+        }
+
+        fn go(&mut self, ids: &str, names: &str) {
+            self.facts.set("location_id", Some(Value::Text(ids.into())));
+            self.facts.set("location", Some(Value::Text(names.into())));
+        }
+
+        fn set(&mut self, name: &str, value: Value) {
+            self.facts.set(name, Some(value));
+        }
+
+        /// Each arrival or jump in these seconds, with its time.
+        fn wait(&mut self, seconds: f64) -> Vec<(f64, String)> {
+            let mut told = Vec::new();
+            let end = self.time + seconds;
+            while self.time < end {
+                self.time += 0.5;
+                let places: Vec<&Place> = self.alert.places.iter().collect();
+                self.arrivals.update(&self.facts, &places, self.time);
+                for ((name, value), known) in self.arrivals.facts().into_iter().zip(&mut self.known) {
+                    if let (Some(Value::Text(text)), None) = (&value, &known) {
+                        told.push((self.time, format!("{name} {text}")));
+                    }
+                    *known = value;
+                }
+            }
+            told
+        }
+    }
+
+    const KEEGER: (&str, &str) = (
+        "NyxSolarSystem > NyxStar > AsteroidClusterBase_Nyx_Social_Keeger_001",
+        "Nyx System > Nyx > People's Service Station Alpha",
+    );
+    const LEVSKI: (&str, &str) =
+        ("NyxSolarSystem > NyxStar > Delamar > Levski", "Nyx System > Nyx > Delamar > Levski");
+
+    #[test]
+    fn parts_fit_whole_words() {
+        let part = |text: &str| Part {
+            text: text.trim_start_matches('=').to_lowercase(),
+            whole: text.starts_with('='),
+        };
+        assert!(part("Pyro I").fits("Pyro I"));
+        assert!(!part("Pyro I").fits("Pyro IV"));
+        assert!(part("Keeger").fits("AsteroidClusterBase_Nyx_Social_Keeger_001"));
+        assert!(part("Rat's Nest").fits("Rat's Nest"));
+        assert!(!part("=ArcCorp").fits("ArcCorp Mining Area 045"));
+        assert!(part("=arccorp").fits("ArcCorp"));
+        assert!(part("GrimHEX").fits("Grimhex"));
+        assert!(part("Nyx").fits("NyxSolarSystem"));
+        assert!(part("Pyro").fits("RR_JP_StantonPyro"));
+        assert!(!part("Stan").fits("RR_JP_StantonPyro"));
+        assert!(part("Ruin Station").fits("Ruin Station"));
+    }
+
+    #[test]
+    fn the_spawn_point_is_never_told() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        assert_eq!(pilot.wait(600.0), []);
+    }
+
+    #[test]
+    fn the_station_comes_first_and_the_planet_later() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        pilot.wait(100.0);
+        pilot.go(LEVSKI.0, LEVSKI.1);
+        let told = pilot.wait(600.0);
+        assert_eq!(told, [(160.5, "arrived levski".into()), (400.5, "arrived delamar".into())]);
+        // Once a session.
+        pilot.go(KEEGER.0, KEEGER.1);
+        pilot.wait(600.0);
+        pilot.go(LEVSKI.0, LEVSKI.1);
+        assert_eq!(pilot.wait(600.0), []);
+    }
+
+    #[test]
+    fn a_short_visit_is_not_told() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        pilot.wait(100.0);
+        pilot.go(LEVSKI.0, LEVSKI.1);
+        pilot.wait(50.0);
+        pilot.go(KEEGER.0, KEEGER.1);
+        assert_eq!(pilot.wait(300.0), []);
+    }
+
+    #[test]
+    fn a_fight_comes_first() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        pilot.wait(100.0);
+        pilot.go(LEVSKI.0, LEVSKI.1);
+        pilot.wait(30.0);
+        pilot.set("warning.hit", Value::Text("major".into()));
+        pilot.wait(20.0);
+        pilot.set("warning.hit", Value::Text("ok".into()));
+        assert_eq!(pilot.wait(200.0), [(240.0, "arrived levski".into())]);
+    }
+
+    #[test]
+    fn waking_up_somewhere_else_is_no_arrival() {
+        let mut pilot = Pilot::new(LEVSKI.0, LEVSKI.1);
+        pilot.wait(100.0);
+        pilot.set("health", Value::Number(0.0));
+        pilot.wait(10.0);
+        pilot.go(KEEGER.0, KEEGER.1);
+        pilot.wait(5.0);
+        pilot.set("health", Value::Number(100.0));
+        assert_eq!(pilot.wait(600.0), []);
+    }
+
+    #[test]
+    fn the_tunnel_tells_where_it_leads() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        pilot.wait(100.0);
+        // A visit to a gateway of this system.
+        let gateway = "<2026-08-26T21:33:32.000Z> [Notice] <RequestLocationInventory> Player[x] requested \
+                       inventory for Location[RR_JP_NyxCastra] [Team_CoreGameplayFeatures][Inventory]";
+        pilot.arrivals.line(gateway, pilot.time);
+        assert_eq!(pilot.wait(1.0), []);
+        // In the tunnel, at the moment it passes to Pyro.
+        pilot.arrivals.line(&gateway.replace("NyxCastra", "PyroNyx"), pilot.time);
+        assert_eq!(pilot.wait(1.0), [(101.5, "jump_to pyro".into())]);
+        // Telemetry follows, and it is still the same jump.
+        pilot.go("PyroSolarSystem > Pyro > RR_JP_PyroStanton", "Pyro System > Pyro > Stanton Gateway");
+        let told = pilot.wait(600.0);
+        // The gateway waits for the tunnel line to be some minutes old.
+        assert_eq!(told, [(341.0, "arrived stanton_gateway".into())]);
+    }
+
+    #[test]
+    fn telemetry_alone_notices_a_jump() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        pilot.wait(100.0);
+        pilot.go("PyroSolarSystem > Pyro", "Pyro System > Pyro");
+        assert_eq!(pilot.wait(10.0), [(100.5, "jump_to pyro".into())]);
+    }
+
+    #[test]
+    fn a_new_session_starts_over() {
+        let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
+        pilot.wait(100.0);
+        pilot.go(LEVSKI.0, LEVSKI.1);
+        assert_eq!(pilot.wait(600.0).len(), 2);
+        for (way, heard) in [("again", 0), ("first", 2)] {
+            pilot.arrivals.entered(None, pilot.time);
+            pilot.go(KEEGER.0, KEEGER.1);
+            pilot.arrivals.entered(Some(way), pilot.time);
+            pilot.wait(100.0);
+            pilot.go(LEVSKI.0, LEVSKI.1);
+            assert_eq!(pilot.wait(600.0).len(), heard, "{way}");
+        }
+    }
+}

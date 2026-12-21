@@ -1430,4 +1430,19 @@ mod tests {
         assert!(alerts.iter().any(|alert| alert.id == "suffocation" && alert.on));
         assert!(alerts.iter().all(|alert| !alert.about.is_empty() && alert.title != alert.id));
     }
+
+    #[test]
+    fn arrivals_wait_for_quiet() {
+        let text = include_str!("../addons/arrivals/alert.ini");
+        let mut game = Game::new(vec![from_text("arrivals", text)]);
+        game.line = 10.0;
+        game.word("arrived", "levski");
+        assert_eq!(game.run(5.0), said(&[(0.25, "levski")]));
+        game.facts.set("arrived", None);
+        game.word("jump_to", "pyro");
+        assert_eq!(game.run(60.0), said(&[(5.25, "tunnel_pyro")]));
+        game.facts.set("jump_to", None);
+        game.word("arrived", "pyro_i");
+        assert_eq!(game.run(60.0), said(&[(0.25, "pyro_i")]));
+    }
 }

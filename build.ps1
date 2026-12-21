@@ -3,6 +3,11 @@
 #   dist\StarParable.zip          English
 #   dist\StarParable-German.zip   English and German
 #
+# and, if its recordings are here, the add-on "Arrivals" the same way:
+#
+#   dist\StarParable-Arrivals.zip          English
+#   dist\StarParable-Arrivals-German.zip   English and German
+#
 #   powershell -ExecutionPolicy Bypass -File build.ps1
 #
 # Alerts and sounds in the my-alerts folder in dist stay there, and are never packed.
@@ -69,7 +74,25 @@ if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
 Remove-Item "$package\alerts\*\narrator-german" -Recurse
 Compress-Archive $package 'dist\StarParable.zip' -Force
 
-foreach ($zip in Get-Item 'dist\StarParable.zip', 'dist\StarParable-German.zip') {
+# The add-on "Arrivals" is its own download: its recordings are big, and not for everybody.
+# The player puts its folder into my-alerts. Without the recordings here, there is no add-on to pack.
+# Like the program, it comes in English, and in English and German.
+$zips = 'dist\StarParable.zip', 'dist\StarParable-German.zip'
+if (Test-Path 'addons\arrivals\narrator\*.wav') {
+    $addon = 'target\package-arrivals'
+    if (Test-Path $addon) { Remove-Item $addon -Recurse -Force }
+    New-Item -ItemType Directory $addon | Out-Null
+    Copy-Item 'addons\arrivals' $addon -Recurse
+    if (Test-Path "$addon\arrivals\narrator-german\*.wav") {
+        Compress-Archive "$addon\arrivals" 'dist\StarParable-Arrivals-German.zip' -Force
+        $zips += 'dist\StarParable-Arrivals-German.zip'
+    }
+    if (Test-Path "$addon\arrivals\narrator-german") { Remove-Item "$addon\arrivals\narrator-german" -Recurse }
+    Compress-Archive "$addon\arrivals" 'dist\StarParable-Arrivals.zip' -Force
+    $zips += 'dist\StarParable-Arrivals.zip'
+}
+
+foreach ($zip in Get-Item $zips) {
     "{0}  {1:N1} MB" -f $zip.FullName, ($zip.Length / 1e6)
 }
 "The program is {0:N0} KB" -f ($bytes.Length / 1e3)

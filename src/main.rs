@@ -16,6 +16,7 @@
 //!   gamelog.rs    what happens in Game.log, and whether the helmet is on
 //!   contracts.rs  which contracts the player takes most often
 //!   visits.rs     how the player got into the game, and whether it crashed
+//!   arrivals.rs   which place the pilot arrived at, and where a jump tunnel leads
 //!   screen.rs     tells the window what there is to show, or shows it in a console
 //!   window.rs     the window: the story, the alerts and the console
 //!   controls.rs   what the window is made of: buttons, lists and text of Windows
@@ -34,6 +35,7 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")] // no console, unless somebody wants one
 
 mod alerts;
+mod arrivals;
 mod condition;
 mod contracts;
 mod controls;
@@ -55,6 +57,7 @@ mod win;
 mod window;
 
 use alerts::{Alert, File, Moment};
+use arrivals::Arrivals;
 use contracts::Contracts;
 use engine::{Engine, Name};
 use facts::Facts;
@@ -217,6 +220,7 @@ struct App {
     helmet: HelmetLog,
     contracts: Contracts,
     visits: Visits,
+    arrivals: Arrivals,
     crashed: bool, // whether the log that we follow says so
     player: String,
     start: Instant,
@@ -260,6 +264,7 @@ impl App {
             helmet: HelmetLog::new(None),
             contracts: Contracts::default(),
             visits: Visits::default(),
+            arrivals: Arrivals::default(),
             crashed: false,
             player: String::new(),
             start: Instant::now(),
@@ -610,7 +615,8 @@ impl App {
     }
 
     fn read_log(&mut self) {
-        let App { events, alerts, facts, moments, contracts, visits, crashed, .. } = self;
+        let now = self.start.elapsed().as_secs_f64();
+        let App { events, alerts, facts, moments, contracts, visits, arrivals, crashed, .. } = self;
         events.update(|news| match news {
             News::Restart => {
                 *crashed = false;
@@ -628,6 +634,7 @@ impl App {
                         facts.set("contract_favorite", Some(place));
                     }
                     *crashed |= visits.line(line);
+                    arrivals.line(line, now);
                 }
                 alerts::remember(alerts, &moment, facts);
                 moments.push(moment);
@@ -661,7 +668,9 @@ impl App {
             self.facts.set(name, None);
         }
         self.player.clear();
-        self.visits.update(false, self.start.elapsed().as_secs_f64());
+        let now = self.start.elapsed().as_secs_f64();
+        self.visits.update(false, now);
+        self.arrivals.entered(None, now);
     }
 
     /// Prints the facts that alerts want to show, if they changed.
@@ -776,11 +785,27 @@ impl App {
             }
             self.facts.count_missing();
             let playing = self.facts.text("game_state") == "playing";
-            self.facts.set("entered", self.visits.update(playing, self.start.elapsed().as_secs_f64()));
+            let now = self.start.elapsed().as_secs_f64();
+            let entered = self.visits.update(playing, now);
+            let way = match &entered {
+                Some(facts::Value::Text(way)) => Some(way.as_str()),
+                _ => None,
+            };
+            self.arrivals.entered(way, now);
+            self.facts.set("entered", entered);
             for event in frame.events {
+                if let Some((_, name)) = telemetry::EVENTS.iter().find(|(number, _)| *number == event) {
+                    self.arrivals.event(name, now);
+                }
                 let moment = Moment::Event(event);
                 alerts::remember(&self.alerts, &moment, &mut self.facts);
                 self.moments.push(moment);
+            }
+            let places: Vec<&alerts::Place> =
+                self.alerts.iter().filter(|alert| alert.on).flat_map(|alert| &alert.places).collect();
+            self.arrivals.update(&self.facts, &places, now);
+            for (name, value) in self.arrivals.facts() {
+                self.facts.set(name, value);
             }
             self.step();
             if frame.character {

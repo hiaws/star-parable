@@ -105,6 +105,14 @@ pub fn built_in() -> Vec<(&'static str, Kind, &'static str)> {
         "How you got into the game: for the first time since the program was started or in 4 hours, again, \
                  or after a crash, which comes from `Game.log`. Unknown while you are not in the game";
     all.push(("entered", Kind::Words(ways), about));
+    let about = "The place you just arrived at, as a `[place]` of an alert calls it. Each place comes once a \
+                 session, a minute after you got there, not in a fight, and not where you spawned. It stays for \
+                 a minute. Unknown otherwise";
+    all.push(("arrived", Kind::Text, about));
+    let about =
+        "In a jump tunnel: the system it leads to, as soon as the game knows, such as `nyx`. It stays \
+                 for a minute. Comes from telemetry and `Game.log`. Unknown otherwise";
+    all.push(("jump_to", Kind::Text, about));
     all
 }
 

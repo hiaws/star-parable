@@ -203,6 +203,35 @@ say = Nobody is watching this space.
 The values can be any words: `[fact door]` with `open = ...` and `shut = ...`. The fact is
 unknown until one of these things happens, and only this alert can use it.
 
+## Places
+
+An alert can name places, and then hear when you arrive at one:
+
+```ini
+[place levski]
+match = Nyx > Levski
+
+[levski]
+when = arrived is levski
+say = Levski.
+after = 0
+priority = low
+```
+
+The fact `arrived` names each place once a session: a minute after you got there, not while you
+fight or travel, and never where you spawned or woke up. After it, the next place waits four minutes,
+so that arrivals don't pile up. If you are at several places at once, the deepest comes first: the
+station before the planet. `jump_to` names the system ahead while you are still in a jump tunnel,
+such as `nyx`, as soon as the game knows it.
+
+`match` looks at each level of `location` and of `location_id`, outermost first: `Nyx System > Nyx >
+Delamar > Levski`. A level fits if it has the words in it: `Levski` fits `Levski`, and `Pyro I` does
+not fit `Pyro IV`. `=` asks for the whole level: `=ArcCorp` is the planet and not `ArcCorp Mining
+Area 045`. Parts with `>` must fit in this order, each deeper than the one before: `Pyro > Nyx
+Gateway` is the Nyx Gateway in Pyro, not the one in Stanton. A place can have several `match`
+lines; any of them will do. Capitals don't matter, but the names shown are in the language of your
+game, while `location_id` has the same names everywhere.
+
 ## Sounds
 
 Only `.wav` files with 8, 16, 24 or 32 bits can play. Others, such as `.mp3`, must be converted

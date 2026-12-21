@@ -18,6 +18,7 @@ pub struct Alert {
     pub show: Vec<(String, String)>, // facts to print when they change: name and full name
     pub rules: Vec<Rule>,
     pub remembered: Vec<Remembered>,
+    pub places: Vec<Place>,
     pub folders: Vec<PathBuf>, // where its sounds are: ours, then the player's own
 }
 
@@ -53,6 +54,43 @@ pub struct Rule {
 pub struct Remembered {
     pub fact: String,
     values: Vec<(Value, Trigger)>,
+}
+
+/// A place that the fact `arrived` can name: `[place levski]` with `match = Nyx > Levski`.
+pub struct Place {
+    pub name: String,
+    pub matches: Vec<Vec<Part>>, // any of them. Each part must fit a deeper level than the one before
+}
+
+/// What one level of the location must be: the whole of it, or whole words in it.
+#[derive(Debug, PartialEq)]
+pub struct Part {
+    pub text: String, // lower case
+    pub whole: bool,  // `=Hurston`: the level is "Hurston", and not "Hurston Dynamics"
+}
+
+impl Part {
+    /// Whether this level, by its internal name or the one shown, is what we look for.
+    pub fn fits(&self, level: &str) -> bool {
+        let lower = level.to_lowercase();
+        if self.whole {
+            return lower == self.text;
+        }
+        // Words end where letters and digits end, and in `NyxSolarSystem` before each capital.
+        let camel = lower.len() == level.len();
+        let edge = |at: usize| {
+            let around = |text: &str| (text[..at].chars().next_back(), text[at..].chars().next());
+            match around(&lower) {
+                (Some(before), Some(after)) if before.is_alphanumeric() && after.is_alphanumeric() => {
+                    camel
+                        && level.is_char_boundary(at)
+                        && matches!(around(level), (Some(before), Some(after)) if !before.is_uppercase() && after.is_uppercase())
+                }
+                _ => true,
+            }
+        };
+        lower.match_indices(&self.text).any(|(at, found)| edge(at) && edge(at + found.len()))
+    }
 }
 
 /// Something that just happened.
@@ -227,6 +265,9 @@ fn parse(id: &str, text: &str) -> Result<Alert, String> {
     let head = sections.remove(0);
     let (remembered, rules): (Vec<_>, Vec<_>) =
         sections.into_iter().partition(|section| section.name.starts_with("fact "));
+    let (places, rules): (Vec<_>, Vec<_>) =
+        rules.into_iter().partition(|section| section.name.starts_with("place "));
+    let places: Vec<Place> = places.iter().map(parse_place).collect::<Result<_, _>>()?;
 
     let mut own: Vec<(String, Kind)> = Vec::new();
     let remembered: Result<Vec<_>, String> =
@@ -247,6 +288,7 @@ fn parse(id: &str, text: &str) -> Result<Alert, String> {
         show: Vec::new(),
         rules: Vec::new(),
         remembered: remembered?,
+        places,
         folders: Vec::new(),
     };
     for (line, key, value) in head.keys {
@@ -295,6 +337,32 @@ fn parse_fact(id: &str, section: &Section, own: &mut Vec<(String, Kind)>) -> Res
     let values = triggers.into_iter().map(|(word, trigger)| (value(word), trigger)).collect();
     own.push((name.into(), if only_yes_no { Kind::YesNo } else { Kind::Words(words) }));
     Ok(Remembered { fact: format!("{id}/{name}"), values })
+}
+
+fn parse_place(section: &Section) -> Result<Place, String> {
+    let name = check_name(section, section.name.trim_start_matches("place ").trim())?;
+    let mut matches = Vec::new();
+    for (line, key, value) in &section.keys {
+        if *key != "match" {
+            return Err(format!(":{line}: a [place] can only have \"match\""));
+        }
+        let parts: Vec<Part> = value
+            .split('>')
+            .map(|part| {
+                let part = part.trim();
+                let whole = part.starts_with('=');
+                Part { text: part.trim_start_matches('=').trim().to_lowercase(), whole }
+            })
+            .collect();
+        if parts.iter().any(|part| part.text.is_empty()) {
+            return Err(format!(":{line}: expected names with \">\" between them, such as Nyx > Levski"));
+        }
+        matches.push(parts);
+    }
+    if matches.is_empty() {
+        return Err(format!(":{}: the place has no \"match\"", section.line));
+    }
+    Ok(Place { name: name.into(), matches })
 }
 
 fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule, String> {

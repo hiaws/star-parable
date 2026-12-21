@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased
+
+- New add-on "Arrivals", as its own download: the narrator tells a little of the lore of 52 places in Stanton, Pyro and
+  Nyx when you arrive, and of the system ahead while you are still in the jump tunnel. Each place once a session, a
+  minute after you got there, never in a fight, and never where you spawned. Put the folder `arrivals` into `my-alerts`.
+  218 lines in English, and 218 in German in `StarParable-Arrivals-German.zip`.
+- Alerts can name places with `[place ...]`, and use the new facts `arrived` and `jump_to`. See "Places" in
+  docs/making-alerts.md.
+- New fact `location_id`: the location with the names the game uses inside, which are the same in every language.
+
 ## 4.3.0
 
 - A real icon: the pilot's helmet, with an open book in the visor. Windows shows it for the program file, in the taskbar

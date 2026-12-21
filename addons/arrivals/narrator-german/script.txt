@@ -1,0 +1,679 @@
+# The arrival lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
+# Gentleman"). The English line above each one shows what it is about, but they are written anew and
+# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
+# English. More about that is in docs/narrator-voice.md. When they play is in alert.ini.
+#
+# He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
+# Names of places stay as the game shows them. Pyro I and Nyx I are spoken as words: Pyro Eins, Nyx Eins.
+
+# ---------------------------------------------------------------- the jump tunnel
+
+# [calmly] As the tunnel began to narrow, the pilot could already make out Stanton ahead, an ordinary star whose planets were sold off to corporations, one apiece, which then, with remarkable modesty, named the planets after themselves.
+tunnel_stanton_1 | [calmly] Der Tunnel wurde schon enger, und vorne konnte der Pilot bereits Stanton erkennen, einen ganz gewöhnlichen Stern, dessen Planeten an Konzerne verkauft wurden, jeder an einen, und die haben sie dann, mit bemerkenswerter Bescheidenheit, nach sich selbst benannt.
+
+# [warmly] Nearly through now, and waiting for the pilot on the other side was Stanton, found by a navjumper who named it after her late brother, and then furnished by companies who named everything else after themselves.
+tunnel_stanton_2 | [warmly] Fast geschafft, und auf der anderen Seite wartete Stanton auf den Piloten, entdeckt von einer Sprungpunktsucherin, die das System nach ihrem verstorbenen Bruder benannte, und eingerichtet von Firmen, die alles andere nach sich selbst benannten.
+
+# [dryly] The end of the tunnel was in sight, and beyond it lay Stanton, a system the Empire sold off planet by planet to balance its books, so the pilot was, strictly speaking, about to enter a business park.
+tunnel_stanton_3 | [dryly] Das Ende des Tunnels war in Sicht, und dahinter lag Stanton, ein System, das das Imperium Planet für Planet verkauft hat, um seine Bücher auszugleichen, und so fuhr der Pilot, genau genommen, gleich in einen Gewerbepark.
+
+# [warmly] The walls of the tunnel were thinning, and the pilot was about to return to Stanton, where every planet has a landlord, every landlord has a security force, and the rent, one way or another, is always due.
+tunnel_stanton_4 | [warmly] Die Wände des Tunnels wurden dünner, und gleich war der Pilot wieder in Stanton, wo jeder Planet einen Vermieter hat, jeder Vermieter einen Sicherheitsdienst, und die Miete, so oder so, immer fällig ist.
+
+# [matter of fact] Any moment now the tunnel would let go, and the pilot would be back in Stanton, whose first settlers were moved along not by a court but by a Navy carrier, still the most persuasive eviction notice on record.
+tunnel_stanton_5 | [matter of fact] Jeden Moment würde der Tunnel loslassen, und der Pilot wäre zurück in Stanton, dessen erste Siedler nicht von einem Gericht vertrieben wurden, sondern von einem Träger der Navy, bis heute der überzeugendste Räumungsbescheid, den man kennt.
+
+# [cautiously] The tunnel was nearly at its end, and the pilot braced for Pyro, a system with a temperamental star, no government whatsoever, and a great many gangs who consider that an advantage.
+tunnel_pyro_1 | [cautiously] Der Tunnel war fast zu Ende, und der Pilot machte sich auf Pyro gefasst, ein System mit einem launischen Stern, ganz ohne Regierung, und mit sehr vielen Banden, die genau das für einen Vorteil halten.
+
+# [matter of fact] Almost out now, and ahead of the pilot lay Pyro, found because a tanker officer reported a strange signal, which his company then ignored for decades, and judging by what became of the place, they may have had a point.
+tunnel_pyro_2 | [matter of fact] Gleich draußen, und vor dem Piloten lag Pyro, gefunden, weil ein Offizier auf einem Tanker ein seltsames Signal meldete, das seine Firma dann jahrzehntelang ignorierte, und wenn man sieht, was aus dem Ort geworden ist, hatte sie vielleicht recht.
+
+# [whispers] Since the pilot is nearly there, a little advice before the tunnel lets go: in Pyro the station names are cheerful, the residents are not, and nobody, absolutely nobody, is coming to help.
+tunnel_pyro_3 | [whispers] Da der Pilot fast da ist, ein kleiner Rat, bevor der Tunnel loslässt: In Pyro klingen die Namen der Stationen fröhlich, die Bewohner nicht, und niemand, wirklich niemand, kommt zu Hilfe.
+
+# [calmly] Only a little further, and the pilot would come out beside a flare star that can brighten without warning and bathe everything in radiation, which is why the government of the day took one look at it and decided not to bother.
+tunnel_pyro_4 | [calmly] Nur noch ein Stück, und der Pilot würde neben einem Flackerstern herauskommen, der ohne Vorwarnung aufleuchten und alles in Strahlung baden kann, weshalb die damalige Regierung einen Blick darauf warf und beschloss, sich die Mühe zu sparen.
+
+# [dryly] With the end of the tunnel coming up, the pilot was about to enter a system named after a mining company that went bankrupt centuries ago, so, in a sense, the pilot was flying into the last thing that company ever owned.
+tunnel_pyro_5 | [dryly] Das Ende des Tunnels kam näher, und gleich flog der Pilot in ein System, das nach einer Bergbaufirma benannt ist, die vor Jahrhunderten pleiteging, und so gesehen war es das Letzte, was dieser Firma je gehört hat.
+
+# [warmly] The light at the end of the tunnel was a little dimmer than the pilot expected, as it always is in Nyx, a system the Empire inspected, declared not worth the trouble, and left to dissidents, smugglers, and now the pilot.
+tunnel_nyx_1 | [warmly] Das Licht am Ende des Tunnels war etwas schwächer, als der Pilot erwartet hatte, wie immer bei Nyx, einem System, das das Imperium besichtigte, für nicht der Mühe wert erklärte und Dissidenten, Schmugglern und nun auch dem Piloten überließ.
+
+# [curious] As the tunnel came to its end, the pilot was about to meet Nyx, whose discoverer called its planets worthless and then named them after former romances, which tells us rather a lot about the romances.
+tunnel_nyx_2 | [curious] Der Tunnel ging zu Ende, und gleich lernte der Pilot Nyx kennen, dessen Entdecker die Planeten für wertlos hielt und sie dann nach früheren Liebschaften benannte, was einiges über die Liebschaften verrät.
+
+# [dryly] Before the pilot comes out of the tunnel, I should mention that Nyx lies at the edge of a dark nebula, so it's beautiful, it's lawless, and lately the Vanduul have started dropping by, which nobody here finds charming.
+tunnel_nyx_3 | [dryly] Bevor der Pilot aus dem Tunnel kommt, sollte ich erwähnen, dass Nyx am Rand eines dunklen Nebels liegt, es ist also schön, es ist gesetzlos, und neuerdings schauen auch die Vanduul vorbei, was hier niemand reizend findet.
+
+# [whispers] The tunnel was thinning, so this is the moment to mention that the pilot was heading for the place people go when they would rather not be found, which means the pilot would be either very welcome or very politely ignored.
+tunnel_nyx_4 | [whispers] Schon wurde der Tunnel dünner, also ist jetzt der Moment für den Hinweis, dass es dorthin ging, wo Leute hingehen, die nicht gefunden werden wollen, und der Pilot würde dort entweder sehr willkommen sein oder sehr höflich übersehen werden.
+
+# [curious] Somewhere past the end of the tunnel waited Nyx, home of a free town founded by people who fled a tyranny, and who have spent the centuries since arguing, very courteously, about what to do next, and the pilot was about to join them.
+tunnel_nyx_5 | [curious] Irgendwo hinter dem Ende des Tunnels wartete Nyx, mit einer freien Stadt, gegründet von Leuten, die vor einer Tyrannei flohen, und die seitdem jahrhundertelang, sehr höflich, darüber streiten, was als Nächstes zu tun ist, und nun durfte der Pilot mitreden.
+
+# ---------------------------------------------------------------- Stanton: Hurston
+
+# [dryly] Ahead of the pilot lay Hurston, a planet bought by a family of weapons makers chiefly so they could stop obeying the rules about weapons, and the haze in the air is, I'm told, what success looks like.
+hurston_1 | [dryly] Vor dem Piloten lag Hurston, ein Planet, den eine Familie von Waffenherstellern vor allem kaufte, um sich nicht mehr an die Waffengesetze halten zu müssen, und der Dunst in der Luft ist, so sagt man mir, wie Erfolg aussieht.
+
+# [matter of fact] Below the pilot lay Hurston, where the air is so hazy that people check a daily quality index before going out, and the company that owns the planet is also the company that makes the haze.
+hurston_2 | [matter of fact] Unter dem Piloten lag Hurston, wo die Luft so diesig ist, dass die Leute jeden Morgen einen Luftgüteindex prüfen, bevor sie hinausgehen, und die Firma, der der Planet gehört, ist auch die Firma, die den Dunst macht.
+
+# [curious] Over Hurston now, the pilot might like to know that its owners claim descent from a legendary swordsmith, while historians trace them to a middleman who bought a struggling laser factory with a rather risky loan.
+hurston_3 | [curious] Jetzt, über Hurston, möchte der Pilot vielleicht wissen, dass die Besitzer von einem sagenhaften Schwertschmied abstammen wollen, während Historiker sie auf einen Zwischenhändler zurückführen, der mit einem recht riskanten Kredit eine kriselnde Laserfabrik kaufte.
+
+# [dryly] Here on Hurston the pilot could buy a helmet against the pollution, sold by the very company that produces the pollution, which economists call a closed loop and everybody else simply calls Hurston.
+hurston_4 | [dryly] Hier auf Hurston konnte der Pilot einen Helm gegen die Verschmutzung kaufen, verkauft von genau der Firma, die die Verschmutzung herstellt, was Ökonomen einen geschlossenen Kreislauf nennen und alle anderen einfach Hurston.
+
+# [matter of fact] Crossing Hurston, the pilot flew over a world worked largely by people on long fixed contracts that few of them ever renew, and the chief executive's view is that the company was elected by your credits, so do spend them wisely.
+hurston_5 | [matter of fact] Über Hurston hinweg flog der Pilot über eine Welt, die vor allem von Leuten mit langen, festen Verträgen bewirtschaftet wird, die kaum jemand je verlängert, und der Chef meint, die Firma sei mit deinen Credits gewählt worden, also gib sie mit Bedacht aus.
+
+# [politely] The pilot drew near Arial, named after the Hurston chief executive who invented the contract that keeps workers in their jobs for years whether they like it or not, so naturally the family put his name on a moon.
+arial_1 | [politely] Der Pilot näherte sich Arial, benannt nach dem Hurston-Chef, der den Vertrag erfand, der Arbeiter jahrelang an ihre Stelle bindet, ob sie wollen oder nicht, und natürlich hat die Familie seinen Namen auf einen Mond geschrieben.
+
+# [cheerfully] Quietly, the pilot drifted towards Arial, a hot, dry little moon, where the only life that ever settled of its own free will is an invasive slime mould, which, in fairness, never signed a contract.
+arial_2 | [cheerfully] Ganz leise trieb der Pilot auf Arial zu, einen heißen, trockenen kleinen Mond, auf dem das einzige Leben, das sich je freiwillig niederließ, ein eingeschleppter Schleimpilz ist, der, um fair zu bleiben, nie einen Vertrag unterschrieben hat.
+
+# [curious] Passing Arial, the pilot may notice that its name was once spelled differently, until somebody changed it, probably so it wouldn't be confused with a moon of Uranus, which is more care than the family ever spent on its workers.
+arial_3 | [curious] Beim Vorbeiflug an Arial bemerkt der Pilot vielleicht, dass sein Name früher anders geschrieben wurde, bis ihn jemand änderte, wohl damit man ihn nicht mit einem Mond des Uranus verwechselt, und das ist mehr Sorgfalt, als die Familie je für ihre Arbeiter aufgebracht hat.
+
+# [calmly] Against all better judgement, the pilot went to Aberdeen, named after the engineer behind Hurston's first antimatter warhead, and known today mostly for its sulphur haze, its dreadful heat, and a private prison where the rehabilitation is mining.
+aberdeen_1 | [calmly] Wider besseres Wissen flog der Pilot nach Aberdeen, benannt nach dem Ingenieur hinter Hurstons erstem Antimaterie-Sprengkopf, und heute vor allem bekannt für seinen Schwefeldunst, seine fürchterliche Hitze und ein privates Gefängnis, in dem die Resozialisierung Bergbau heißt.
+
+# [cautiously] Aberdeen once had grass and trees, or so it's said, and now it has sulphur, heat, and a prison whose best security is simply the moon outside, so the pilot was advised not to wander off.
+aberdeen_2 | [cautiously] Aberdeen hatte einmal Gras und Bäume, so heißt es, und jetzt hat es Schwefel, Hitze und ein Gefängnis, dessen beste Sicherung einfach der Mond draußen ist, also wurde dem Piloten geraten, nicht herumzuspazieren.
+
+# [cautiously] Down on Aberdeen the sulphur haze is so thick that simply driving across the surface counts as a hazard of its own, so a wise pilot leaves the wheels in the hangar and the curiosity in the ship.
+aberdeen_3 | [cautiously] Unten auf Aberdeen ist der Schwefeldunst so dicht, dass schon eine Fahrt über die Oberfläche als eigene Gefahr gilt, und ein kluger Pilot lässt die Räder im Hangar und die Neugier im Schiff.
+
+# [dryly] Somewhere on Aberdeen lies Klescher, a private prison where the inmates buy their own water with credits earned by mining, so the pilot was strongly encouraged to keep a spotless record while in the neighbourhood.
+aberdeen_4 | [dryly] Irgendwo auf Aberdeen liegt Klescher, ein privates Gefängnis, in dem die Insassen ihr Wasser selbst kaufen, mit Credits aus dem Bergbau, und so wurde dem Piloten dringend empfohlen, in der Nachbarschaft eine blütenweiße Weste zu behalten.
+
+# [matter of fact] Above Aberdeen, the pilot passed the prison whose escape route through the caves has been patched more often than any corridor in Stanton, and whose escapees, even then, still need a friend with a ship to remember them.
+aberdeen_5 | [matter of fact] Über Aberdeen flog der Pilot an dem Gefängnis vorbei, dessen Fluchtweg durch die Höhlen öfter geflickt wurde als jeder Korridor in Stanton, und dessen Ausbrecher selbst dann noch einen Freund mit Schiff brauchen, der an sie denkt.
+
+# [dryly] Next on the pilot's journey was Magda, named after the Hurston chief executive who studied how to get more work out of people in controlled environments, and then, quite sensibly from her point of view, bought a planet to try it on.
+magda_1 | [dryly] Als Nächstes führte die Reise den Piloten nach Magda, benannt nach der Hurston-Chefin, die erforschte, wie man aus Menschen in kontrollierten Umgebungen mehr Arbeit herausholt, und dann, aus ihrer Sicht ganz vernünftig, einen Planeten kaufte, um es auszuprobieren.
+
+# [matter of fact] The pilot found that Magda has pleasant temperatures and air that nobody can breathe, which, if you think about it, is a fairly honest summary of the family business.
+magda_2 | [matter of fact] Der Pilot stellte fest, dass Magda angenehme Temperaturen hat und Luft, die niemand atmen kann, was, wenn man darüber nachdenkt, eine recht ehrliche Zusammenfassung des Familienbetriebs ist.
+
+# [calmly] Drawing close, the pilot saw Magda, named after the executive who replaced fresh food in the workers' meals with supplements, purely to save money, and then held weekly contests to shave minutes off the working day.
+magda_3 | [calmly] Beim Näherkommen sah der Pilot Magda, benannt nach der Chefin, die frisches Essen in den Mahlzeiten der Arbeiter durch Präparate ersetzte, nur um Geld zu sparen, und dann jede Woche Wettbewerbe veranstaltete, um Minuten vom Arbeitstag abzuzwacken.
+
+# [sighs] Magda is named after a chief executive who died in a collision on the short hop between her own headquarters and her own spaceport, which, for a Hurston, I suppose counts as dying at work, and the pilot flew past it with due respect.
+magda_4 | [sighs] Magda ist nach einer Chefin benannt, die bei einem Zusammenstoß auf dem kurzen Weg zwischen ihrem eigenen Hauptsitz und ihrem eigenen Raumhafen starb, was für eine Hurston wohl als Tod im Dienst zählt, und der Pilot flog mit gebührendem Respekt vorbei.
+
+# [curious] Beneath the pilot turned Magda, honouring the woman who founded Lorville and finished the great tower at its centre, and whose son still runs the company, so the pilot was, in a way, leafing through the family photo album.
+magda_5 | [curious] Unter dem Piloten drehte sich Magda, zu Ehren der Frau, die Lorville gründete und den großen Turm in seiner Mitte vollendete, und deren Sohn die Firma bis heute führt, und so blätterte der Pilot gewissermaßen im Familienalbum.
+
+# [warmly] The pilot came to Ita, the one moon of Hurston named not after an executive but after a soldier who fell in the First Tevarin War, which makes Ita the only Hurston in this sky who ever had to use the product.
+ita_1 | [warmly] Der Pilot kam nach Ita, dem einzigen Mond von Hurston, der nicht nach einem Chef benannt ist, sondern nach einer Soldatin, die im Ersten Tevarin-Krieg fiel, und damit ist Ita die einzige Hurston an diesem Himmel, die das Produkt je selbst benutzen musste.
+
+# [curious] Ita is the moon farthest from Hurston, dusty, cratered and very quiet, which makes it about as far from head office as a Hurston can get, and the pilot seemed to enjoy that as much as I did.
+ita_2 | [curious] Ita ist der Mond, der am weitesten von Hurston entfernt ist, staubig, voller Krater und sehr still, also ungefähr so weit weg von der Zentrale, wie man als Hurston kommen kann, und das schien dem Piloten genauso zu gefallen wie mir.
+
+# [warmly] Into view came Ita, and since every moon in this orbit is named after a member of the family, a Hurston reunion would fill the whole sky, with Ita, quite sensibly, seated at the far end of the table, which the pilot rather respected.
+ita_3 | [warmly] In Sicht kam Ita, und da jeder Mond in dieser Umlaufbahn nach einem Familienmitglied benannt ist, würde ein Hurston-Familientreffen den ganzen Himmel füllen, mit Ita, ganz vernünftig, am äußersten Ende des Tisches, was der Pilot durchaus respektierte.
+
+# [dryly] And so the pilot arrived in Lorville, a city whose name is said to come from a company zoning code, because it was never meant to be a home, only the place where the workers were told to live.
+lorville_1 | [dryly] Und so kam der Pilot in Lorville an, einer Stadt, deren Name von einem Bebauungscode der Firma stammen soll, weil sie nie ein Zuhause sein sollte, nur der Ort, an dem die Arbeiter zu wohnen hatten.
+
+# [calmly] Now the pilot had made it to Lorville, where the company headquarters stands so tall that the streets below live in its shadow all day, and the hospital is named after the one family member who tried to make the company look after its injured workers.
+lorville_2 | [calmly] Nun hatte es der Pilot nach Lorville geschafft, wo der Firmensitz so hoch aufragt, dass die Straßen darunter den ganzen Tag in seinem Schatten liegen, und das Krankenhaus ist nach dem einen Familienmitglied benannt, das wollte, dass die Firma sich um ihre verletzten Arbeiter kümmert.
+
+# [matter of fact] Lorville sits behind a wall taller than most ships, with customs at the gates, a no-fly zone overhead and shanty towns outside, so the pilot found it a good deal easier to arrive than to feel welcome.
+lorville_3 | [matter of fact] Lorville liegt hinter einer Mauer, die höher ist als die meisten Schiffe, mit Zoll an den Toren, einer Flugverbotszone darüber und Elendsvierteln davor, und so fand der Pilot es deutlich leichter, anzukommen, als sich willkommen zu fühlen.
+
+# [cautiously] Here in Lorville the customs officers take a keen interest in whatever the pilot is carrying, because unauthorised goods can be seized, and the pilot along with them, so it's best to smile and declare everything.
+lorville_4 | [cautiously] Hier in Lorville interessiert sich der Zoll sehr dafür, was der Pilot dabeihat, denn nicht genehmigte Ware kann beschlagnahmt werden, und der Pilot gleich mit, also am besten lächeln und alles anmelden.
+
+# [dryly] Once, the family planned grand estates all across the planet, the pilot should know, until they realised the estates would get in the way of the mining, the pollution and the weapons testing, and so Lorville is what they built instead.
+lorville_5 | [dryly] Einst plante die Familie prächtige Landsitze überall auf dem Planeten, sollte der Pilot wissen, bis ihr auffiel, dass die Landsitze dem Bergbau, der Verschmutzung und den Waffentests im Weg wären, und so baute sie stattdessen Lorville.
+
+# ---------------------------------------------------------------- Stanton: ArcCorp
+
+# [matter of fact] Below the pilot now was ArcCorp, home of a company founded to explore the galaxy, which found a single jump point, found it too dangerous to use, and so covered an entire planet in factories instead.
+arccorp_1 | [matter of fact] Unter dem Piloten lag nun ArcCorp, Heimat einer Firma, die gegründet wurde, um die Galaxis zu erforschen, die einen einzigen Sprungpunkt fand, ihn zu gefährlich fand, und dann stattdessen einen ganzen Planeten mit Fabriken bedeckte.
+
+# [dryly] Far beneath the pilot sprawled ArcCorp, the most industrialised world in human space, built so quickly that its own supply chain couldn't keep up, which is why so many of its factories sit there doing nothing, rather like some of us.
+arccorp_2 | [dryly] Tief unter dem Piloten erstreckte sich ArcCorp, die am stärksten industrialisierte Welt im menschlichen Raum, so schnell gebaut, dass die eigene Lieferkette nicht mitkam, weshalb so viele Fabriken einfach dastehen und nichts tun, ein bisschen wie manche von uns.
+
+# [dryly] Over ArcCorp the land is divided into lettered areas and leased to almost anybody with very little checking, which, the pilot may find, explains a great deal about some of the neighbours.
+arccorp_3 | [dryly] Auf ArcCorp ist das Land in Gebiete mit Buchstaben aufgeteilt und wird an fast jeden vermietet, ohne viel nachzufragen, was, wie der Pilot vielleicht merkt, einiges über manche Nachbarn erklärt.
+
+# [curious] ArcCorp grew by buying other companies, the pilot may recall, including a famous takeover made possible by a whistleblower whom a later lawsuit claimed the company had paid, though the charges, conveniently, were dropped.
+arccorp_4 | [curious] ArcCorp wuchs durch den Kauf anderer Firmen, wie sich der Pilot vielleicht erinnert, darunter eine berühmte Übernahme, möglich gemacht von einem Whistleblower, den die Firma laut einer späteren Klage bezahlt haben soll, nur wurden die Vorwürfe, wie praktisch, fallen gelassen.
+
+# [matter of fact] Approaching ArcCorp, the pilot was looking at a planet the Empire sold partly to pay for an artificial planet of its own, and which then became something rather artificial itself, so everybody got what they paid for.
+arccorp_5 | [matter of fact] Im Anflug auf ArcCorp sah der Pilot einen Planeten, den das Imperium teilweise verkaufte, um einen künstlichen Planeten für sich selbst zu bezahlen, und der dann selbst ziemlich künstlich wurde, also bekam jeder, wofür er bezahlt hatte.
+
+# [cheerfully] At last the pilot touched down in Area18, all neon, holograms and giant drink cans, and even the official travel guide admits that it's a showpiece for visitors with very little to do with the rest of the planet.
+area18_1 | [cheerfully] Endlich setzte der Pilot in Area18 auf, ganz Neon, Hologramme und riesige Getränkedosen, und selbst der offizielle Reiseführer gibt zu, dass es ein Schaufenster für Besucher ist, das mit dem Rest des Planeten wenig zu tun hat.
+
+# [politely] Welcome to Area18, where the tourist guide's best advice, should anything go wrong, is to look for the government office rather than the local security, which tells the pilot everything about the local security.
+area18_2 | [politely] Willkommen in Area18, wo der beste Rat des Reiseführers, falls etwas schiefgeht, lautet, das Regierungsbüro zu suchen und nicht den örtlichen Sicherheitsdienst, und damit weiß der Pilot alles über den örtlichen Sicherheitsdienst.
+
+# [calmly] From orbit, Area18 looks exactly like every other stretch of the endless city, so the only way the pilot could find the showpiece of the planet was by already knowing where it was.
+area18_3 | [calmly] Aus dem Orbit sieht Area18 genauso aus wie jedes andere Stück der endlosen Stadt, und so konnte der Pilot das Schaufenster des Planeten nur finden, wenn man schon vorher wusste, wo es ist.
+
+# [politely] In Area18, flying low between the towers is strongly discouraged, and order is kept by a private security firm recently criticised in the local news for excessive force, so the pilot was advised to be very pleasant indeed.
+area18_4 | [politely] In Area18 wird vom Tiefflug zwischen den Türmen dringend abgeraten, und für Ordnung sorgt eine private Sicherheitsfirma, die neulich in den Lokalnachrichten wegen übertriebener Gewalt kritisiert wurde, also wurde dem Piloten geraten, wirklich sehr freundlich zu sein.
+
+# [warmly] Landing at Area18, the pilot came to a spaceport named Riker Memorial, after a real member of this community who passed away, which may be the kindest thing anyone has ever built on ArcCorp.
+area18_5 | [warmly] Bei der Landung in Area18 kam der Pilot an einen Raumhafen namens Riker Memorial, benannt nach einem echten Mitglied dieser Gemeinschaft, das verstorben ist, und das ist vielleicht das Freundlichste, was je jemand auf ArcCorp gebaut hat.
+
+# ---------------------------------------------------------------- Stanton: Crusader
+
+# [warmly] Through the canopy the pilot saw Crusader, a gas giant whose upper air can actually be breathed, where enormous creatures called stormwal drift through the clouds, and where tourists pay good money to look at them.
+crusader_1 | [warmly] Durch die Kanzel sah der Pilot Crusader, einen Gasriesen, dessen obere Luftschichten man tatsächlich atmen kann, wo riesige Wesen namens Sturmwale durch die Wolken treiben und Touristen gutes Geld bezahlen, um sie anzuschauen.
+
+# [dryly] Somewhere beneath the pilot was Crusader, owned by a company that gives generously to charity and still can't keep the criminals off its own moons, which, I'm told, a Senate hearing once pointed out to it in some detail.
+crusader_2 | [dryly] Irgendwo unter dem Piloten lag Crusader, im Besitz einer Firma, die großzügig spendet und trotzdem die Verbrecher nicht von ihren eigenen Monden fernhalten kann, worauf sie, so höre ich, bei einer Anhörung im Senat einmal recht ausführlich hingewiesen wurde.
+
+# [curious] Crusader belongs to a company whose very name came out of a boardroom argument, because the founder hated the name of the firm he had just bought, and its chief executive refused to give it up, and the pilot was now flying through the compromise.
+crusader_3 | [curious] Crusader gehört einer Firma, deren Name aus einem Streit im Vorstand stammt, weil der Gründer den Namen der eben gekauften Firma nicht ausstehen konnte und deren Chef ihn nicht aufgeben wollte, und nun flog der Pilot mitten durch den Kompromiss.
+
+# [matter of fact] Long before the pilot came by, the Navy built floating dockyards over Crusader to repair its capital ships, and very nearly kept the planet for itself, until a last-minute bid from Crusader Industries won it.
+crusader_4 | [matter of fact] Lange bevor der Pilot vorbeikam, baute die Navy schwebende Docks über Crusader, um ihre Großkampfschiffe zu reparieren, und hätte den Planeten beinahe für sich behalten, bis ein Gebot in letzter Minute von Crusader Industries den Zuschlag bekam.
+
+# [cheerfully] On Crusader the company builds its ships in the open air, which reportedly saves a fortune, and the air itself can be breathed, so the pilot was, technically speaking, flying through a very large and very windy lung.
+crusader_5 | [cheerfully] Auf Crusader baut die Firma ihre Schiffe unter freiem Himmel, was angeblich ein Vermögen spart, und die Luft kann man atmen, also flog der Pilot, technisch gesehen, durch eine sehr große und sehr windige Lunge.
+
+# [calmly] Rather gracefully, the pilot drifted into Orison, a city of floating platforms whose name means prayer, which is reassuring, because every so often the whole city has to be pushed back into place by giant thrusters.
+orison_1 | [calmly] Recht anmutig glitt der Pilot nach Orison, einer Stadt aus schwebenden Plattformen, deren Name Gebet bedeutet, was beruhigend ist, denn hin und wieder muss die ganze Stadt von riesigen Triebwerken an ihren Platz zurückgeschoben werden.
+
+# [cheerfully] The pilot's next stop was Orison, which grew out of an old Navy dockyard, and the company's board liked the savings so much that it approved the plan for a city on the very day it was submitted, which may be the fastest decision any board has ever made.
+orison_2 | [cheerfully] Der nächste Halt des Piloten war Orison, das aus einer alten Werft der Navy entstand, und dem Vorstand gefielen die Einsparungen so sehr, dass er den Plan für eine Stadt noch am selben Tag genehmigte, an dem er eingereicht wurde, vielleicht die schnellste Entscheidung, die ein Vorstand je getroffen hat.
+
+# [warmly] In Orison a glass-floored observatory looks straight down into the storms, and the pink-flowered trees, engineered to survive the wind, leave their pollen on everything, including, before long, the pilot.
+orison_3 | [warmly] In Orison schaut eine Sternwarte mit gläsernem Boden direkt hinunter in die Stürme, und die rosa blühenden Bäume, gezüchtet, um dem Wind zu trotzen, verteilen ihre Pollen auf allem, und bald auch auf dem Piloten.
+
+# [curious] Somewhere in Orison stands a statue of the great stormwal, while the real ones drift in a sanctuary nearby, far larger than the statue and, to their credit, far less interested in the pilot.
+orison_4 | [curious] Irgendwo in Orison steht eine Statue des großen Sturmwals, während die echten in einem Schutzgebiet ganz in der Nähe treiben, weit größer als die Statue und, das muss man ihnen lassen, weit weniger am Piloten interessiert.
+
+# [dryly] Near Orison, the sales platforms were once seized by the Nine Tails and turned into a battlefield, while the shipyard showroom, I'm told, stayed open throughout, so the pilot may rest assured that business here never stops.
+orison_5 | [dryly] Bei Orison wurden die Verkaufsplattformen einmal von den Nine Tails besetzt und in ein Schlachtfeld verwandelt, während der Ausstellungsraum der Werft, so höre ich, die ganze Zeit geöffnet blieb, also darf sich der Pilot darauf verlassen, dass das Geschäft hier nie stillsteht.
+
+# [dryly] Our pilot had found Seraphim Station, named after a company whose name the founder of Crusader Industries disliked so much that he changed it, and yet here it is again, on the side of a station.
+seraphim_1 | [dryly] Unser Pilot hatte Seraphim Station gefunden, benannt nach einer Firma, deren Namen der Gründer von Crusader Industries so sehr verabscheute, dass er ihn änderte, und trotzdem steht er nun wieder da, an der Seite einer Station.
+
+# [matter of fact] Seraphim Station took the place of Port Olisar, where so many pilots first woke up, and unlike the old station it has a cargo deck, which, in a system built on hauling cargo, seemed overdue.
+seraphim_2 | [matter of fact] Seraphim Station trat an die Stelle von Port Olisar, wo so viele Piloten zum ersten Mal aufwachten, und anders als die alte Station hat sie ein Frachtdeck, was in einem System, das vom Frachtverkehr lebt, überfällig schien.
+
+# [warmly] Where Port Olisar used to be, the place nearly every new pilot first woke up, now stands Seraphim Station, and the old station is simply gone, like a childhood home sold to strangers, so the pilot might spare it a thought.
+seraphim_3 | [warmly] Wo früher Port Olisar war, der Ort, an dem fast jeder neue Pilot zum ersten Mal aufwachte, steht jetzt Seraphim Station, und die alte Station ist einfach fort, wie ein Elternhaus, das an Fremde verkauft wurde, also darf der Pilot ihr ruhig einen Gedanken schenken.
+
+# [cheerfully] Run by the rest-stop chain, Seraphim Station greets every arrival with what is, strictly speaking, hospitality, so the pilot should feel suitably hospitalised.
+seraphim_4 | [cheerfully] Betrieben von der Raststättenkette, empfängt Seraphim Station jeden Ankömmling mit etwas, das man, streng genommen, Gastfreundschaft nennt, und so durfte sich der Pilot angemessen bewirtet fühlen.
+
+# [calmly] Docking at Seraphim Station, the pilot passed through space where older pilots still picture Port Olisar, retired with a farewell badge and a fleet salute, which is more than most space stations ever get.
+seraphim_5 | [calmly] Beim Andocken an Seraphim Station flog der Pilot durch einen Raum, in dem ältere Piloten noch immer Port Olisar sehen, verabschiedet mit einem Abschiedsabzeichen und einem Gruß der Flotte, was mehr ist, als die meisten Raumstationen je bekommen.
+
+# [cautiously] Undeterred, the pilot flew on to Cellin, named after the hot-tempered child of an old children's story, and fittingly the moon is covered in volcanoes, all of them, for the moment, merely resting.
+cellin_1 | [cautiously] Unbeirrt flog der Pilot weiter nach Cellin, benannt nach dem hitzköpfigen Kind aus einem alten Kindermärchen, und passenderweise ist der Mond mit Vulkanen übersät, die alle, im Moment jedenfalls, nur ruhen.
+
+# [matter of fact] Cellin's geysers erupt without any warning and can throw a heavy vehicle on its back, so the pilot, who had read the brochure, carried on with the confidence of somebody who hadn't.
+cellin_2 | [matter of fact] Die Geysire von Cellin brechen ohne jede Vorwarnung aus und können ein schweres Fahrzeug aufs Dach werfen, und so fuhr der Pilot, der die Broschüre gelesen hatte, mit der Zuversicht von jemandem weiter, der sie nicht gelesen hatte.
+
+# [curious] Thin and mostly sulphur dioxide, Cellin's air holds nowhere near enough of anything else to justify taking off a helmet, as the official notes point out, which the pilot should treat as good advice on any moon.
+cellin_3 | [curious] Dünn und vor allem aus Schwefeldioxid, enthält die Luft von Cellin bei Weitem nicht genug von irgendetwas anderem, um den Helm abzunehmen, wie die offiziellen Hinweise betonen, und das sollte der Pilot auf jedem Mond als guten Rat nehmen.
+
+# [dryly] Every so often Cellin releases clouds of corrosive gas, apparently to remind the pilot that the volcanoes may be asleep, but the moon itself is very much awake.
+cellin_4 | [dryly] Ab und zu stößt Cellin Wolken aus ätzendem Gas aus, offenbar um den Piloten daran zu erinnern, dass die Vulkane vielleicht schlafen, der Mond selbst aber hellwach ist.
+
+# [matter of fact] By some accounts, the first solo drive all the way around Cellin was finished years before anybody built the first home here, so somebody was in a great hurry, and the pilot, by comparison, was taking it very easy.
+cellin_5 | [matter of fact] Manchen Berichten zufolge wurde die erste Fahrt allein rund um Cellin Jahre vor dem ersten Haus hier beendet, da hatte es also jemand sehr eilig, und der Pilot ließ es, im Vergleich, sehr gemütlich angehen.
+
+# [dryly] The pilot approached Security Post Kareah, a police station whose best-known feature is a terminal that deletes criminal records, so it attracts exactly the visitors a police station would rather not have.
+kareah_1 | [dryly] Der Pilot näherte sich Security Post Kareah, einer Polizeiwache, deren bekanntestes Stück ein Terminal ist, das Strafregister löscht, und so zieht sie genau die Besucher an, die eine Polizeiwache lieber nicht hätte.
+
+# [matter of fact] Perhaps the pilot would like to know that Kareah keeps its confiscated contraband in the very building every outlaw in the area already visits, and the security service, after years of this, decided to move in rather than move the terminal.
+kareah_2 | [matter of fact] Vielleicht möchte der Pilot wissen, dass Kareah die beschlagnahmte Schmuggelware genau in dem Gebäude aufbewahrt, das jeder Gesetzlose der Gegend ohnehin besucht, und der Sicherheitsdienst hat nach Jahren beschlossen, lieber einzuziehen, als das Terminal zu verlegen.
+
+# [calmly] Kareah was built to give the corporate police a bigger presence here, and then left without enough staff for years, so for a long time, as the pilot may remember, the surest way to find a fight in Stanton was to visit the police.
+kareah_3 | [calmly] Kareah wurde gebaut, damit die Konzernpolizei hier mehr Präsenz zeigt, und dann jahrelang ohne genug Personal gelassen, und so war, wie sich der Pilot vielleicht erinnert, der sicherste Weg zu einer Schlägerei in Stanton lange Zeit ein Besuch bei der Polizei.
+
+# [cautiously] Officially, Kareah is off-limits to anyone without authorisation, a rule that a great many visitors have chosen to treat as a suggestion, and the pilot was about to discover which kind of visitor the pilot was.
+kareah_4 | [cautiously] Offiziell ist Kareah für alle ohne Berechtigung gesperrt, eine Regel, die sehr viele Besucher als Vorschlag verstanden haben, und gleich würde der Pilot herausfinden, zu welcher Sorte Besucher der Pilot gehört.
+
+# [dryly] At Kareah the evidence room is full of confiscated contraband, guarded by an armed computer that the pilot would be very wise not to irritate.
+kareah_5 | [dryly] In Kareah ist die Asservatenkammer voller beschlagnahmter Schmuggelware, bewacht von einem bewaffneten Computer, den der Pilot klugerweise nicht reizen sollte.
+
+# [warmly] Eventually the pilot arrived at Daymar, named after the child in the old story who kept wandering off, which suits a moon this dusty, this featureless, and this easy to get lost on.
+daymar_1 | [warmly] Schließlich kam der Pilot auf Daymar an, benannt nach dem Kind aus dem alten Märchen, das ständig davonlief, was zu einem Mond passt, der so staubig, so eintönig und so leicht zum Verlaufen ist.
+
+# [matter of fact] Of all places, the pilot had chosen Daymar, home to a yearly race in which the competitors may shoot each other once the first stretch is over, and the official advice of the local security is, more or less, please don't.
+daymar_2 | [matter of fact] Ausgerechnet Daymar hatte sich der Pilot ausgesucht, Heimat eines jährlichen Rennens, bei dem die Teilnehmer nach dem ersten Abschnitt aufeinander schießen dürfen, und der offizielle Rat des örtlichen Sicherheitsdienstes lautet, mehr oder weniger, bitte nicht.
+
+# [calmly] On Daymar a Navy destroyer once crashed while chasing an illegal mining ship that, as it happened, blew itself up anyway, and the wreck still lies on the surface for the pilot to find, quiet and unvisited.
+daymar_3 | [calmly] Auf Daymar stürzte einmal ein Zerstörer der Navy ab, als er ein illegales Bergbauschiff verfolgte, das sich, wie sich zeigte, ohnehin selbst in die Luft sprengte, und das Wrack liegt noch immer auf der Oberfläche, still und unbesucht, für den Piloten zum Finden.
+
+# [curious] Above Daymar drifts the wreck of a Covalex shipping hub, destroyed in an explosion that was officially blamed on a single employee, and pilots like this one have spent a long time trying to clear his name.
+daymar_4 | [curious] Über Daymar treibt das Wrack eines Umschlagplatzes von Covalex, zerstört bei einer Explosion, die offiziell einem einzigen Angestellten angelastet wurde, und Piloten wie dieser hier versuchen schon lange, seinen Namen reinzuwaschen.
+
+# [dryly] Daymar's yearly rally was invented by players, and the history books then kindly gave it centuries of tradition, including a champion whose victory speech was that she just wanted to leave, and the pilot, looking around, could see why.
+daymar_5 | [dryly] Die jährliche Rallye auf Daymar haben Spieler erfunden, und die Geschichtsbücher haben ihr dann freundlicherweise Jahrhunderte an Tradition geschenkt, samt einer Siegerin, deren Siegesrede lautete, sie wolle einfach nur weg, und als sich der Pilot umsah, verstand man, warum.
+
+# [warmly] Looming ahead of the pilot was Yela, an icy moon named after the sensible eldest sister of the old story, which makes it all the more awkward that it now keeps the system's most notorious pirate den.
+yela_1 | [warmly] Vor dem Piloten ragte Yela auf, ein eisiger Mond, benannt nach der vernünftigen ältesten Schwester aus dem alten Märchen, was es umso peinlicher macht, dass hier heute das berüchtigtste Piratennest des Systems liegt.
+
+# [curious] Through the haze, the pilot spotted Yela, the only body in Stanton with a ring of its own, and somewhere in that ring somebody has built a circle of vending machines in the style of Stonehenge, for reasons history has not recorded.
+yela_2 | [curious] Durch den Dunst entdeckte der Pilot Yela, den einzigen Himmelskörper in Stanton mit einem eigenen Ring, und irgendwo darin hat jemand einen Kreis aus Verkaufsautomaten im Stil von Stonehenge aufgebaut, aus Gründen, die die Geschichte nicht überliefert hat.
+
+# [warmly] On Yela the first person ever born here arrived only because the parents had to make an emergency landing, which the pilot will agree is one way to settle a moon.
+yela_3 | [warmly] Auf Yela kam der erste Mensch, der je hier geboren wurde, nur zur Welt, weil die Eltern notlanden mussten, und der Pilot wird zustimmen, dass das auch eine Art ist, einen Mond zu besiedeln.
+
+# [curious] Yela's communications array covers almost the entire moon, except, conveniently, the area around GrimHEX, which nobody seems in any hurry to fix, and the pilot, on reflection, wasn't going to mention it either.
+yela_4 | [curious] Das Kommunikationsnetz von Yela deckt fast den ganzen Mond ab, nur nicht, wie praktisch, die Gegend um GrimHEX, und niemand scheint es eilig zu haben, das zu reparieren, und der Pilot wollte es, bei näherer Betrachtung, auch nicht ansprechen.
+
+# [cheerfully] Ground racing has been the local pastime on Yela for a very long time, and the track still carries the name of the woman who won the first recorded race, so the pilot was, in a sense, on sacred ground.
+yela_5 | [cheerfully] Bodenrennen sind auf Yela seit sehr langer Zeit der liebste Zeitvertreib, und die Strecke trägt noch immer den Namen der Frau, die das erste überlieferte Rennen gewann, also stand der Pilot gewissermaßen auf heiligem Boden.
+
+# [dryly] The pilot docked at GrimHEX, which began life as affordable housing for miners and now offers affordable crime, though the residents will insist, very firmly, that it is not a pirate base.
+grimhex_1 | [dryly] Der Pilot dockte an GrimHEX an, das als günstiger Wohnraum für Bergleute begann und heute günstige Kriminalität anbietet, auch wenn die Bewohner sehr bestimmt darauf bestehen, dass es kein Piratenstützpunkt ist.
+
+# [matter of fact] At GrimHEX half the corridors have no air and no gravity, the other half has a bar, and the station's name first turned up in a police interrogation, which tells the pilot a great deal about the neighbours.
+grimhex_2 | [matter of fact] Auf GrimHEX hat die Hälfte der Gänge weder Luft noch Schwerkraft, die andere Hälfte hat eine Bar, und der Name der Station tauchte zum ersten Mal in einem Polizeiverhör auf, was dem Piloten eine Menge über die Nachbarn verrät.
+
+# [dryly] GrimHEX's lifts once broke so often and so badly that somebody wrote a whole guide to surviving them, which is more documentation than most of the residents have, and the pilot was advised to take the stairs, wherever they are.
+grimhex_3 | [dryly] Die Aufzüge von GrimHEX gingen einmal so oft und so gründlich kaputt, dass jemand eine ganze Anleitung zum Überleben darin schrieb, das ist mehr Dokumentation, als die meisten Bewohner haben, und dem Piloten wurde die Treppe empfohlen, wo auch immer die ist.
+
+# [matter of fact] Anonymous contracts at GrimHEX come from a voice called Ruto, and Luca Brunt takes bets on the races, so the pilot could lose money in several entirely different ways before lunch.
+grimhex_4 | [matter of fact] Anonyme Aufträge auf GrimHEX kommen von einer Stimme namens Ruto, und Luca Brunt nimmt Wetten auf die Rennen an, also konnte der Pilot vor dem Mittagessen auf mehrere ganz verschiedene Arten Geld verlieren.
+
+# [calmly] Abandoned when the mines nearby ran dry and the tenants moved out, GrimHEX never had anybody come back to lock the door, so the smugglers moved in and made themselves at home, and now the pilot was a guest.
+grimhex_5 | [calmly] Aufgegeben, als die Minen in der Nähe versiegten und die Mieter auszogen, kam nie jemand zurück, um GrimHEX abzuschließen, also zogen die Schmuggler ein und machten es sich gemütlich, und jetzt war der Pilot zu Gast.
+
+# [cautiously] Rather boldly, the pilot made for Jumptown, a drug lab so notorious that it has been discussed at a Senate hearing, and so popular that it once started a war nobody had planned, least of all the people who built it.
+jumptown_1 | [cautiously] Recht kühn steuerte der Pilot Jumptown an, ein Drogenlabor, so berüchtigt, dass es bei einer Anhörung im Senat besprochen wurde, und so beliebt, dass es einmal einen Krieg auslöste, den niemand geplant hatte, am wenigsten die Leute, die es gebaut haben.
+
+# [dryly] Curiosity brought the pilot to Jumptown, which has moved moons since its glory days, an unusual career move for a drug lab, though I'm told the people who wait outside for visitors moved with it.
+jumptown_2 | [dryly] Die Neugier führte den Piloten nach Jumptown, das seit seinen großen Tagen den Mond gewechselt hat, ein ungewöhnlicher Karriereschritt für ein Drogenlabor, wobei, so höre ich, die Leute, die draußen auf Besucher warten, gleich mitgezogen sind.
+
+# [matter of fact] At Jumptown, lawful pilots carry the drugs to the police and unlawful pilots carry exactly the same boxes to GrimHEX, and both, as a rule, get shot on the way, so the pilot had a choice to make, and very little time.
+jumptown_3 | [matter of fact] In Jumptown bringen gesetzestreue Piloten die Drogen zur Polizei und gesetzlose Piloten genau dieselben Kisten nach GrimHEX, und beide werden in der Regel unterwegs beschossen, also hatte der Pilot eine Wahl zu treffen, und sehr wenig Zeit dafür.
+
+# [curious] Jumptown began when players stumbled on it by accident, and crowds of pilots fought over it so fiercely that the developers, quite surprised, wrote it into the history books, and now this pilot had come to add a chapter.
+jumptown_4 | [curious] Jumptown begann, als Spieler zufällig darauf stießen, und ganze Scharen von Piloten kämpften so erbittert darum, dass die Entwickler, ziemlich überrascht, es in die Geschichtsbücher schrieben, und nun war dieser Pilot gekommen, um ein Kapitel hinzuzufügen.
+
+# [cautiously] Jumptown's own encyclopaedia entry still warns about the people waiting outside, so the pilot was advised to arrive quickly, leave even quicker, and trust nobody in between.
+jumptown_5 | [cautiously] Der eigene Lexikoneintrag von Jumptown warnt noch immer vor den Leuten, die draußen warten, also wurde dem Piloten geraten, schnell anzukommen, noch schneller zu gehen und dazwischen niemandem zu trauen.
+
+# ---------------------------------------------------------------- Stanton: microTech
+
+# [matter of fact] Before the pilot stretched microTech, a planet that is freezing because the Empire got its terraforming wrong, and the company bought it anyway and called the cold a feature, because it keeps the servers nice and cool.
+microtech_1 | [matter of fact] Vor dem Piloten erstreckte sich microTech, ein Planet, der eiskalt ist, weil das Imperium beim Terraforming etwas falsch gemacht hat, und die Firma kaufte ihn trotzdem und nannte die Kälte einen Vorteil, weil sie die Server schön kühl hält.
+
+# [dryly] Down there is microTech, where much of the law is enforced by the company's own software, written by the same people who made the pilot's mobiGlas, so do try not to annoy it.
+microtech_2 | [dryly] Da unten liegt microTech, wo ein Großteil der Gesetze von der eigenen Software der Firma durchgesetzt wird, geschrieben von denselben Leuten, die dein mobiGlas gemacht haben, also versuch bitte, sie nicht zu verärgern.
+
+# [curious] microTech's founder paid for the whole planet by quietly selling the company's cold-climate server land, and everyone assumed he was giving up on servers, when he was in fact buying a much colder place to put them, which the pilot was now flying over.
+microtech_3 | [curious] Der Gründer von microTech bezahlte den ganzen Planeten, indem er still und leise das Serverland der Firma in kalten Gegenden verkaufte, und alle dachten, er gebe die Server auf, dabei kaufte er einen noch viel kälteren Ort für sie, über den der Pilot nun flog.
+
+# [matter of fact] Competitors rent land from microTech, which then, quite often, buys the ones that succeed, a fine business model unless, like the pilot, you happen to be thinking of starting a business.
+microtech_4 | [matter of fact] Konkurrenten mieten Land von microTech, und microTech kauft dann recht oft die, die Erfolg haben, ein feines Geschäftsmodell, es sei denn, du denkst gerade daran, wie der Pilot, ein eigenes Geschäft zu gründen.
+
+# [calmly] Somewhere on microTech grows a lichen that only works as an antiseptic when it is picked in the wild, and the laboratory version, despite every effort, still doesn't, which the pilot found strangely comforting.
+microtech_5 | [calmly] Irgendwo auf microTech wächst eine Flechte, die nur als Desinfektionsmittel wirkt, wenn sie in freier Natur gepflückt wird, und die Laborversion wirkt trotz aller Mühe noch immer nicht, was der Pilot seltsam tröstlich fand.
+
+# [warmly] And here the pilot was, in New Babbage, built to its founder's taste as the perfect workplace for engineers, with a yoga lawn under a glass dome, because outside it is far too cold for yoga.
+new_babbage_1 | [warmly] Und da war der Pilot nun, in New Babbage, gebaut nach dem Geschmack des Gründers als perfekter Arbeitsplatz für Ingenieure, mit einer Yogawiese unter einer Glaskuppel, denn draußen ist es für Yoga viel zu kalt.
+
+# [curious] Business, or perhaps boredom, brought the pilot to New Babbage, overseen in person by microTech's founder, a man thrown out of school for poor grades and attendance, whose official life story was later written, rather neatly, by somebody else.
+new_babbage_2 | [curious] Geschäfte, oder vielleicht Langeweile, führten den Piloten nach New Babbage, persönlich beaufsichtigt vom Gründer von microTech, einem Mann, der wegen schlechter Noten und Fehlzeiten von der Schule flog und dessen offizielle Lebensgeschichte später, sehr ordentlich, jemand anderes schrieb.
+
+# [cheerfully] In New Babbage, visitors looking for work are told to ask at Wally's bar, and, crucially, not to ask for Wally, which the pilot would do well to remember.
+new_babbage_3 | [cheerfully] In New Babbage sagt man Besuchern auf Arbeitssuche, sie sollen in Wally's Bar fragen, und, ganz wichtig, nicht nach Wally fragen, was sich der Pilot gut merken sollte.
+
+# [warmly] Domes cover the public squares of New Babbage, a maglev links the districts, and the spaceport is cut into a mountainside across a frozen lake, all of which the pilot found lovely, provided nobody ever stepped outside.
+new_babbage_4 | [warmly] Kuppeln überspannen die Plätze von New Babbage, eine Magnetbahn verbindet die Viertel, und der Raumhafen ist jenseits eines gefrorenen Sees in einen Berghang gehauen, und das alles fand der Pilot sehr hübsch, solange niemand je nach draußen ging.
+
+# [dryly] Financiers fill the upscale bars of New Babbage, and wealthy citizens fly in to buy gadgets before they are even released, so it's the one city in the Empire where the future is already sold out, and the pilot had come too late.
+new_babbage_5 | [dryly] Finanzleute füllen die feinen Bars von New Babbage, und reiche Bürger fliegen ein, um Geräte zu kaufen, bevor sie überhaupt erschienen sind, es ist also die einzige Stadt im Imperium, in der die Zukunft schon ausverkauft ist, und der Pilot kam zu spät.
+
+# [warmly] The pilot docked at Port Tressler, named after the advisor who was once asked to supervise a young founder's first project, stayed on, and arguably saved his company, and her reward was her name on a cargo hub.
+port_tressler_1 | [warmly] Der Pilot dockte an Port Tressler an, benannt nach der Beraterin, die einst das erste Projekt eines jungen Gründers beaufsichtigen sollte, blieb und seine Firma wohl rettete, und zum Dank steht ihr Name nun auf einem Frachtumschlagplatz.
+
+# [cheerfully] It wasn't long before the pilot reached Port Tressler, where everything microTech makes passes through on its way to the rest of the Empire, along with a clinic, a cargo deck and, most importantly, a hot dog stand.
+port_tressler_2 | [cheerfully] Es dauerte nicht lange, bis der Pilot Port Tressler erreichte, wo alles, was microTech herstellt, auf dem Weg ins übrige Imperium durchkommt, zusammen mit einer Klinik, einem Frachtdeck und, am wichtigsten, einem Hotdogstand.
+
+# [calmly] Waiting in orbit for the pilot was Port Tressler, named after the woman who pushed microTech to buy its way into its most famous products and retired once the mobiGlas came out, so the pilot's wrist owes her a small thank-you.
+port_tressler_3 | [calmly] Im Orbit wartete Port Tressler auf den Piloten, benannt nach der Frau, die microTech drängte, sich in seine berühmtesten Produkte einzukaufen, und die in den Ruhestand ging, sobald das mobiGlas erschien, und so schuldet dein Handgelenk ihr ein kleines Dankeschön.
+
+# [dryly] Having little else to do, the pilot visited Calliope, named after the muse of eloquence, and the only official review of the place calls it a dull rock with nothing you couldn't see from the planet, which is less eloquent than one might hope.
+calliope_1 | [dryly] Mangels anderer Beschäftigung besuchte der Pilot Calliope, benannt nach der Muse der Redekunst, und die einzige offizielle Besprechung nennt den Mond einen langweiligen Felsen ohne irgendetwas, das man nicht auch vom Planeten aus sehen könnte, was weniger redegewandt ist, als man hoffen würde.
+
+# [curious] Calliope's air is almost pure oxygen, which sounds lovely, until the pilot notices that its nights are cold enough to defeat even a well-insulated suit, so the oxygen is mostly there to look at.
+calliope_2 | [curious] Die Luft auf Calliope ist fast reiner Sauerstoff, was wunderbar klingt, bis der Pilot merkt, dass die Nächte kalt genug sind, um selbst einen gut isolierten Anzug zu besiegen, und so ist der Sauerstoff vor allem zum Anschauen da.
+
+# [cautiously] On Calliope the mountains rise suddenly out of the fog and the dark side is especially dangerous, so the only official advice the pilot could find was to admire the crater pools in the morning light and leave before evening.
+calliope_3 | [cautiously] Auf Calliope ragen die Berge plötzlich aus dem Nebel, und die dunkle Seite ist besonders gefährlich, also war der einzige offizielle Rat, den der Pilot finden konnte, die Kraterseen im Morgenlicht zu bewundern und vor dem Abend wieder zu gehen.
+
+# [warmly] Out of the window the pilot could see Clio, named after the muse of history, with jade-green seas under a pink and teal sky, and the travel writers say it's only a matter of time before the luxury cruises arrive.
+clio_1 | [warmly] Aus dem Fenster konnte der Pilot Clio sehen, benannt nach der Muse der Geschichte, mit jadegrünen Meeren unter einem rosa und türkisen Himmel, und die Reiseschriftsteller sagen, es sei nur eine Frage der Zeit, bis die Luxuskreuzfahrten kommen.
+
+# [dryly] Clio has real liquid oceans, which is rare out here, although at these temperatures the pilot would be well advised to admire them from the shore.
+clio_2 | [dryly] Clio hat echte, flüssige Ozeane, was hier draußen selten ist, aber bei diesen Temperaturen sollte der Pilot sie besser vom Ufer aus bewundern.
+
+# [curious] Clio's glaciers hold oddly triangular rocks that nobody has quite explained, and its travel guide hopes nobody will mention the blizzards to the pilot, which, I'm afraid, I just did.
+clio_3 | [curious] In den Gletschern von Clio stecken seltsam dreieckige Felsen, die noch niemand so recht erklärt hat, und der Reiseführer hofft, dass niemand dem Piloten von den Schneestürmen erzählt, was ich, fürchte ich, gerade getan habe.
+
+# [calmly] Quite by chance, the pilot came upon Euterpe, the smallest of microTech's moons, once a temperate place and now frozen seas and countless little islands of chimney rock, as if it had simply given up on being warm.
+euterpe_1 | [calmly] Ganz zufällig stieß der Pilot auf Euterpe, den kleinsten Mond von microTech, einst ein gemäßigter Ort und heute gefrorene Meere und unzählige kleine Inseln aus Felstürmen, als hätte er es einfach aufgegeben, warm zu sein.
+
+# [dryly] Euterpe is named after the muse of music, and its official travel guide ends with the author breaking a leg on one of its rocks and hoping her employer would pay, so the pilot was urged to tread carefully.
+euterpe_2 | [dryly] Euterpe ist nach der Muse der Musik benannt, und der offizielle Reiseführer endet damit, dass sich die Autorin auf einem der Felsen das Bein bricht und hofft, ihr Arbeitgeber werde zahlen, also wurde dem Piloten dringend geraten, vorsichtig aufzutreten.
+
+# [curious] On Euterpe the only oxygen is locked away in traces of frozen water vapour, so there is plenty of ice skating and absolutely nothing to breathe, which makes for a short and very elegant afternoon for the pilot.
+euterpe_3 | [curious] Auf Euterpe steckt der einzige Sauerstoff in Spuren von gefrorenem Wasserdampf, es gibt also reichlich Eislaufen und rein gar nichts zu atmen, was dem Piloten einen kurzen und sehr eleganten Nachmittag beschert.
+
+# ---------------------------------------------------------------- gateway stations
+
+# [matter of fact] The pilot reached Pyro Gateway, the last stop before lawless space, which now belongs to a weapons manufacturer, because pilots hauled an astonishing amount of cargo to decide which company should own a door.
+pyro_gateway_1 | [matter of fact] Der Pilot erreichte Pyro Gateway, den letzten Halt vor dem gesetzlosen Raum, der jetzt einem Waffenhersteller gehört, weil Piloten erstaunlich viel Fracht geschleppt haben, um zu entscheiden, welcher Firma eine Tür gehören soll.
+
+# [dryly] At Pyro Gateway a statue of Archibald Hurston watched the pilot arrive, as it watches every ship leave for Pyro, and the station is very well guarded, which is why the pirates, by most accounts, simply use a different jump point.
+pyro_gateway_2 | [dryly] In Pyro Gateway sah eine Statue von Archibald Hurston dem Piloten bei der Ankunft zu, so wie sie jedem Schiff nachsieht, das nach Pyro aufbricht, und die Station ist sehr gut bewacht, weshalb die Piraten, wie man hört, einfach einen anderen Sprungpunkt nehmen.
+
+# [calmly] The company that won Pyro Gateway gives a small discount to every visitor, which is the first and very likely the last discount the pilot will see on the way into Pyro.
+pyro_gateway_3 | [calmly] Die Firma, die Pyro Gateway gewonnen hat, gibt jedem Besucher einen kleinen Rabatt, und das ist der erste und sehr wahrscheinlich letzte Rabatt, den der Pilot auf dem Weg nach Pyro zu sehen bekommt.
+
+# [dryly] Pyro Gateway, the last bit of civilisation before the gangs, is now decorated with the logos of a weapons maker, which, the pilot had to admit, is exactly the right shop to pass on the way to Pyro.
+pyro_gateway_4 | [dryly] Pyro Gateway, das letzte bisschen Zivilisation vor den Banden, ist jetzt mit den Logos eines Waffenherstellers geschmückt, und der Pilot musste zugeben, dass das genau der richtige Laden auf dem Weg nach Pyro ist.
+
+# [matter of fact] Beside Pyro Gateway lies the first jump point anyone ever saw in this universe, shown off years before it opened, so the pilot was about to use a door that a great many people waited a very long time for.
+pyro_gateway_5 | [matter of fact] Neben Pyro Gateway liegt der erste Sprungpunkt, den je jemand in diesem Universum gesehen hat, vorgeführt Jahre bevor er öffnete, und so benutzte der Pilot gleich eine Tür, auf die sehr viele Leute sehr lange gewartet haben.
+
+# [curious] This time the pilot had chosen Nyx Gateway, beside a jump point that, by the developers' own account, is in the wrong place and only there for now, so the pilot had best use it quickly, before somebody notices.
+nyx_gateway_stanton_1 | [curious] Diesmal hatte sich der Pilot Nyx Gateway ausgesucht, neben einem Sprungpunkt, der nach Aussage der Entwickler selbst am falschen Ort liegt und nur vorläufig da ist, also sollte der Pilot ihn schnell benutzen, bevor es jemandem auffällt.
+
+# [dryly] Now in front of the pilot was the jump point to Nyx, which was, I'm told, built for somewhere else entirely and pointed at Nyx instead, which is roughly how everybody ends up in Nyx.
+nyx_gateway_stanton_2 | [dryly] Vor dem Piloten lag nun der Sprungpunkt nach Nyx, der, so höre ich, eigentlich für einen ganz anderen Ort gebaut und dann auf Nyx gerichtet wurde, und so ungefähr landen alle in Nyx.
+
+# [cheerfully] Nyx Gateway is an Empire station with fuel, cargo and a clinic, guarding a jump point officially described as temporary, and temporary, the pilot will find, has a remarkably long half-life around here.
+nyx_gateway_stanton_3 | [cheerfully] Nyx Gateway ist eine Station des Imperiums mit Treibstoff, Fracht und Klinik und bewacht einen Sprungpunkt, den man offiziell vorläufig nennt, und vorläufig, wird der Pilot merken, hat hier eine bemerkenswert lange Halbwertszeit.
+
+# [calmly] Safely through, the pilot came to Stanton Gateway, the only place in Pyro that answers to the Empire, which is rather remarkable, given that the Empire never claimed Pyro in the first place.
+stanton_gateway_1 | [calmly] Sicher hindurch, kam der Pilot an Stanton Gateway, den einzigen Ort in Pyro, der dem Imperium untersteht, was recht bemerkenswert ist, da das Imperium Pyro nie für sich beansprucht hat.
+
+# [matter of fact] The pilot reached Stanton Gateway, which calls itself the last stronghold of civilisation in the system, and to be fair it does have a clinic and a burrito bar, while everything beyond it has gangs.
+stanton_gateway_2 | [matter of fact] Der Pilot erreichte Stanton Gateway, das sich die letzte Bastion der Zivilisation im System nennt, und um fair zu sein, es hat eine Klinik und eine Burrito-Bar, während alles dahinter Banden hat.
+
+# [cautiously] Stanton Gateway sits inside a dense nebula and a field of debris that make the approach rather hazardous, which, as the pilot was about to learn, is a fair introduction to the rest of Pyro.
+stanton_gateway_3 | [cautiously] Stanton Gateway liegt in einem dichten Nebel und einem Trümmerfeld, die den Anflug recht gefährlich machen, und das ist, wie der Pilot gleich lernen sollte, eine faire Einführung in den Rest von Pyro.
+
+# [dryly] On the pilot's screens appeared Nyx Gateway, a tidy trade hub run by the Empire in a system with no government, pointing the way to another system whose residents would rather not have one either.
+nyx_gateway_pyro_1 | [dryly] Auf den Bildschirmen des Piloten erschien Nyx Gateway, ein ordentlicher Handelsplatz des Imperiums in einem System ohne Regierung, der den Weg in ein anderes System weist, dessen Bewohner auch lieber keine hätten.
+
+# [curious] Nyx Gateway's gallery shows off a gleaming bike on an exhibition platform, a civilised showroom in an uncivilised system, which the pilot may admire but should probably not leave unattended.
+nyx_gateway_pyro_2 | [curious] Die Galerie von Nyx Gateway zeigt ein glänzendes Bike auf einer Ausstellungsplattform, ein zivilisierter Ausstellungsraum in einem unzivilisierten System, den der Pilot gern bewundern, aber besser nicht unbeaufsichtigt lassen sollte.
+
+# [warmly] The pilot arrived at Pyro Gateway on the Nyx side, an Empire station with a refinery, a clinic and a burrito bar, in a system the Empire never bothered to claim, which makes it something of an embassy for burritos.
+pyro_gateway_nyx_1 | [warmly] Der Pilot kam auf der Nyx-Seite an Pyro Gateway an, einer Station des Imperiums mit Raffinerie, Klinik und Burrito-Bar, in einem System, das das Imperium nie beanspruchen wollte, was sie zu so etwas wie einer Botschaft für Burritos macht.
+
+# [dryly] Pyro Gateway on the Nyx side offers a refinery and a clinic for everybody heading into Pyro, and the pilot will find that the clinic is by far the more forward-thinking service.
+pyro_gateway_nyx_2 | [dryly] Pyro Gateway auf der Nyx-Seite bietet allen, die nach Pyro aufbrechen, eine Raffinerie und eine Klinik, und der Pilot wird feststellen, dass die Klinik das bei Weitem vorausschauendere Angebot ist.
+
+# ---------------------------------------------------------------- Pyro: planets and moons
+
+# [cautiously] The pilot neared Pyro One, closest to the star, with a permanent cyclone, constant lightning and a surface hot enough to cook on, and somebody looked at all that and thought it was the perfect place for a research lab.
+pyro_i_1 | [cautiously] Der Pilot näherte sich Pyro Eins, dem Stern am nächsten, mit einem ewigen Wirbelsturm, ständigen Blitzen und einer Oberfläche, heiß genug zum Kochen, und jemand sah sich das alles an und fand, das sei der perfekte Ort für ein Forschungslabor.
+
+# [dryly] Squinting into the glare, the pilot came to Pyro One, said to be slowly swallowed by its own star, and the scientists who built here left centuries ago, apart from the secretive ones in the storms, who are presumably still taking notes.
+pyro_i_2 | [dryly] Mit zusammengekniffenen Augen kam der Pilot zu Pyro Eins, von dem es heißt, der eigene Stern verschlinge ihn langsam, und die Wissenschaftler, die hier bauten, sind vor Jahrhunderten gegangen, bis auf die verschwiegenen in den Stürmen, die vermutlich noch immer Notizen machen.
+
+# [curious] About Pyro One, one encyclopaedia says plants and animals survive under its clouds, and an older guide insists the flares make life impossible, so the pilot was free to believe whichever was more comforting.
+pyro_i_3 | [curious] Über Pyro Eins sagt ein Lexikon, unter den Wolken überlebten Pflanzen und Tiere, und ein älterer Reiseführer besteht darauf, dass die Sonneneruptionen Leben unmöglich machen, also durfte der Pilot glauben, was tröstlicher war.
+
+# [matter of fact] Holding its breath, so to speak, the pilot came to Monox, named after the gas in its air, which you can breathe for a little while before it starts to kill you, so it's best to think of the name as a warning rather than a welcome.
+monox_1 | [matter of fact] Sozusagen mit angehaltenem Atem kam der Pilot nach Monox, benannt nach dem Gas in seiner Luft, das man eine kleine Weile atmen kann, bevor es einen umbringt, also versteht man den Namen am besten als Warnung und nicht als Willkommen.
+
+# [cautiously] Monox has no core, it is slowly falling into its sun, and the giant sandworms in its sand aren't even from here, though nobody will say who brought them, so the pilot kept a respectful distance from the dunes.
+monox_2 | [cautiously] Monox hat keinen Kern, fällt langsam in seine Sonne, und die riesigen Sandwürmer in seinem Sand stammen nicht einmal von hier, auch wenn niemand sagen will, wer sie mitgebracht hat, also hielt der Pilot respektvoll Abstand zu den Dünen.
+
+# [matter of fact] Stripped to a husk within a few short years of its metal rush, Monox is, by the standards of a rush, a remarkably thorough piece of work, and the pilot was now looking at what was left.
+monox_3 | [matter of fact] Innerhalb weniger Jahre nach dem Metallrausch bis auf die Hülle ausgeweidet, ist Monox, gemessen an einem Rausch, ein bemerkenswert gründliches Stück Arbeit, und der Pilot sah nun, was davon übrig war.
+
+# [calmly] Squatters live in the old mining works on Monox and defend their right to stay, which, given the air and the worms, shows a level of determination the pilot could only admire.
+monox_4 | [calmly] Besetzer leben in den alten Bergbauanlagen auf Monox und verteidigen ihr Bleiberecht, was angesichts der Luft und der Würmer eine Entschlossenheit zeigt, die der Pilot nur bewundern konnte.
+
+# [cautiously] During strong flares, I'm told, the most devout of a certain cult come to Monox to commune with somebody called the Prophet, so if the sky turns very bright, the pilot may find the place unexpectedly busy.
+monox_5 | [cautiously] Bei starken Sonneneruptionen, so höre ich, kommen die Frömmsten eines gewissen Kults nach Monox, um mit jemandem zu sprechen, den sie den Propheten nennen, und wenn der Himmel sehr hell wird, findet der Pilot es hier womöglich unerwartet voll.
+
+# [warmly] With some relief, the pilot arrived at Bloom, the only rocky world in Pyro where the air can actually be breathed, which makes it the nicest planet in the system, a title with very little competition.
+bloom_1 | [warmly] Mit einiger Erleichterung kam der Pilot auf Bloom an, der einzigen Gesteinswelt in Pyro, auf der man die Luft tatsächlich atmen kann, was Bloom zum nettesten Planeten im System macht, ein Titel mit sehr wenig Konkurrenz.
+
+# [calmly] Many of the people on Bloom are former miners who were left behind when their company went bankrupt and never could afford the ticket home, so the pilot was, for once, among people who had stayed by accident.
+bloom_2 | [calmly] Viele Leute auf Bloom sind frühere Bergleute, die zurückgelassen wurden, als ihre Firma pleiteging, und sich die Heimreise nie leisten konnten, und so war der Pilot ausnahmsweise unter Leuten, die aus Versehen geblieben sind.
+
+# [curious] On Bloom a cargo ship once crashed near a settlement of stranded workers just as their supplies ran out, and they have worshipped the star ever since, which the pilot may agree is one way to read a delivery.
+bloom_3 | [curious] Auf Bloom stürzte einmal ein Frachtschiff nahe einer Siedlung gestrandeter Arbeiter ab, genau als ihre Vorräte zu Ende gingen, und seitdem verehren sie den Stern, und der Pilot wird zustimmen, dass man eine Lieferung so auch deuten kann.
+
+# [matter of fact] Bloom's settlements are split between people who want to civilise Pyro, a gang called the Headhunters and a band of anti-alien terrorists, so the pilot was advised to choose a landing site with some care.
+bloom_4 | [matter of fact] Die Siedlungen auf Bloom teilen sich Leute, die Pyro zivilisieren wollen, eine Bande namens Headhunters und eine Gruppe von Terroristen gegen Außerirdische, also wurde dem Piloten geraten, den Landeplatz mit etwas Sorgfalt zu wählen.
+
+# [dryly] Older accounts described Bloom as a planet of magma, and it has since cooled down remarkably, at least on paper, so the pilot could thank the historians for the weather.
+bloom_5 | [dryly] Ältere Berichte beschrieben Bloom als Planeten aus Magma, und seitdem hat er sich bemerkenswert abgekühlt, zumindest auf dem Papier, also durfte sich der Pilot bei den Historikern für das Wetter bedanken.
+
+# [curious] Somewhat unexpectedly, the pilot found Pyro Four, which was once a planet, until something enormous knocked it into orbit around the gas giant next door, and it still goes by its old planet number out of what I can only assume is politeness.
+pyro_iv_1 | [curious] Ziemlich unerwartet stieß der Pilot auf Pyro Vier, das einmal ein Planet war, bis etwas Gewaltiges es in eine Umlaufbahn um den Gasriesen nebenan stieß, und es trägt noch immer seine alte Planetennummer, aus, wie ich nur vermuten kann, Höflichkeit.
+
+# [calmly] Pyro Four is on a very slow collision course with the giant it orbits, so one day it will either crash into it or become a ring, and the pilot, having arrived rather early, will miss both.
+pyro_iv_2 | [calmly] Pyro Vier ist auf einem sehr langsamen Kollisionskurs mit dem Riesen, den es umkreist, und eines Tages wird es entweder hineinstürzen oder ein Ring werden, und der Pilot, recht früh gekommen, wird beides verpassen.
+
+# [warmly] The sight of Pyro Four being slowly drawn in by its great gas giant has been called one of the most striking views anyone knows, so the pilot might like to stop and look, just for a moment.
+pyro_iv_3 | [warmly] Der Anblick, wie Pyro Vier langsam von seinem großen Gasriesen herangezogen wird, gilt als einer der eindrucksvollsten, die man kennt, also möchte der Pilot vielleicht anhalten und hinsehen, nur für einen Moment.
+
+# [dryly] Rising before the pilot was Pyro Five, a great yellow-green gas giant with a whole family of moons, and every one of them is named after the word for fire in some language or other, in a system that is already called Pyro.
+pyro_v_1 | [dryly] Vor dem Piloten stieg Pyro Fünf auf, ein großer gelbgrüner Gasriese mit einer ganzen Familie von Monden, und jeder davon ist nach dem Wort für Feuer in irgendeiner Sprache benannt, in einem System, das ohnehin schon Pyro heißt.
+
+# [matter of fact] Pilots come to Pyro Five to scoop up hydrogen, although the fuel here is said to be rather poor, and the giant is slowly swallowing a moon that used to be a planet, which puts a fuel stop into perspective.
+pyro_v_2 | [matter of fact] Piloten kommen zu Pyro Fünf, um Wasserstoff zu schöpfen, auch wenn der Treibstoff hier recht dürftig sein soll, und der Riese verschlingt langsam einen Mond, der früher ein Planet war, was einen Tankstopp ins rechte Licht rückt.
+
+# [dryly] Pyro Five owes its number only to the former address of its captured moon, so even the gas giant's name, like most things in Pyro, was taken from somebody else, and the pilot should keep an eye on the cargo.
+pyro_v_3 | [dryly] Pyro Fünf verdankt seine Nummer nur der früheren Adresse seines eingefangenen Mondes, also ist selbst der Name des Gasriesen, wie das meiste in Pyro, jemand anderem weggenommen, und der Pilot sollte ein Auge auf die Fracht haben.
+
+# [curious] Without a second thought, the pilot went to Ignis, whose air manages to be poisonous and still hold enough oxygen to refill a suit, so it can harm you and top up your tank at the same time, which is very efficient of it.
+ignis_1 | [curious] Ohne lange nachzudenken, flog der Pilot nach Ignis, dessen Luft es schafft, giftig zu sein und trotzdem genug Sauerstoff zu enthalten, um einen Anzug aufzufüllen, sie kann dir also schaden und gleichzeitig den Tank füllen, was sehr effizient von ihr ist.
+
+# [calmly] As it happened, the pilot had come to Ignis, a moon of dry canyons and empty riverbeds, so water once ran here, and like most things in Pyro, it eventually decided to leave.
+ignis_2 | [calmly] Wie es sich ergab, war der Pilot nach Ignis gekommen, einem Mond aus trockenen Schluchten und leeren Flussbetten, hier floss also einmal Wasser, und wie das meiste in Pyro beschloss es irgendwann zu gehen.
+
+# [matter of fact] Trading posts on Ignis serve the vigilantes and the Headhunters alike, so the pilot could shop in peace, provided the other customers were in a good mood.
+ignis_3 | [matter of fact] Die Handelsposten auf Ignis bedienen die Bürgerwehr und die Headhunters gleichermaßen, und so konnte der Pilot in Ruhe einkaufen, vorausgesetzt, die anderen Kunden waren guter Laune.
+
+# [dryly] Rather optimistically, the pilot came to Vatra, whose name means hearth, and which is one of the coldest places in the system, so whoever named it had either a fine sense of humour or no thermometer.
+vatra_1 | [dryly] Recht optimistisch flog der Pilot nach Vatra, dessen Name Herd bedeutet und das einer der kältesten Orte im System ist, wer ihn auch benannt hat, hatte also entweder viel Humor oder kein Thermometer.
+
+# [curious] On Vatra the plants live on hydrocarbons instead of carbon dioxide, which means they're quite literally running on fuel, rather like the pilot.
+vatra_2 | [curious] Auf Vatra leben die Pflanzen von Kohlenwasserstoffen statt von Kohlendioxid, sie laufen also buchstäblich mit Treibstoff, ganz wie der Pilot.
+
+# [calmly] Hydrocarbon lakes lie under Vatra's heavy sky, and almost nothing has been built here apart from a salvage yard, which tells the pilot exactly how popular the place is.
+vatra_3 | [calmly] Unter dem schweren Himmel von Vatra liegen Seen aus Kohlenwasserstoff, und gebaut wurde hier fast nichts außer einem Bergungshof, was dem Piloten genau verrät, wie beliebt der Ort ist.
+
+# [calmly] Fate, and a flight plan, brought the pilot to Fairo, where the ground shakes so often that great waves roll across its brackish seas, which makes it one of the few places in Pyro where the main danger is geology rather than people.
+fairo_1 | [calmly] Das Schicksal, und ein Flugplan, führten den Piloten nach Fairo, wo der Boden so oft bebt, dass große Wellen über seine Brackwassermeere rollen, und damit ist es einer der wenigen Orte in Pyro, an denen die größte Gefahr die Geologie ist und nicht die Leute.
+
+# [warmly] Fairo's restless seas hide an unusual ecosystem on land and under the water, so for once in Pyro, the strangest creatures the pilot might meet aren't carrying guns.
+fairo_2 | [warmly] Die unruhigen Meere von Fairo verbergen ein ungewöhnliches Ökosystem an Land und unter Wasser, und so tragen in Pyro ausnahmsweise die seltsamsten Wesen, denen der Pilot begegnen könnte, keine Waffen.
+
+# [matter of fact] Now our pilot was at Fuego, a cold, yellow-black moon, and centuries ago the very first hiding place of a young smuggling outfit that would grow up to become the Headhunters.
+fuego_1 | [matter of fact] Nun war unser Pilot auf Fuego, einem kalten, gelbschwarzen Mond, und vor Jahrhunderten das allererste Versteck einer jungen Schmugglertruppe, aus der später die Headhunters werden sollten.
+
+# [curious] Fuego's yellow-black soil gets its colour from iron sulphides, which makes the whole moon look as if it was painted by somebody in a very bad mood, and the pilot couldn't quite look away.
+fuego_2 | [curious] Der gelbschwarze Boden von Fuego verdankt seine Farbe Eisensulfiden, und so sieht der ganze Mond aus, als hätte ihn jemand in sehr schlechter Laune angemalt, und der Pilot konnte den Blick nicht ganz abwenden.
+
+# [dryly] A smuggling gang once hid its goods on Fuego, long before they learned to hide in plain sight on the stations, so in a way the pilot was poking around in the Headhunters' old attic.
+fuego_3 | [dryly] Eine Schmugglerbande versteckte einst ihre Ware auf Fuego, lange bevor sie lernte, sich auf den Stationen ganz offen zu verstecken, und so stöberte der Pilot gewissermaßen auf dem alten Dachboden der Headhunters herum.
+
+# [curious] In due course the pilot arrived at Vuur, kept warm by a thick blanket of carbon dioxide, where the plants are partly built from the same stuff as diamonds, and where the botanists who came to study them left once the outlaws arrived.
+vuur_1 | [curious] Zu gegebener Zeit kam der Pilot auf Vuur an, warm gehalten von einer dicken Decke aus Kohlendioxid, wo die Pflanzen zum Teil aus demselben Stoff bestehen wie Diamanten, und wo die Botaniker, die sie erforschen wollten, gingen, als die Gesetzlosen kamen.
+
+# [warmly] Vuur is unusually warm for its distance from the star, thanks to a thick greenhouse of carbon dioxide, which, by the standards of Pyro, counts as a holiday for the pilot.
+vuur_2 | [warmly] Vuur ist für seinen Abstand zum Stern ungewöhnlich warm, dank eines dicken Treibhauses aus Kohlendioxid, was nach den Maßstäben von Pyro für den Piloten als Urlaub gilt.
+
+# [curious] Yet another word for fire, Vuur is a moon whose plants are partly made of the same thing as diamonds, which would make an extremely expensive salad, should the pilot be hungry.
+vuur_3 | [curious] Noch ein Wort für Feuer, und Vuur ist ein Mond, dessen Pflanzen zum Teil aus demselben Zeug wie Diamanten bestehen, was einen äußerst teuren Salat ergäbe, falls der Pilot Hunger hat.
+
+# [cautiously] Further out than most would dare, the pilot came to Terminus, the outermost planet, whose name means the end of the line, and which lives up to it, with freezing storms, air that is breathable but not advisable, and gangs fighting over the station above.
+terminus_1 | [cautiously] Weiter draußen, als sich die meisten trauen würden, kam der Pilot nach Terminus, dem äußersten Planeten, dessen Name Endstation bedeutet, und der dem gerecht wird, mit eisigen Stürmen, Luft, die atembar, aber nicht ratsam ist, und Banden, die um die Station darüber kämpfen.
+
+# [dryly] Terminus is where the gangs of Pyro keep their strongholds and settle their disagreements, which they do often, so the pilot was advised to keep the visit short and the shields up.
+terminus_2 | [dryly] Auf Terminus haben die Banden von Pyro ihre Festungen und tragen ihre Meinungsverschiedenheiten aus, und das tun sie oft, also wurde dem Piloten geraten, den Besuch kurz und die Schilde oben zu halten.
+
+# [matter of fact] Rated the most dangerous of the planets of Pyro, Terminus offers the station overhead as its main attraction and the shooting underneath as its main activity, and the pilot had chosen to come anyway.
+terminus_3 | [matter of fact] Als gefährlichster Planet von Pyro eingestuft, bietet Terminus die Station darüber als größte Sehenswürdigkeit und die Schießerei darunter als liebste Beschäftigung, und der Pilot hatte beschlossen, trotzdem zu kommen.
+
+# ---------------------------------------------------------------- Pyro: stations
+
+# [dryly] Bravely, or perhaps foolishly, the pilot reached Ruin Station, which was once named after the officer whose report nobody listened to, until the outlaws who moved in renamed it after the state of the building, which was, I'm afraid, more accurate.
+ruin_station_1 | [dryly] Mutig, oder vielleicht töricht, erreichte der Pilot Ruin Station, einst benannt nach dem Offizier, auf dessen Bericht niemand hörte, bis die Gesetzlosen, die einzogen, sie nach dem Zustand des Gebäudes umbenannten, was, fürchte ich, zutreffender war.
+
+# [matter of fact] On Ruin Station the safest place by far is a bar, kept peaceful by armoured bouncers, while the old research labs now research nothing but recreational chemistry, so the pilot's choice of where to stand was really quite simple.
+ruin_station_2 | [matter of fact] Auf Ruin Station ist der mit Abstand sicherste Ort eine Bar, friedlich gehalten von gepanzerten Türstehern, während die alten Forschungslabore heute nur noch Freizeitchemie erforschen, und so war die Wahl, wo der Pilot sich hinstellt, eigentlich ganz einfach.
+
+# [dryly] The official guide describes Ruin Station as unsuitable for tourism, unsuitable for trade, and unsuitable even for experienced bounty hunters, so the pilot was, at the very least, in exclusive company.
+ruin_station_3 | [dryly] Der offizielle Reiseführer beschreibt Ruin Station als ungeeignet für Tourismus, ungeeignet für Handel und ungeeignet selbst für erfahrene Kopfgeldjäger, also war der Pilot zumindest in sehr exklusiver Gesellschaft.
+
+# [matter of fact] Control of Ruin Station changes hands by force, and the culture, according to the old guide, comes down to whoever has the most guns, so the pilot may want to start counting.
+ruin_station_4 | [matter of fact] Die Herrschaft über Ruin Station wechselt mit Gewalt den Besitzer, und die Kultur läuft laut dem alten Reiseführer darauf hinaus, wer die meisten Waffen hat, also möchte der Pilot vielleicht anfangen zu zählen.
+
+# [cautiously] Ruin Station's crumbling halls gave the place its name, and its derelict sections now host a contested arena, so the pilot was advised to watch the ceiling and the corners in equal measure.
+ruin_station_5 | [cautiously] Die bröckelnden Hallen gaben Ruin Station ihren Namen, und in den verfallenen Teilen gibt es heute eine umkämpfte Arena, also wurde dem Piloten geraten, die Decke und die Ecken gleichermaßen im Auge zu behalten.
+
+# [dryly] The pilot came to Checkmate, the headquarters of a gang whose ranks are named after chess pieces, and which nonetheless has a food court and a racetrack, because even criminals like a day out.
+checkmate_1 | [dryly] Der Pilot kam nach Checkmate, dem Hauptquartier einer Bande, deren Ränge nach Schachfiguren benannt sind, und das trotzdem einen Food Court und eine Rennstrecke hat, denn auch Verbrecher mögen mal einen Ausflug.
+
+# [curious] This, for the pilot, was Checkmate, once the supply depot of a company that went bankrupt centuries ago, and its name promises that the game is over, though by the look of things, the gang here has every intention of playing on.
+checkmate_2 | [curious] Das hier, für den Piloten, war Checkmate, einst das Versorgungslager einer Firma, die vor Jahrhunderten pleiteging, und sein Name verspricht, dass das Spiel vorbei ist, auch wenn die Bande hier, so wie es aussieht, fest vorhat, weiterzuspielen.
+
+# [curious] At Checkmate the boss of the gang is called the king, and the gang currently, I'm told, has a pair of them, which must make the board meetings rather tense, and the pilot was advised not to take sides.
+checkmate_3 | [curious] In Checkmate heißt der Boss der Bande König, und im Moment hat die Bande, so höre ich, gleich zwei davon, was die Vorstandssitzungen recht angespannt machen dürfte, und dem Piloten wurde geraten, sich auf keine Seite zu schlagen.
+
+# [cheerfully] A racetrack winds around the outside of Checkmate, so the pilot could, if so inclined, race the gang around their own home, entirely at the pilot's own risk.
+checkmate_4 | [cheerfully] Eine Rennstrecke windet sich außen um Checkmate, und so konnte der Pilot, wenn gewünscht, mit der Bande um ihr eigenes Zuhause um die Wette fliegen, ganz auf eigene Gefahr des Piloten.
+
+# [warmly] Checkmate was the very first station in Pyro that pilots ever woke up in, back when the system was only a demonstration and the gangs were, presumably, still rehearsing, and here the pilot was, for the real thing.
+checkmate_5 | [warmly] Checkmate war die allererste Station in Pyro, in der Piloten je aufwachten, damals, als das System nur eine Vorführung war und die Banden vermutlich noch probten, und jetzt war der Pilot hier, und diesmal im Ernst.
+
+# [dryly] Cautiously, the pilot pulled into Orbituary, a rest stop that politely advises its visitors to stay on their guard, and whose name, I can't help noticing, is only one letter away from an obituary.
+orbituary_1 | [dryly] Vorsichtig steuerte der Pilot Orbituary an, eine Raststätte, die ihren Besuchern höflich rät, auf der Hut zu bleiben, und deren Name, das fällt mir einfach auf, nur einen Buchstaben von einem Nachruf entfernt ist, jedenfalls auf Englisch.
+
+# [matter of fact] At Orbituary the pilot could buy a brand new ship at a station run by outlaws, which is either very convenient or the beginning of a very short period of ownership.
+orbituary_2 | [matter of fact] In Orbituary konnte der Pilot ein nagelneues Schiff kaufen, an einer Station, die von Gesetzlosen betrieben wird, was entweder sehr praktisch ist oder der Anfang einer sehr kurzen Zeit als Besitzer.
+
+# [cautiously] Orbituary, an old supply station above Bloom, is now a rest stop for outlaws and civilians alike, so the pilot would be sharing the queue at the bar with people of every possible reputation.
+orbituary_3 | [cautiously] Orbituary, eine alte Versorgungsstation über Bloom, ist heute eine Raststätte für Gesetzlose und Zivilisten gleichermaßen, also teilte sich der Pilot die Schlange an der Bar mit Leuten jedes erdenklichen Rufs.
+
+# [warmly] Looking for a little civility, the pilot came to Starlight Service Station, run by people who want to bring civilisation to Pyro, and the only place in the neighbourhood that calls itself civilised, which it proves with a clinic, a food court and an armoury.
+starlight_1 | [warmly] Auf der Suche nach ein wenig Anstand kam der Pilot zur Starlight Service Station, betrieben von Leuten, die Zivilisation nach Pyro bringen wollen, und dem einzigen Ort in der Gegend, der sich zivilisiert nennt, was er mit einer Klinik, einem Food Court und einer Waffenkammer beweist.
+
+# [matter of fact] Starlight is run by a group that began as Citizens for Pyro and later renamed itself Citizens for Prosperity, which is broader, and arguably more honest, and the pilot was welcome either way.
+starlight_2 | [matter of fact] Starlight wird von einer Gruppe betrieben, die als Bürger für Pyro anfing und sich später in Bürger für Wohlstand umbenannte, was weiter gefasst und wohl auch ehrlicher ist, und der Pilot war so oder so willkommen.
+
+# [dryly] The group running Starlight is trying to tame Pyro from its headquarters in Lorville, on a polluted corporate planet, which the pilot may feel is rather like teaching manners from inside a chimney.
+starlight_3 | [dryly] Die Gruppe hinter Starlight versucht, Pyro von ihrem Hauptsitz in Lorville aus zu zähmen, auf einem verschmutzten Konzernplaneten, und das kommt dem Piloten vielleicht ein bisschen so vor, als würde man aus einem Schornstein heraus gute Manieren unterrichten.
+
+# [cheerfully] The pilot pulled in at Rod's Fuel 'N Supplies, a roadside stop in the middle of a lawless system, which promises that Rod has everything you need, although nobody, anywhere, has ever explained who Rod is.
+rods_fuel_1 | [cheerfully] Der Pilot hielt bei Rod's Fuel 'N Supplies, einer Raststätte mitten in einem gesetzlosen System, die verspricht, dass Rod alles hat, was du brauchst, auch wenn nirgendwo und niemals jemand erklärt hat, wer Rod eigentlich ist.
+
+# [curious] Rod's Fuel 'N Supplies is a folksy roadside diner, of all things, in the middle of outlaw space, and it has outlived the mining company, the miners and, for all anyone knows, Rod, so the pilot was in good hands.
+rods_fuel_2 | [curious] Rod's Fuel 'N Supplies ist ausgerechnet ein gemütliches Rasthaus mitten im Gebiet der Gesetzlosen, und es hat die Bergbaufirma überlebt, die Bergleute und, soweit man weiß, auch Rod, also war der Pilot in guten Händen.
+
+# [curious] Low on fuel, perhaps, the pilot arrived at Megumi Refueling, which proudly claims to be the only fuel stop in Pyro good enough to be called Megumi, a standard that, as far as I can tell, has never been explained to anyone.
+megumi_1 | [curious] Vielleicht mit wenig Treibstoff kam der Pilot bei Megumi Refueling an, das stolz behauptet, die einzige Tankstelle in Pyro zu sein, die gut genug ist, um Megumi zu heißen, ein Maßstab, der, soweit ich weiß, noch nie jemandem erklärt wurde.
+
+# [dryly] Megumi Refueling uses its own name as a measure of quality, and since nobody knows what the measure is, the pilot can be quite sure the station meets it perfectly.
+megumi_2 | [dryly] Megumi Refueling benutzt den eigenen Namen als Qualitätsmaßstab, und da niemand weiß, was der Maßstab ist, kann der Pilot sicher sein, dass die Station ihn perfekt erfüllt.
+
+# [dryly] Hoping for a free ship, the pilot came to the old Executive Hangar of a company that went bankrupt centuries ago, which still hands out ships to anyone who brings the right circuit boards, and usually a fight along with them.
+executive_hangar_1 | [dryly] In der Hoffnung auf ein Gratisschiff kam der Pilot zum alten Executive Hangar einer Firma, die vor Jahrhunderten pleiteging und noch immer jedem Schiffe ausgibt, der die richtigen Platinen mitbringt, und meistens eine Schlägerei gleich dazu.
+
+# [curious] The Executive Hangar only opens on a cycle, so the pilot, like everybody else, would be waiting outside a closed door with a pile of circuit boards and some very nervous neighbours.
+executive_hangar_2 | [curious] Der Executive Hangar öffnet nur in einem festen Rhythmus, also würde der Pilot, wie alle anderen, vor einer verschlossenen Tür warten, mit einem Stapel Platinen und ein paar sehr nervösen Nachbarn.
+
+# [matter of fact] At the Executive Hangar the executives left centuries ago and the free ships remain, which the pilot may note is the only time in history a bankrupt company has paid out generously.
+executive_hangar_3 | [matter of fact] Im Executive Hangar sind die Manager vor Jahrhunderten gegangen und die Gratisschiffe geblieben, und der Pilot darf festhalten, dass dies das einzige Mal in der Geschichte ist, dass eine pleite Firma großzügig ausgezahlt hat.
+
+# [dryly] The pilot docked at a station run by Rough and Ready, a gang that took over the fuel business of Pyro and copied the look of a respectable rest-stop chain, double R and all, in the hope that nobody would notice the difference.
+rough_and_ready_1 | [dryly] Der Pilot dockte an einer Station von Rough and Ready an, einer Bande, die das Treibstoffgeschäft in Pyro übernahm und den Auftritt einer seriösen Raststättenkette kopierte, Doppel-R und alles, in der Hoffnung, dass niemand den Unterschied bemerkt.
+
+# [matter of fact] For better or worse, the pilot docked at a Rough and Ready station, where the prices are steep and the protection is said to be worth it, which is the gang's whole business put more politely than they would put it themselves.
+rough_and_ready_2 | [matter of fact] Ob gut oder schlecht, der Pilot dockte an einer Station von Rough and Ready an, wo die Preise hoch sind und der Schutz es angeblich wert ist, und das ist das ganze Geschäft der Bande, höflicher gesagt, als sie es selbst sagen würde.
+
+# [curious] Members of Rough and Ready take chess ranks, pawn, knight, bishop and so on, which suggests a level of strategy the pilot would be wise not to test.
+rough_and_ready_3 | [curious] Mitglieder von Rough and Ready tragen Schachränge, Bauer, Springer, Läufer und so weiter, was auf ein Maß an Strategie schließen lässt, das der Pilot besser nicht auf die Probe stellen sollte.
+
+# [dryly] Rough and Ready was founded by an enforcer who decided that fuel was a better business than crime, and then discovered that, in Pyro, they are the same business, which the pilot would see reflected in the prices.
+rough_and_ready_4 | [dryly] Rough and Ready wurde von einem Schläger gegründet, der beschloss, Treibstoff sei ein besseres Geschäft als Verbrechen, und dann feststellte, dass es in Pyro dasselbe Geschäft ist, was der Pilot an den Preisen ablesen konnte.
+
+# [matter of fact] Having thrown a band of terrorists out of Ruin Station and kept it, Rough and Ready count, by local standards, as the responsible landlords, and the pilot was now one of their customers.
+rough_and_ready_5 | [matter of fact] Seit sie eine Gruppe von Terroristen aus Ruin Station geworfen und die Station behalten haben, gelten Rough and Ready nach hiesigen Maßstäben als die verantwortungsvollen Vermieter, und nun war der Pilot einer ihrer Kunden.
+
+# ---------------------------------------------------------------- Nyx
+
+# [warmly] Out in the ring, the pilot came upon Delamar, which was once presented to the world as a planet with a moon of its own, and is now, after a career with some ups and downs, a very large asteroid with a hole through it.
+delamar_1 | [warmly] Draußen im Ring stieß der Pilot auf Delamar, das der Welt einmal als Planet mit eigenem Mond vorgestellt wurde und heute, nach einer Laufbahn mit einigen Höhen und Tiefen, ein sehr großer Asteroid mit einem Loch hindurch ist.
+
+# [dryly] Drifting closer, the pilot approached Delamar, which is officially uninhabitable, a fact that has never stopped anybody from living here, and the Empire has never bothered to raid it, partly because it's hard to reach and partly because it considers the residents harmless.
+delamar_2 | [dryly] Langsam näherte sich der Pilot Delamar, das offiziell unbewohnbar ist, was noch nie jemanden davon abgehalten hat, hier zu wohnen, und das Imperium hat sich nie die Mühe einer Razzia gemacht, teils weil es schwer zu erreichen ist, teils weil es die Bewohner für harmlos hält.
+
+# [curious] The locals on Delamar, I'm told, live in constant fear of a police raid that, by every available sign, is never coming, which must make for a very tiring kind of peace, and the pilot was asked not to look too official.
+delamar_3 | [curious] Die Leute auf Delamar leben, so höre ich, in ständiger Angst vor einer Razzia, die allen Anzeichen nach niemals kommt, was ein sehr ermüdender Frieden sein muss, und den Piloten bat man, nicht allzu amtlich auszusehen.
+
+# [warmly] Delamar was taken away for years to save memory and then brought back, so it has been evicted more often than most of its residents, and it bears the pilot no grudge at all.
+delamar_4 | [warmly] Delamar wurde jahrelang weggenommen, um Speicher zu sparen, und dann zurückgebracht, also wurde es öfter geräumt als die meisten seiner Bewohner, und dem Piloten trägt es nicht das Geringste nach.
+
+# [matter of fact] Of all the rocks in the Glaciem Ring, Delamar is the largest, with a hole bored right through it, a free town on one side and freight on the other, which is about as orderly as anything in Nyx gets, the pilot will find.
+delamar_5 | [matter of fact] Von allen Felsen im Glaciem Ring ist Delamar der größte, mit einem Loch mitten hindurch, einer freien Stadt auf der einen Seite und Fracht auf der anderen, und ordentlicher, wird der Pilot merken, wird es in Nyx kaum.
+
+# [calmly] In time, the pilot arrived at Levski, founded by people fleeing a tyranny as a free town without leaders, and the result, I'm told, is mostly meetings, which is still a great improvement on the tyranny.
+levski_1 | [calmly] Mit der Zeit kam der Pilot in Levski an, gegründet von Leuten auf der Flucht vor einer Tyrannei, als freie Stadt ohne Anführer, und das Ergebnis sind, so höre ich, vor allem Sitzungen, was immer noch eine große Verbesserung gegenüber der Tyrannei ist.
+
+# [warmly] At the entrance to Levski a sign asks visitors to respect the residents' right to life, even if they disagree with them, which sets the bar for the visit at a height the pilot could probably manage.
+levski_2 | [warmly] Am Eingang von Levski bittet ein Schild die Besucher, das Recht der Bewohner auf Leben zu achten, auch wenn man anderer Meinung ist, und damit liegt die Latte für den Besuch auf einer Höhe, die der Pilot vermutlich schaffen würde.
+
+# [calmly] A hand-carved statue at the entrance to Levski honours a child labourer whose death under the old tyranny became a rallying cry, so the pilot might pause there, briefly, before the noise of the bazaar.
+levski_3 | [calmly] Eine handgeschnitzte Statue am Eingang von Levski ehrt ein Kind, das unter der alten Tyrannei arbeiten musste und dessen Tod zum Schlachtruf wurde, also hielt der Pilot dort vielleicht kurz inne, vor dem Lärm des Basars.
+
+# [curious] Levski's residents are asked to reflect every day on how they have improved the universe, so the pilot might want to set aside a few minutes for that, or perhaps a great deal longer.
+levski_4 | [curious] Die Bewohner von Levski sollen jeden Tag darüber nachdenken, wie sie das Universum verbessert haben, also möchte der Pilot dafür vielleicht ein paar Minuten einplanen, oder vielleicht deutlich mehr.
+
+# [dryly] Founded to escape the Empire, Levski still needed help, when a mould grew in its air filters, from relief workers linked to the very same Empire, which the pilot would be wise not to bring up at the bar.
+levski_5 | [dryly] Gegründet, um dem Imperium zu entkommen, brauchte Levski trotzdem Hilfe, als ein Schimmel in den Luftfiltern wuchs, und zwar von Helfern, die mit genau diesem Imperium verbunden waren, und das sollte der Pilot an der Bar klugerweise nicht ansprechen.
+
+# [curious] Slowly, the pilot slipped into the Glaciem Ring, a dense belt with almost nothing worth mining, whose one real natural resource is concealment, which is why so many people out here would rather not be introduced.
+glaciem_ring_1 | [curious] Langsam glitt der Pilot in den Glaciem Ring, einen dichten Gürtel, in dem es fast nichts abzubauen gibt, dessen einzige echte Ressource das Verborgensein ist, und deshalb möchten so viele Leute hier draußen lieber nicht vorgestellt werden.
+
+# [dryly] The Glaciem Ring is full of abandoned service stations, and somebody has moved into nearly every one of them, so the pilot should knock first, ideally from a distance.
+glaciem_ring_2 | [dryly] Der Glaciem Ring ist voller verlassener Servicestationen, und in fast jede davon ist jemand eingezogen, also sollte der Pilot zuerst anklopfen, am besten aus sicherer Entfernung.
+
+# [cautiously] Some of the abandoned stations in the Glaciem Ring were apparently used to smuggle Vanduul technology, which the pilot may agree is a bold business plan in a system the Vanduul raid.
+glaciem_ring_3 | [cautiously] Einige der verlassenen Stationen im Glaciem Ring wurden offenbar benutzt, um Technik der Vanduul zu schmuggeln, und der Pilot wird zustimmen, dass das ein kühnes Geschäftsmodell ist, in einem System, das die Vanduul überfallen.
+
+# [curious] Far out from the star, the pilot reached the Keeger Belt, where a company once built enormous stations whose only purpose was to fire a laser at a giant rock until it opened, and then, rather understandably, walked away.
+keeger_belt_1 | [curious] Weit draußen, fern vom Stern, erreichte der Pilot den Keeger Belt, wo eine Firma einst riesige Stationen baute, deren einziger Zweck war, mit einem Laser auf einen gewaltigen Felsen zu schießen, bis er aufging, und dann, durchaus verständlich, wegging.
+
+# [dryly] So the pilot ventured out to the Keeger Belt, where the Empire has suspected for years that criminals are hiding, and suspecting is as far as it has gone, which is a fairly relaxed approach to law enforcement.
+keeger_belt_2 | [dryly] Also wagte sich der Pilot hinaus in den Keeger Belt, wo das Imperium seit Jahren vermutet, dass sich Verbrecher verstecken, und beim Vermuten ist es geblieben, was eine recht entspannte Auffassung von Strafverfolgung ist.
+
+# [cheerfully] Out in the Keeger Belt a mining company has bought several of those abandoned asteroid-cracking stations and pays pilots to switch them back on, which for this pilot is the closest thing to a job interview with a laser.
+keeger_belt_3 | [cheerfully] Draußen im Keeger Belt hat eine Bergbaufirma mehrere der verlassenen Stationen zum Aufbrechen von Asteroiden gekauft und bezahlt Piloten dafür, sie wieder einzuschalten, und für diesen Piloten ist das so nah an einem Vorstellungsgespräch mit einem Laser, wie es nur geht.
+
+# [warmly] Spread out below the pilot was Nyx One, declared not worth terraforming, mined until it wasn't worth mining, abandoned, and now, after all that, being terraformed after all, so it knows something about second chances.
+nyx_i_1 | [warmly] Unter dem Piloten breitete sich Nyx Eins aus, für das Terraforming als nicht lohnend erklärt, abgebaut, bis sich auch das nicht mehr lohnte, verlassen, und jetzt, nach alldem, doch noch terraformt, es weiß also einiges über zweite Chancen.
+
+# [curious] The pilot reached Nyx One, once named Lou after somebody's former romance, and a terraforming company has since changed its entire atmosphere without asking the neighbours, who, being the People's Alliance, are presumably still holding a meeting about it.
+nyx_i_2 | [curious] Der Pilot erreichte Nyx Eins, einst Lou genannt, nach der früheren Liebschaft von jemandem, und eine Terraforming-Firma hat seitdem die gesamte Atmosphäre verändert, ohne die Nachbarn zu fragen, die, als Volksallianz, vermutlich noch immer in einer Sitzung darüber beraten.
+
+# [warmly] Nyx One now has grassland, forest, swamp and beaches, and young oceans where once there was only smog, so the pilot was visiting a planet that has only just learned to be pleasant.
+nyx_i_3 | [warmly] Nyx Eins hat jetzt Grasland, Wald, Sumpf und Strände, und junge Ozeane, wo einst nur Smog war, und so besuchte der Pilot einen Planeten, der gerade erst gelernt hat, angenehm zu sein.
+
+# [curious] So new is Nyx One that the people who made it admit they have explored only a tiny fraction of it, so the pilot could, with a little effort, find something nobody has ever seen.
+nyx_i_4 | [curious] So neu ist Nyx Eins, dass die Leute, die es gemacht haben, zugeben, nur einen winzigen Bruchteil davon erkundet zu haben, und so könnte der Pilot, mit ein wenig Mühe, etwas finden, das noch nie jemand gesehen hat.
+
+# [matter of fact] For centuries, Nyx One was mined in brutal heat to feed the war factories of distant Kilian, until the heat and the hazard pay made it unprofitable, which, the pilot will notice, is the only reason anybody ever stops anything.
+nyx_i_5 | [matter of fact] Jahrhundertelang wurde auf Nyx Eins in brutaler Hitze geschürft, um die Kriegsfabriken des fernen Kilian zu beliefern, bis die Hitze und die Gefahrenzulage es unrentabel machten, und das, wird der Pilot bemerken, ist der einzige Grund, aus dem irgendwer je mit irgendetwas aufhört.

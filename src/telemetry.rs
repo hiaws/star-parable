@@ -69,6 +69,13 @@ const FIELDS: &[Field] = &[
         Read::Places,
         "Where you are, for example `Stanton > Hurston > Lorville`",
     ),
+    field(
+        "location_id",
+        &[6, 2, 6, 1, 1],
+        Read::Places,
+        "The same with the names that the game uses inside, which are the same in every language, such as \
+         `NyxSolarSystem > NyxStar`",
+    ),
     // Your vehicle
     field(
         "in_vehicle",

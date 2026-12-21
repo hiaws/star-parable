@@ -48,6 +48,9 @@ You need Windows 10 or 11 (64-bit), on the same PC as the game.
 1. Download one of these from the Releases page of this repository, and unzip the whole folder anywhere:
    - `StarParable.zip`: the narrator in English
    - `StarParable-German.zip`: the narrator in English and German. Press **V** in the window to change the language
+   - `StarParable-Arrivals.zip`, if you like, an add-on on top of either: the lore of the places you arrive at, in
+     English. `StarParable-Arrivals-German.zip` has it in English and German. Put its folder `arrivals` into the
+     folder `my-alerts`
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
 
 From version 4.0.1 on, it can [update itself](#updates).
@@ -76,6 +79,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
+| **Arrivals** (add-on) | You arrive at one of 52 places in Stanton, Pyro and Nyx, a minute after you got there and never in a fight, or a jump tunnel nears its end. A little of the lore of the place, once a session | Narrator |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
 

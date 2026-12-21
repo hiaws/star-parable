@@ -32,6 +32,7 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `armistice` | yes, no | Whether you are in an armistice zone |
 | `jurisdiction` | text | Whose law applies. Unknown where there is none |
 | `location` | text | Where you are, for example `Stanton > Hurston > Lorville` |
+| `location_id` | text | The same with the names that the game uses inside, which are the same in every language, such as `NyxSolarSystem > NyxStar` |
 | `in_vehicle` | yes, no | Whether you control a vehicle. All facts below are unknown if not |
 | `vehicle` | text | The name of the vehicle |
 | `vehicle_type` | ship, ground, gravlev, boat | What it is |
@@ -98,6 +99,8 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `helmet` | on, off | Your helmet. Comes from `Game.log`, not from telemetry |
 | `contract_favorite` | first, second, third, no | Whether the contract you accepted last is one of your three favorites: those you took most often in the last 30 days, and at least 5 times. Comes from `Game.log` and needs the game in English |
 | `entered` | first, again, after_crash | How you got into the game: for the first time since the program was started or in 4 hours, again, or after a crash, which comes from `Game.log`. Unknown while you are not in the game |
+| `arrived` | text | The place you just arrived at, as a `[place]` of an alert calls it. Each place comes once a session, a minute after you got there, not in a fight, and not where you spawned. It stays for a minute. Unknown otherwise |
+| `jump_to` | text | In a jump tunnel: the system it leads to, as soon as the game knows, such as `nyx`. It stays for a minute. Comes from telemetry and `Game.log`. Unknown otherwise |
 
 Facts come from the game's telemetry, about 20 times a second. Texts are in the language of
 your game. `fps`, `ping`, `packet_loss` and `server_fps` need the console variable
