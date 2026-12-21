@@ -1,4 +1,5 @@
-# Push a tag such as v3.0.0 to get a draft release with StarParable.zip and StarParable-German.zip.
+# Push a tag such as v3.0.0 to get a draft release with StarParable.zip and StarParable-German.zip,
+# and the add-on StarParable-Arrivals.zip and StarParable-Arrivals-German.zip.
 # It is public only once you publish the draft on GitHub.
 name: Release
 
@@ -30,16 +31,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $english = (Get-FileHash dist\StarParable.zip).Hash
-          $german = (Get-FileHash dist\StarParable-German.zip).Hash
-          $notes = @(
-            '- **StarParable.zip**: the narrator in English'
-            '- **StarParable-German.zip**: the narrator in English and German (Deutsch). Press V to change the language'
-            ''
-            'See CHANGELOG.md for what is new.'
-            ''
-            "SHA-256 of StarParable.zip: $english"
-            ''
-            "SHA-256 of StarParable-German.zip: $german"
-          ) -join "`n"
-          gh release create $env:GITHUB_REF_NAME dist/StarParable.zip dist/StarParable-German.zip --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes $notes
+          # The add-on is only there if build.ps1 found its recordings.
+          $zips = [ordered]@{
+            'StarParable.zip' = 'the narrator in English'
+            'StarParable-German.zip' = 'the narrator in English and German (Deutsch). Press V to change the language'
+            'StarParable-Arrivals.zip' = 'an add-on on top of either: the lore of the places you arrive at, in English. Put its folder arrivals into my-alerts'
+            'StarParable-Arrivals-German.zip' = 'the same add-on in English and German'
+          }
+          $files = @($zips.Keys | Where-Object { Test-Path "dist\$_" })
+          $notes = @($files | ForEach-Object { "- **$_**: $($zips[$_])" }) + '' + 'See CHANGELOG.md for what is new.'
+          $notes += $files | ForEach-Object { ''; "SHA-256 of ${_}: $((Get-FileHash "dist\$_").Hash)" }
+          gh release create $env:GITHUB_REF_NAME ($files | ForEach-Object { "dist/$_" }) --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes ($notes -join "`n")
