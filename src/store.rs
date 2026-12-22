@@ -7,6 +7,7 @@
 //! change places only once it is complete.
 
 use crate::install::{self, patiently, remove};
+use crate::patch::{self, megabytes, Patch, Progress};
 use crate::screen::{log, Style};
 use crate::sha256::Sha256;
 use crate::update::{self, in_words, numbers};
@@ -32,11 +33,12 @@ pub struct Offer {
     pub name: String, // also its folder
     pub title: String,
     pub about: String,
-    pub version: String,    // changes with what is in it
-    pub size: u64,          // of the .zip
-    pub sha256: String,     // of the .zip
-    pub needs: Vec<String>, // other packages
-    pub program: [u32; 3],  // the oldest version of the program that it works with
+    pub version: String,      // changes with what is in it
+    pub size: u64,            // of the .zip
+    pub sha256: String,       // of the .zip
+    pub list: Option<String>, // the SHA-256 of the list of files in the .zip: see patch.rs
+    pub needs: Vec<String>,   // other packages
+    pub program: [u32; 3],    // the oldest version of the program that it works with
 }
 
 /// What the panel shows about one package.
@@ -118,6 +120,7 @@ pub fn parse(text: &str) -> Vec<Offer> {
             version: take("version")?,
             size: take("size")?.parse().ok()?,
             sha256: take("sha256").filter(|hash| hash.len() == 64)?.to_ascii_lowercase(),
+            list: take("list").map(|hash| hash.to_ascii_lowercase()),
             needs: needs.split(',').map(str::trim).filter(|need| good_name(need)).map(String::from).collect(),
             program: numbers(&take("program")?)?,
             name,
@@ -447,6 +450,13 @@ fn fetch(home: &Path, offer: &Offer, say: &dyn Fn(String), stop: &AtomicBool) ->
     let work = home.join(WORKPLACE);
     let cannot = |e: std::io::Error| format!("Nothing can be changed in the folder of the program: {e}");
     patiently(|| remove(&work)).and_then(|_| fs::create_dir(&work)).map_err(cannot)?;
+    if patch(home, offer, say, stop).is_ok() {
+        return change_places(home, offer, stop);
+    }
+    if stop.load(Ordering::Relaxed) {
+        return Err("Cancelled.".into());
+    }
+    patch::clear(&work, &offer.name);
     let zip = work.join(format!("{}.zip", offer.name));
     let mut file = File::create(&zip).map_err(|e| format!("The download cannot be saved: {e}"))?;
     let (mut sha, mut done, mut shown) = (Sha256::new(), 0u64, u64::MAX);
@@ -483,10 +493,39 @@ fn put_in_place(
     say: &dyn Fn(String),
     stop: &AtomicBool,
 ) -> Result<(), String> {
-    let work = home.join(WORKPLACE);
     say("unpacking".into());
     let unfit = "The package has files in the wrong place.";
-    install::unpack(zip, &work, |list| install::all_inside(list, &offer.name), unfit, stop)?;
+    let fits = |list: &str| install::all_inside(list, &offer.name);
+    install::unpack(zip, &home.join(WORKPLACE), fits, unfit, stop)?;
+    change_places(home, offer, stop)
+}
+
+/// Puts the new version together from the one that is here and what is new, if both are known.
+fn patch(home: &Path, offer: &Offer, say: &dyn Fn(String), stop: &AtomicBool) -> Result<(), String> {
+    let here = home.join(FOLDER).join(&offer.name);
+    let list = offer.list.as_deref().filter(|_| here.is_dir()).ok_or("There is nothing to compare.")?;
+    say("looking at what is new".into());
+    let source = update::parts_of_package(&format!("{}.zip", offer.name))?;
+    let patch = Patch {
+        source: &source,
+        top: &offer.name,
+        here: &here,
+        work: &home.join(WORKPLACE),
+        fits: &|_| true,
+        list: Some(list),
+        stop,
+    };
+    let shown = std::cell::Cell::new(u64::MAX);
+    patch.fetch(&|Progress { done, new, .. }| {
+        if shown.replace(done / 100_000) != done / 100_000 {
+            say(format!("downloading: {} of {} MB", megabytes(done), megabytes(new)));
+        }
+    })
+}
+
+/// Puts a package, which is unpacked in the workplace, in the place of the old one.
+fn change_places(home: &Path, offer: &Offer, stop: &AtomicBool) -> Result<(), String> {
+    let work = home.join(WORKPLACE);
     let new = work.join(&offer.name);
     fs::write(new.join(STAMP), format!("{}\n{}\n", offer.version, offer.title))
         .map_err(|e| format!("The package cannot be saved: {e}"))?;

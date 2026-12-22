@@ -99,6 +99,9 @@ When a new version is out, a green bar says so. Click "Update now": it downloads
 version, puts it in the place of the old one and starts again. Or drop the .zip of a version
 on the window, and it does the same without a download.
 
+It downloads only the files that are new, which is often less than 1 MB, and all of it if
+that does not work.
+
 It never does that unless you tell it to. Your my-alerts folder, your packages and your
 settings stay as they are, and the packages are updated too. The version before stays in the folder old-version until the next update. If
 something goes wrong, everything goes back to how it was, and the bar says why.

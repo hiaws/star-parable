@@ -1,5 +1,11 @@
 # Changes
 
+## 4.5.0
+
+- Updates are small: only the files that are new are downloaded, for the program and for packages. Most of a version are
+  recordings, so an update without new ones takes less than 1 MB in place of 79. Every file is checked at the end, and if
+  anything is not as it should be, all of it is downloaded as before. The update to this version is still a large one.
+
 ## 4.4.4
 
 - Report a problem: press R, let it happen again, and press R once more. You get a file to attach to an issue, with all

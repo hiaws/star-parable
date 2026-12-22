@@ -77,6 +77,16 @@ if (Test-Path 'addons\arrivals\narrator\*.wav') {
     Copy-Item 'addons\arrivals' "$staged\arrivals" -Recurse
     Move-Item "$staged\arrivals\arrivals\narrator-german" "$staged\arrivals-german\arrivals"
 }
+# The SHA-256 of the list of files at the end of a .zip. With it, the program can tell which files
+# are new, and download only those: see src\patch.rs.
+function Get-ListHash([string]$zip) {
+    $data = [IO.File]::ReadAllBytes("$PSScriptRoot\$zip")
+    $end = $data.Length - 22
+    if ([BitConverter]::ToUInt32($data, $end) -ne 0x06054b50) { throw "$zip has no list of files at its end." }
+    $size, $start = [BitConverter]::ToUInt32($data, $end + 12), [BitConverter]::ToUInt32($data, $end + 16)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    (($sha.ComputeHash($data, [int]$start, [int]$size) | ForEach-Object { $_.ToString('x2') }) -join '')
+}
 $list = @('# The packages that The Star Parable offers. publish-packages.ps1 puts them on GitHub.')
 foreach ($offer in $offers) {
     $folder = "$staged\$($offer.name)"
@@ -95,7 +105,7 @@ foreach ($offer in $offers) {
     [IO.File]::WriteAllText("$PSScriptRoot\$folder\version.txt", "$($offer.version)`n$($offer.title)`n") # as the program writes it
     $list += '', "[$($offer.name)]", "title = $($offer.title)", "about = $($offer.about)",
         "version = $($offer.version)", "size = $((Get-Item $zip).Length)",
-        "sha256 = $((Get-FileHash $zip).Hash.ToLower())", "program = $version"
+        "sha256 = $((Get-FileHash $zip).Hash.ToLower())", "list = $(Get-ListHash $zip)", "program = $version"
     if ($offer.needs) { $list += "needs = $($offer.needs)" }
 }
 [IO.File]::WriteAllText("$PSScriptRoot\dist\packages\packages.txt", ($list -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))

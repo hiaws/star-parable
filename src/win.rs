@@ -393,9 +393,12 @@ struct Answer {
 impl Answer {
     /// Asks over HTTPS and goes nowhere else. Windows checks the certificate. Sends no
     /// cookies, and only the program's name.
-    fn new(verb: &str, host: &str, path: &str) -> Option<Answer> {
+    fn new(verb: &str, host: &str, path: &str, headers: &str) -> Option<Answer> {
         const PATIENCE: i32 = 10_000; // milliseconds, for each step
         let (agent, host, verb, path) = (wide("StarParable"), wide(host), wide(verb), wide(path));
+        let headers = wide(headers);
+        let length = headers.len() as u32 - 1; // without the 0 at the end
+        let start = if length == 0 { null() } else { headers.as_ptr() };
         let features: u32 = 1 | 2 | 4; // no cookies, no following of redirects, no logging in
 
         // SAFETY: all texts end with 0 and outlive the calls, and `features` has the size given.
@@ -414,7 +417,7 @@ impl Answer {
             ))?;
             let features = &features as *const u32 as *const c_void;
             let answered = WinHttpSetOption(request.0, 63, features, 4) != 0 // WINHTTP_OPTION_DISABLE_FEATURE
-                && WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) != 0
+                && WinHttpSendRequest(request.0, start, length, null(), 0, 0, 0) != 0
                 && WinHttpReceiveResponse(request.0, null()) != 0;
             answered.then_some(Answer { request, _connection: connection, _session: session })
         }
@@ -422,11 +425,16 @@ impl Answer {
 
     /// The address in the answer.
     fn location(&self) -> Option<String> {
+        self.text(33) // WINHTTP_QUERY_LOCATION
+    }
+
+    fn text(&self, header: u32) -> Option<String> {
         let mut address = [0u16; 4096];
         let mut size = std::mem::size_of_val(&address) as u32; // in bytes
         let target = address.as_mut_ptr() as *mut c_void;
-        // SAFETY: `address` has the size given. 33 = WINHTTP_QUERY_LOCATION
-        let found = unsafe { WinHttpQueryHeaders(self.request.0, 33, null(), target, &mut size, null_mut()) };
+        // SAFETY: `address` has the size given.
+        let found =
+            unsafe { WinHttpQueryHeaders(self.request.0, header, null(), target, &mut size, null_mut()) };
         String::from_utf16(address.get(..size as usize / 2).filter(|_| found != 0)?).ok()
     }
 
@@ -450,9 +458,11 @@ impl Answer {
     }
 }
 
+const OFFLINE: &str = "There is no connection to the download.";
+
 /// Where a web server sends those who ask for this page.
 pub fn redirect(host: &str, path: &str) -> Option<String> {
-    Answer::new("HEAD", host, path)?.location()
+    Answer::new("HEAD", host, path, "")?.location()
 }
 
 /// Passes on a file from the internet, piece by piece, with the size of the whole. Ends early
@@ -462,18 +472,44 @@ pub fn download(
     path: &str,
     mut take: impl FnMut(&[u8], u32) -> Result<(), String>,
 ) -> Result<(), String> {
-    let answer = Answer::new("GET", host, path).ok_or("There is no connection to the download.")?;
+    let answer = Answer::new("GET", host, path, "").ok_or(OFFLINE)?;
     let status = answer.number(19).unwrap_or(0); // WINHTTP_QUERY_STATUS_CODE
     if status != 200 {
         return Err(format!("The download is not there (error {status})."));
     }
     let size = answer.number(5).ok_or("The download does not say its size.")?; // WINHTTP_QUERY_CONTENT_LENGTH
+    pass_on(&answer, size, |bytes| take(bytes, size))
+}
+
+/// The same for the bytes from the first number up to the second one. Returns the size of the whole.
+pub fn download_part(
+    host: &str,
+    path: &str,
+    (from, to): (u64, u64),
+    take: impl FnMut(&[u8]) -> Result<(), String>,
+) -> Result<u64, String> {
+    let range = format!("Range: bytes={from}-{}", to.saturating_sub(1));
+    let answer = Answer::new("GET", host, path, &range).ok_or(OFFLINE)?;
+    // "bytes 0-99/12345". 53 = WINHTTP_QUERY_CONTENT_RANGE
+    let given = answer.text(53).filter(|_| answer.number(19) == Some(206)).unwrap_or_default();
+    let whole = given.strip_prefix(&format!("bytes {from}-{}/", to.saturating_sub(1)));
+    let whole = whole.and_then(|whole| whole.parse().ok()).ok_or("The download only comes as a whole.")?;
+    let size = answer.number(5).filter(|size| u64::from(*size) == to - from);
+    pass_on(&answer, size.ok_or("A part of the download has the wrong size.")?, take)?;
+    Ok(whole)
+}
+
+fn pass_on(
+    answer: &Answer,
+    size: u32,
+    mut take: impl FnMut(&[u8]) -> Result<(), String>,
+) -> Result<(), String> {
     let (mut buffer, mut left) = (vec![0; 1 << 16], size as usize);
     loop {
         match answer.read(&mut buffer) {
             Some(0) if left == 0 => return Ok(()),
             Some(read) if (1..=left).contains(&read) => {
-                take(&buffer[..read], size)?;
+                take(&buffer[..read])?;
                 left -= read;
             }
             _ => return Err("The connection broke off in the middle of the download.".into()),

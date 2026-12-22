@@ -5,6 +5,7 @@
 //! version. Nothing else is read. What happens to the download is in install.rs.
 
 use crate::install::{self, Package, Preparation, Source, Step};
+use crate::patch::Take;
 use crate::screen::{self, log, Notice, Style};
 use crate::win;
 use std::path::PathBuf;
@@ -252,10 +253,31 @@ pub fn download_package(
 }
 
 fn fetch(path: &str, take: impl FnMut(&[u8], u32) -> Result<(), String>) -> Result<(), String> {
+    let (host, path) = find(path)?;
+    win::download(&host, &path, take)
+}
+
+/// Where GitHub keeps this file: the host and the path.
+fn find(path: &str) -> Result<(String, String), String> {
     let address = win::redirect(HOST, path);
     let address = address.ok_or("GitHub does not offer the download. Are you online?")?;
     let (host, path) = in_store(&address).ok_or("GitHub sends us to an unknown place.")?;
-    win::download(host, path, take)
+    Ok((host.into(), path.into()))
+}
+
+/// A file of this release, for downloading only parts of it: see patch.rs.
+pub fn parts(version: &str, file: &str) -> Result<impl Fn(u64, u64, Take) -> Result<u64, String>, String> {
+    parts_of(&format!("{FILES}{version}/{file}"))
+}
+
+/// The same for a file of the release "packages".
+pub fn parts_of_package(file: &str) -> Result<impl Fn(u64, u64, Take) -> Result<u64, String>, String> {
+    parts_of(&format!("{PACKAGES}{file}"))
+}
+
+fn parts_of(path: &str) -> Result<impl Fn(u64, u64, Take) -> Result<u64, String>, String> {
+    let (host, path) = find(path)?; // once, so that all parts are from the same file
+    Ok(move |from, to, take: Take| win::download_part(&host, &path, (from, to), take))
 }
 
 /// The host and the path of a file in GitHub's store.

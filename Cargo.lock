@@ -4,4 +4,4 @@ version = 3
 
 [[package]]
 name = "star-parable"
-version = "4.4.4"
+version = "4.5.0"

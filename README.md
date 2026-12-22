@@ -162,6 +162,8 @@ You can also **drop the .zip of a version on the window**. That works without in
 built yourself. It asks first if you already have that version, or if the German voice would be gone.
 
 - It never updates unless you tell it to.
+- It downloads only the files that are new, which is often less than 1 MB, since most of a version are recordings that
+  stay the same. It checks every file at the end. If anything is not as it should be, it downloads the whole version.
 - `my-alerts`, `packages` and your settings stay as they are. Everything else of the program is replaced.
 - The version before stays in the folder `old-version` until the next update. If the new one does not start,
   everything goes back to how it was.

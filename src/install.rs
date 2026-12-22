@@ -6,6 +6,7 @@
 //! If anything goes wrong, everything goes back to where it was. The player's own alerts stay
 //! where they are.
 
+use crate::patch::{self, megabytes, Patch, Progress};
 use crate::update::{self, in_words, numbers};
 use std::ffi::OsStr;
 use std::fs::{self, File};
@@ -91,14 +92,18 @@ impl Worker {
         let workplace = self.home.join(WORKPLACE);
         let cannot = |e| format!("Nothing can be changed in the folder of the program: {e}");
         remove(&workplace).and_then(|_| fs::create_dir(&workplace)).map_err(cannot)?;
-        let (zip, downloaded) = match source {
-            Source::Zip(zip) => (zip, false),
-            Source::Release(version) => (self.download(&version, &workplace)?, true),
-        };
-        self.say("Unpacking the new version.");
-        self.unpack(&zip, &workplace)?;
-        if downloaded {
-            let _ = fs::remove_file(&zip); // it is in the workplace, which goes away anyway
+        match source {
+            Source::Zip(zip) => self.unpack(&zip, &workplace)?,
+            Source::Release(version) => {
+                self.say(&format!("Looking at what is new in {version}."));
+                if self.patch(&version, &workplace).is_err() {
+                    self.check()?;
+                    patch::clear(&workplace, PACKAGE);
+                    let zip = self.download(&version, &workplace)?; // then all of it
+                    self.unpack(&zip, &workplace)?;
+                    let _ = fs::remove_file(&zip); // it is in the workplace, which goes away anyway
+                }
+            }
         }
         let package = Package::new(workplace.join(PACKAGE))?;
         let mine = numbers(env!("CARGO_PKG_VERSION")).unwrap_or_default();
@@ -118,8 +123,41 @@ impl Worker {
     }
 
     /// The package with the languages that the player has now.
+    fn name(&self) -> &'static str {
+        if has_german(&self.home) {
+            "StarParable-German.zip"
+        } else {
+            "StarParable.zip"
+        }
+    }
+
+    /// Puts the new version together from what is here and what is new.
+    fn patch(&self, version: &str, workplace: &Path) -> Result<(), String> {
+        let source = update::parts(version, self.name())?;
+        let patch = Patch {
+            source: &source,
+            top: PACKAGE,
+            here: &self.home,
+            work: workplace,
+            fits: &is_package,
+            list: None,
+            stop: &self.stop,
+        };
+        let shown = std::cell::Cell::new(u64::MAX);
+        patch.fetch(&|Progress { done, new, whole }| {
+            if shown.replace(done / 100_000) != done / 100_000 {
+                self.say(&format!(
+                    "Downloading what is new in {version}: {} of {} MB. All of it would be {} MB.",
+                    megabytes(done),
+                    megabytes(new),
+                    megabytes(whole)
+                ));
+            }
+        })
+    }
+
     fn download(&self, version: &str, workplace: &Path) -> Result<PathBuf, String> {
-        let name = if has_german(&self.home) { "StarParable-German.zip" } else { "StarParable.zip" };
+        let name = self.name();
         let zip = workplace.join(name);
         self.say(&format!("Downloading {version}."));
         let mut file = File::create(&zip).map_err(|e| format!("The download cannot be saved: {e}"))?;
@@ -138,6 +176,7 @@ impl Worker {
     }
 
     fn unpack(&self, zip: &Path, target: &Path) -> Result<(), String> {
+        self.say("Unpacking the new version.");
         let not_ours = "This is not a package of The Star Parable. It has to be StarParable.zip or \
                         StarParable-German.zip from the download page.";
         unpack(zip, target, is_package, not_ours, &self.stop)
@@ -600,5 +639,36 @@ mod tests {
         assert_eq!(version_in(""), None);
         // build.ps1 puts the version there.
         assert!(include_str!("../player-readme.txt").starts_with(TITLE.trim_end()));
+    }
+
+    /// Asks GitHub, so only on request: cargo test real_patch -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_patch() {
+        let home = folder("real");
+        let from = Path::new("alerts");
+        for alert in crate::alerts::entries(from) {
+            for file in crate::alerts::entries(&alert.join("narrator")) {
+                let to = home.join(&file);
+                fs::create_dir_all(to.parent().unwrap()).unwrap();
+                fs::copy(&file, &to).unwrap();
+            }
+        }
+        let workplace = home.join(WORKPLACE);
+        fs::create_dir(&workplace).unwrap();
+        let (steps, said) = channel();
+        let worker = Worker { home: home.clone(), steps, stop: Arc::default() };
+        let start = Instant::now();
+        worker.patch("4.4.4", &workplace).unwrap();
+        println!("{:.1} seconds", start.elapsed().as_secs_f64());
+        said.try_iter().for_each(|step| {
+            if let Step::Doing(text) = step {
+                println!("{text}");
+            }
+        });
+        let package = Package::new(workplace.join(PACKAGE)).unwrap();
+        assert_eq!(package.version, [4, 4, 4]);
+        assert!(package.folder.join("alerts/fuel/narrator/very_low_1.wav").is_file());
+        fs::remove_dir_all(&home).unwrap();
     }
 }

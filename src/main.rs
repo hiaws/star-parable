@@ -26,6 +26,7 @@
 //!   profile.rs    the passphrase, from the game's own settings
 //!   update.rs     whether there is a new release, and its download
 //!   install.rs    puts a new version in the place of this one
+//!   patch.rs      downloads only what is new in a version or package
 //!   store.rs      packages: more languages and add-ons, from GitHub
 //!   sha256.rs     checks that a package arrived whole
 //!   smoke.rs      tests that make every rule of every alert speak
@@ -51,6 +52,7 @@ mod hpack;
 mod http2;
 mod install;
 mod journal;
+mod patch;
 mod profile;
 mod report;
 mod screen;
