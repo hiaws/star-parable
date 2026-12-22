@@ -30,6 +30,10 @@ struct Sound {
 }
 
 impl Sound {
+    fn told(&self) -> Told {
+        Told { number: number(&stem(&self.path)), ours: self.voice.is_some() }
+    }
+
     /// The file, as the log shows it: "suffocation/narrator-german/helmet_off_1.wav", or
     /// "my-alerts/suffocation/boom.wav" for the player's own.
     fn file(&self, own: &Path) -> String {
@@ -54,6 +58,14 @@ impl Sound {
     }
 }
 
+/// Which one of its kind a sound is. Our own and those of the player are numbered separately, but
+/// all languages have the same numbers.
+#[derive(Clone, PartialEq)]
+struct Told {
+    number: Option<String>, // "3" for "gone_3"
+    ours: bool,
+}
+
 /// Plays the sounds in random order, each once before any comes again.
 pub struct Voice {
     own: PathBuf, // the folder of the player's own alerts
@@ -62,6 +74,7 @@ pub struct Voice {
     filter: String,                    // only sounds with this in their name play; empty for all
     left: HashMap<String, Vec<usize>>, // sounds still to play, of each kind
     previous: Option<usize>,
+    told: HashMap<(String, String), Told>, // what an alert and rule played last
     playing: Option<(Option<(String, String)>, Priority)>, // of which alert and rule. None for a sample
     ends: Instant,
     speaker: Speaker,
@@ -76,6 +89,7 @@ impl Voice {
             filter: filter.trim().into(),
             left: HashMap::new(),
             previous: None,
+            told: HashMap::new(),
             playing: None,
             ends: Instant::now(),
             speaker: Speaker::new(),
@@ -268,10 +282,13 @@ impl Voice {
         text: Option<&str>,
         volume: u8,
     ) -> Option<Heard> {
-        let playing = Some((Some((alert.id.clone(), rule.name.clone())), rule.priority));
-        if let Some(sound) = self.pick(&alert.id, kinds(rule, call)) {
+        let name = (alert.id.clone(), rule.name.clone());
+        let playing = Some((Some(name.clone()), rule.priority));
+        self.told.remove(&name);
+        if let Some(sound) = self.choose(alert, rule, call) {
             if self.play(sound, volume) {
                 self.playing = playing;
+                self.told.insert(name, self.sounds[sound].told());
                 return Some(self.sounds[sound].heard(&self.own));
             }
         }
@@ -344,6 +361,25 @@ impl Voice {
             self.ends = Instant::now() + *length;
         }
         plays
+    }
+
+    /// A fitting sound. If the rule answers another one, it is the one that belongs to what was said.
+    fn choose(&mut self, alert: &Alert, rule: &Rule, call: &Call) -> Option<usize> {
+        let kinds = kinds(rule, call);
+        let answer = rule.answers.and_then(|other| {
+            let told = self.told.get(&(alert.id.clone(), alert.rules[other].name.clone()))?;
+            told.number.as_ref()?;
+            let fits = |sound: &Sound| {
+                let is_kind = kinds.iter().any(|kind| sound.kinds.contains(kind));
+                sound.heard && sound.alert == alert.id && is_kind && sound.told() == *told
+            };
+            self.sounds.iter().position(fits)
+        });
+        if answer.is_some() {
+            self.previous = answer;
+            return answer;
+        }
+        self.pick(&alert.id, kinds)
     }
 
     /// A sound of the first of these kinds that has any. The filter must not silence an
@@ -437,6 +473,12 @@ fn words(script: &str, name: &str) -> Option<String> {
 /// The file name without .wav.
 fn stem(path: &Path) -> String {
     path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+}
+
+/// "12" for "gone_12".
+fn number(name: &str) -> Option<String> {
+    let start = name.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+    (start < name.len()).then(|| name[start..].into())
 }
 
 /// Whether it is our narrator, in whatever language: "narrator", "narrator_german".
@@ -536,6 +578,78 @@ mod tests {
             }
         }
         assert_eq!(missing, Vec::<String>::new());
+    }
+
+    /// Where a line answers another one, there has to be one for each, in both languages.
+    #[test]
+    fn each_line_has_its_answer() {
+        let (alerts, _) = crate::alerts::load(&["alerts".into(), "addons".into()]);
+        let mut pairs = 0;
+        for alert in &alerts {
+            for rule in &alert.rules {
+                let asked = match rule.answers {
+                    Some(asked) => &alert.rules[asked],
+                    None => continue,
+                };
+                for voice in ["narrator", "narrator-german"] {
+                    let numbers = |kind: &String| {
+                        let files = alert.folders.iter().flat_map(|folder| entries(&folder.join(voice)));
+                        let files = files.filter(|path| path.extension().map_or(false, |end| end == "wav"));
+                        let fitting = files.filter(|path| kinds_of(path, alert).contains(kind));
+                        let mut numbers: Vec<_> = fitting.map(|path| number(&stem(&path))).collect();
+                        numbers.sort();
+                        numbers
+                    };
+                    let (lines, answers) = (numbers(&asked.sounds[0]), numbers(&rule.sounds[0]));
+                    assert!(!lines.is_empty() && lines.iter().all(Option::is_some), "{}/{voice}", alert.id);
+                    assert_eq!(lines, answers, "{}/{voice}/{}", alert.id, rule.name);
+                    pairs += 1;
+                }
+            }
+        }
+        assert_eq!(pairs, 2);
+    }
+
+    #[test]
+    fn an_answer_belongs_to_what_was_said() {
+        let text = include_str!("../alerts/out-of-the-blue/alert.ini");
+        let alert = from_text("out-of-the-blue", text);
+        let mut voice = Voice::new("my-alerts".into(), "narrator", "");
+        let mut names = vec!["gone_9".to_string(), "back_9".into(), "back_4".into()]; // the player's own
+        for language in ["narrator", "narrator_german"] {
+            let both = (1..9).flat_map(|n| [format!("gone_{n}"), format!("back_{n}")]);
+            names.extend(both.map(|name| format!("{language}/{name}")));
+        }
+        for name in &names {
+            let path = PathBuf::from(format!("{name}.wav"));
+            voice.sounds.push(Sound {
+                alert: alert.id.clone(),
+                voice: name.split_once('/').map(|(voice, _)| voice.into()),
+                heard: true,
+                kinds: kinds_of(&path, &alert),
+                length: Duration::ZERO,
+                path,
+            });
+        }
+        voice.start_over();
+        let rule = |name: &str| alert.rules.iter().find(|rule| rule.name == name).unwrap();
+        let call = Call { alert: 0, rule: 0, again: false, fed_up: false, found: Vec::new() };
+        let name = (alert.id.clone(), "gone".to_string());
+        for round in 0..40 {
+            let gone = voice.choose(&alert, rule("gone"), &call).unwrap();
+            let told = voice.sounds[gone].told();
+            voice.told.insert(name.clone(), told);
+            if round % 3 == 0 {
+                voice.next_voice(); // he goes on in the other language
+            }
+            let back = voice.choose(&alert, rule("back"), &call).unwrap();
+            let (gone, back) = (&voice.sounds[gone], &voice.sounds[back]);
+            assert_eq!(stem(&gone.path).replace("gone", "back"), stem(&back.path));
+            assert_eq!(gone.voice.is_some(), back.voice.is_some());
+            assert!(back.heard);
+        }
+        voice.told.clear(); // then any of them has to do
+        assert!(voice.choose(&alert, rule("back"), &call).is_some());
     }
 
     /// The name of the sound for a rule. `mood` is "", "again" or "fed up".

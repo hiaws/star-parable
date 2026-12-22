@@ -171,7 +171,7 @@ impl Panel {
             "" => String::new(),
             filter => format!("  filter \"{filter}\""),
         };
-        let report = if self.recording { "RECORDING A REPORT, R to finish  " } else { "" };
+        let report = if self.recording { "RECORDING A PROBLEM, R to finish  " } else { "" };
         format!("{report}volume {}%{voice}{filter}", self.volume)
     }
 }

@@ -109,7 +109,7 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `contract_failed` | A contract failed | 12 to 14 | 4.4 to 5.3 |
 | quantum-travel | `arriving` | A long quantum jump is over in 15 seconds. No number: it may be fewer | 8 to 17 | 3.9 to 5.3 |
 | out-of-the-blue | `gone` | You dropped dead in a safe place. He is surprised, and then makes something up | 21 to 29 | 7.6 to 11.1 |
-| | `back` | You are on your feet again after that | 13 to 17 | 4.1 to 6.9 |
+| | `back` | You are on your feet again after that. He gets out of the story he told: `back_3` ends `gone_3` | 19 to 26 | 6.1 to 8.8 |
 | last-words | `crashed` | The ship you fly hit something and broke. Surprised and ironic, and he does not say you are dead | 16 to 22 | 6.4 to 9.3 |
 | | `another_crash` | The same, from the fourth time in a session. Weary, but amused | 12 to 20 | 5.3 to 7.6 |
 | | `blown_up` | Your ship came apart with you inside. He does not guess why | 17 to 22 | 5.9 to 7.7 |
@@ -230,7 +230,7 @@ and `fed_up` are what make it lose its patience; without them, it repeats `helme
 
 **Other languages:** Eleven v4 speaks many. Write the lines anew instead of translating them word for
 word, since dry humour rarely survives that. The tags stay in English. Our German lines are an example.
-They are in the repository and the German download, in `script.txt` in the `narrator-german` folder of each
+They are in the repository and the German package, in `script.txt` in the `narrator-german` folder of each
 alert, and are spoken by "Rupert - Your Proper Gentleman" (`89gcX1AeMGgcsN8ypHLu`).
 
 ## From MP3 to the game

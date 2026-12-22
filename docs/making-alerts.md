@@ -90,6 +90,7 @@ While something else is playing, the news waits up to 10 seconds. After that it 
 | `priority` | `low`, `normal` or `high`. Higher ones cut lower ones off, all others wait until it is quiet | `normal` |
 | `again` | Like `sounds`, for repeats | The same sounds |
 | `fed_up` | Like `sounds`, for when it has happened too often | Never |
+| `answers` | The name of another rule. This one plays the sound with the same number: `back_3` after `gone_3`. If there is none, any of its sounds | Any of its sounds |
 | `patience` | How many times is too often, over the whole session | 3 |
 | `follows` | Names of other rules. Once one of them has spoken, this one speaks a single time when `when` holds. See [The relief afterwards](#the-relief-afterwards) | |
 | `within` | With `follows`: how many seconds after the other rule was last true this one may still speak | The `ends` of the other rule |

@@ -3,7 +3,6 @@
 #   dist\StarParable.zip          the program, in English
 #   dist\packages\*.zip           packages, which the program installs from GitHub: see src\store.rs
 #   dist\packages\packages.txt    the list of them
-#   dist\StarParable-German.zip   the program with the package "german" already in it
 #
 # publish-packages.ps1 puts the packages on GitHub.
 #
@@ -130,24 +129,7 @@ if ($running.Path -contains "$PSScriptRoot\$app\StarParable.exe") {
 }
 Compress-Archive $package 'dist\StarParable.zip' -Force
 
-# The same with German in it, for those who want it all at once, and for the Star Parable 4.3.0
-# and older, which update to this .zip if they have German. Those also ask if the new version
-# "is without the German voice" unless an alert has a folder narrator-german: hence the note.
-if (Test-Path "$staged\german") {
-    $bundle = 'target\package-german\StarParable'
-    if (Test-Path $bundle) { Remove-Item (Split-Path $bundle) -Recurse -Force }
-    New-Item -ItemType Directory "$bundle\packages" -Force | Out-Null
-    Copy-Item "$package\*" $bundle -Recurse
-    Copy-Item "$staged\german" "$bundle\packages" -Recurse
-    $first = (Get-ChildItem "$staged\german" -Directory | Select-Object -First 1).Name
-    New-Item -ItemType Directory "$bundle\alerts\$first\narrator-german" | Out-Null
-    [IO.File]::WriteAllText("$PSScriptRoot\$bundle\alerts\$first\narrator-german\README.txt",
-        "The German voice is in the folder packages\german now. This file is only here so that an older`r`n" +
-        "Star Parable keeps German when it updates itself.`r`n")
-    Compress-Archive $bundle 'dist\StarParable-German.zip' -Force
-}
-
-foreach ($zip in Get-Item 'dist\StarParable.zip', 'dist\StarParable-German.zip', 'dist\packages\*.zip') {
+foreach ($zip in Get-Item 'dist\StarParable.zip', 'dist\packages\*.zip') {
     "{0}  {1:N1} MB" -f $zip.FullName, ($zip.Length / 1e6)
 }
 "The program is {0:N0} KB" -f ($bytes.Length / 1e3)

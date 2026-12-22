@@ -1,6 +1,6 @@
 # Reports of players
 
-Each `.txt` in here is a report from an issue, made with **Report a problem (R)**. `cargo test` plays all of them back
+Each `.txt` in here is a report from an issue, made with **Record a problem (R)**. `cargo test` plays all of them back
 through the alerts we have now, so that what somebody reported stays fixed.
 
 1. See what happened, and what the alerts here say to it: `StarParable.exe --replay report.txt`. The lines that start

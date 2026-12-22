@@ -26,6 +26,7 @@ const PACKAGES: &str = crate::store::FOLDER; // only those in the new version ar
 const OLD: &str = "old-version";
 const WORKPLACE: &str = "update-in-progress.tmp";
 const TITLE: &str = "THE STAR PARABLE "; // starts README.txt, and the version follows
+const ZIP: &str = "StarParable.zip"; // in each release
 const GERMAN: &str = "narrator-german";
 const BEFORE: &str = "STAR_PARABLE_BEFORE"; // tells the new program which version the old one was
 const NO_WINDOW: u32 = 0x0800_0000; // CREATE_NO_WINDOW
@@ -122,18 +123,9 @@ impl Worker {
         }
     }
 
-    /// The package with the languages that the player has now.
-    fn name(&self) -> &'static str {
-        if has_german(&self.home) {
-            "StarParable-German.zip"
-        } else {
-            "StarParable.zip"
-        }
-    }
-
     /// Puts the new version together from what is here and what is new.
     fn patch(&self, version: &str, workplace: &Path) -> Result<(), String> {
-        let source = update::parts(version, self.name())?;
+        let source = update::parts(version, ZIP)?;
         let patch = Patch {
             source: &source,
             top: PACKAGE,
@@ -157,12 +149,11 @@ impl Worker {
     }
 
     fn download(&self, version: &str, workplace: &Path) -> Result<PathBuf, String> {
-        let name = self.name();
-        let zip = workplace.join(name);
+        let zip = workplace.join(ZIP);
         self.say(&format!("Downloading {version}."));
         let mut file = File::create(&zip).map_err(|e| format!("The download cannot be saved: {e}"))?;
         let (mut done, mut shown) = (0, 0);
-        update::download(version, name, |bytes, size| {
+        update::download(version, ZIP, |bytes, size| {
             self.check()?;
             file.write_all(bytes).map_err(|e| format!("The download cannot be saved: {e}"))?;
             done += bytes.len();
@@ -177,8 +168,8 @@ impl Worker {
 
     fn unpack(&self, zip: &Path, target: &Path) -> Result<(), String> {
         self.say("Unpacking the new version.");
-        let not_ours = "This is not a package of The Star Parable. It has to be StarParable.zip or \
-                        StarParable-German.zip from the download page.";
+        let not_ours = "This is not a version of The Star Parable. It has to be StarParable.zip from \
+                        the download page.";
         unpack(zip, target, is_package, not_ours, &self.stop)
     }
 }
@@ -283,12 +274,16 @@ impl Package {
             ));
         }
         let what = match (self.version == mine, german && !has_german(&self.folder)) {
-            (true, false) => "This .zip has the version that you already have.",
-            (true, true) => "This .zip has the version that you already have, but without the German voice.",
-            (false, true) => "This .zip has a newer version, but without the German voice that you have now.",
+            (true, false) => "This is the version that you already have.",
+            (true, true) => {
+                "This is the version that you already have. German is a package now: get it with P."
+            }
+            (false, true) => {
+                "German is no longer in the program itself, but a package: get it with P afterwards."
+            }
             (false, false) => return Ok(None),
         };
-        Ok(Some(format!("{what} Install {version} anyway?")))
+        Ok(Some(format!("{what} Install {version}?")))
     }
 
     /// Puts this version in the place of the one in `home` and starts it. This program has to
@@ -624,7 +619,7 @@ mod tests {
         let ask = |version, german| package(version).question([4, 0, 0], german);
         assert_eq!(ask([4, 0, 1], false), Ok(None));
         assert_eq!(ask([4, 10, 0], false), Ok(None));
-        assert!(ask([4, 0, 1], true).unwrap().unwrap().contains("without the German voice"));
+        assert!(ask([4, 0, 1], true).unwrap().unwrap().contains("German is no longer in the program"));
         assert!(ask([4, 0, 0], false).unwrap().unwrap().contains("already have"));
         assert!(ask([3, 9, 9], false).is_err());
         write(&empty, &[("alerts/fuel/narrator-german/a.wav", "")]);

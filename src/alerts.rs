@@ -33,19 +33,20 @@ pub enum Priority {
 pub struct Rule {
     pub name: String,
     pub when: Option<Condition>,
-    pub on: Vec<Trigger>,     // moments. Without any, it speaks while `when` holds
-    pub follows: Vec<usize>,  // speaks once after one of these has spoken, when `when` holds
-    pub within: Option<f64>,  // how long after the other one is over. None: as long as its `ends`
-    pub cancel: Vec<Trigger>, // moments after which it no longer follows
-    pub anew: Vec<usize>,     // once one of these has spoken, this one counts as over
-    pub say: Option<String>,  // for the Windows voice, if there is no recording
-    pub sounds: Vec<String>,  // how the names of fitting sounds start, best first
-    pub again: Vec<String>,   // the same for repeats
-    pub fed_up: Vec<String>,  // and when it has happened too often
-    pub patience: u32,        // how often is too often
-    pub after: f64,           // it must last this long before we speak
-    pub repeat: Vec<f64>,     // pauses before repeating; the last one stays. Empty: never repeat
-    pub ends: f64,            // it must be gone this long before it counts as over
+    pub on: Vec<Trigger>,       // moments. Without any, it speaks while `when` holds
+    pub follows: Vec<usize>,    // speaks once after one of these has spoken, when `when` holds
+    pub within: Option<f64>,    // how long after the other one is over. None: as long as its `ends`
+    pub cancel: Vec<Trigger>,   // moments after which it no longer follows
+    pub anew: Vec<usize>,       // once one of these has spoken, this one counts as over
+    pub say: Option<String>,    // for the Windows voice, if there is no recording
+    pub sounds: Vec<String>,    // how the names of fitting sounds start, best first
+    pub again: Vec<String>,     // the same for repeats
+    pub fed_up: Vec<String>,    // and when it has happened too often
+    pub answers: Option<usize>, // plays the sound with the same number as this rule did
+    pub patience: u32,          // how often is too often
+    pub after: f64,             // it must last this long before we speak
+    pub repeat: Vec<f64>,       // pauses before repeating; the last one stays. Empty: never repeat
+    pub ends: f64,              // it must be gone this long before it counts as over
     pub priority: Priority,
     pub silent: bool, // says nothing, and is only there for rules that follow it
 }
@@ -410,6 +411,7 @@ fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule,
         sounds: vec![name.into()],
         again: Vec::new(),
         fed_up: Vec::new(),
+        answers: None,
         patience: 3,
         after: 0.5,
         repeat: Vec::new(),
@@ -447,6 +449,10 @@ fn set(rule: &mut Rule, key: &str, value: &str, names: &[&str], lookup: Lookup) 
                 let found = names.iter().position(|known| *known == name && *known != rule.name);
                 rules.push(found.ok_or(format!("there is no other rule [{name}]"))?);
             }
+        }
+        "answers" => {
+            let found = names.iter().position(|known| *known == value && *known != rule.name);
+            rule.answers = Some(found.ok_or(format!("there is no other rule [{value}]"))?);
         }
         "say" => rule.say = Some(check_text(value, lookup)?),
         "sounds" => rule.sounds = list(value),

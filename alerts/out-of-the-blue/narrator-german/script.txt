@@ -6,8 +6,9 @@
 # He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
 #
 # The worst is over already, so there is time for a story. First he is taken by surprise, and tells a
-# lie that gets bigger with every word. Once you are back, he is dry about it. He only knows that you
-# were fine and then dead: not how, and not whether it was on purpose.
+# lie that gets bigger with every word. Once you are back, he has to get out of it again, so back_3 is
+# the end of what gone_3 began. He only knows that you were fine and then dead: not how, and not
+# whether it was on purpose.
 #
 # gone  you were in full health and in an armistice zone, and died from one moment to the next
 # back  you are on your feet again after that
@@ -36,26 +37,26 @@ gone_7 | [nervous] Nein, nein, nein, doch nicht jetzt! [calmly] Meine Damen und 
 # [startled] Who did that? [whispers] It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache.
 gone_8 | [startled] Wer war das? [whispers] Es war der Herzog von einem fernen Mond, aus Eifersucht und mit einem vergifteten Regenschirm, und ich habe seinen Schnurrbart erkannt.
 
-# [dryly] You were perfectly healthy, in the safest place for miles, and still you found a way.
-back_1 | [dryly] Du warst kerngesund, am sichersten Ort weit und breit, und hast trotzdem einen Weg gefunden.
+# [relieved] And so the pilot woke up, without a single scratch from that comet! [whispers] Please don't make me lie to the audience again.
+back_1 | [relieved] Und so wachte der Pilot wieder auf, ganz ohne Kratzer von dem Kometen! [whispers] Bitte lass mich das Publikum nicht noch einmal anlügen.
 
-# [sighs] Welcome back, and let's agree that my version of what happened is the official one.
-back_2 | [sighs] Willkommen zurück, und wir einigen uns darauf, dass meine Version der Geschichte die offizielle ist.
+# [politely] The real pilot is back from tea with the admiral. [sighs] That was my last stunt double, so please be careful with yourself.
+back_2 | [politely] Der echte Pilot ist zurück vom Tee mit der Admiralin. [sighs] Das war mein letztes Stuntdouble, also pass bitte auf dich auf.
 
-# [politely] There you are again, as good as new, and I'd be grateful if nobody asked any questions.
-back_3 | [politely] Da bist du ja wieder, so gut wie neu, und ich wäre dankbar, wenn niemand Fragen stellt.
+# [cheerfully] And on the very next page, the pilot woke up! [nervous] The ink is still wet, because I only wrote it a moment ago.
+back_3 | [cheerfully] Und gleich auf der nächsten Seite wachte der Pilot wieder auf! [nervous] Die Tinte ist noch nass, weil ich das gerade erst geschrieben habe.
 
-# [sarcastic] They had banned every weapon in that place, and it turns out the pilot didn't need one.
-back_4 | [sarcastic] Man hatte dort alle Waffen verboten, und wie sich zeigt, hat der Pilot gar keine gebraucht.
+# [matter of fact] The pilot returned from the secret mission, which was a complete success. [nervous] Please don't ask me what it was.
+back_4 | [matter of fact] Der Pilot ist zurück von der Geheimmission, und sie war ein voller Erfolg. [nervous] Frag mich bitte nicht, worum es ging.
 
-# [tired] The pilot is back, and I've had to rewrite an entire chapter because of you.
-back_5 | [tired] Der Pilot ist wieder da, und ich musste deinetwegen ein ganzes Kapitel umschreiben.
+# [cheerfully] The pilot got up again, well rested, just as the first emperor would have wanted. [tired] Next time, please use a bed.
+back_5 | [cheerfully] Der Pilot stand wieder auf, gut erholt, ganz wie es der erste Kaiser gewollt hätte. [tired] Nimm nächstes Mal bitte ein Bett.
 
-# [relieved] Oh good, you're back, because I was running out of things to make up.
-back_6 | [relieved] Ach gut, du bist wieder da, denn mir gingen langsam die Ausreden aus.
+# [smugly] And there's the pilot again, exactly as the committee had planned. [whispers] There is no committee, so please never do that again.
+back_6 | [smugly] Und da ist der Pilot wieder, genau wie der Ausschuss es geplant hatte. [whispers] Es gibt keinen Ausschuss, also mach das bitte nie wieder.
 
-# [curious] I've been through the whole script, and I can't find the part where you do that.
-back_7 | [curious] Ich habe das ganze Drehbuch durchgesehen, und die Stelle, an der du das tust, finde ich nicht.
+# [calmly] Ladies and gentlemen, the intermission is over, so please take your seats. [exasperated] And you, warn me next time, I had to hum for the entire orchestra!
+back_7 | [calmly] Meine Damen und Herren, die Pause ist vorbei, bitte nehmen Sie wieder Platz. [exasperated] Und du sagst mir nächstes Mal Bescheid, ich musste für das ganze Orchester summen!
 
-# [flatly] In a place where nothing can happen to anybody, something happened to you.
-back_8 | [flatly] An einem Ort, an dem niemandem etwas passieren kann, ist dir etwas passiert.
+# [pleased] The pilot survived the poisoned umbrella, and the duke fled in shame. [sighs] I made him up, and now he wants a bigger part.
+back_8 | [pleased] Der Pilot hat den vergifteten Regenschirm überlebt, und der Herzog floh voller Scham. [sighs] Ich habe ihn erfunden, und jetzt will er eine größere Rolle.

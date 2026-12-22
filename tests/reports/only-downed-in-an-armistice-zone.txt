@@ -1,0 +1,1927 @@
+The Star Parable 4.5.0: a report from 2026-12-22 22:42:00
+alert anyone-there
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Anyone there?
+| about = The quantum jump is over, and the ship has not moved for 30 seconds.
+|
+| # Says nothing, and only notices the jump. A journey with several jumps counts as one, until
+| # there was none for 10 minutes: one remark is enough.
+| [jump]
+| when = quantum is traveling and role is pilot
+| silent = yes
+| ends = 600
+|
+| # Whoever lines up the next jump is awake. The ship must have stopped within 15 seconds.
+| [still_there]
+| follows = jump
+| when = role is pilot and speed < 2 and not landed and not (quantum is traveling or quantum is aligning)
+| say = We have arrived. Is anybody there?
+| after = 30
+| within = 15
+| priority = low
+|
+| [moving_again]
+| follows = still_there
+| when = role is pilot and (speed > 10 or quantum is aligning or quantum is traveling)
+| after = 1
+| within = 1800
+| cancel = event leave_seat
+| cancel = event dead
+| priority = low
+alert arrivals
+| # What this file can contain is described in docs/making-alerts.md.
+| #
+| # A package: press P in the window and tick "Arrivals", which puts it into the folder packages
+| # next to StarParable.exe, as packages\arrivals\arrivals.
+| #
+| # Each place speaks once a session, a minute after the pilot got there, never in a fight, and
+| # never where the pilot spawned. The facts `arrived` and `jump_to` take care of that.
+| #
+| # The places are found by their names in the game, in English, or by the names that the game uses
+| # inside. "=" asks for the whole name: =Hurston, and not Hurston Dynamics. ">" asks for a level deeper
+| # in the location: Pyro > Nyx Gateway is the Nyx Gateway in Pyro. Only the Keeger Belt was seen in
+| # telemetry so far, and the RR_JP_ names of the gateways in Game.log. If a place stays silent, press I
+| # in the window to see `location` and `location_id` there, and add a match.
+|
+| title = Arrivals
+| about = A few words on the place you have just arrived at, and on the system ahead in a jump tunnel.
+|
+| # ---------------------------------------------------------------- the jump tunnel
+|
+| [tunnel_stanton]
+| when = jump_to is stanton
+| say = Almost through, to Stanton.
+| after = 0
+| priority = low
+|
+| [tunnel_pyro]
+| when = jump_to is pyro
+| say = Almost through, to Pyro.
+| after = 0
+| priority = low
+|
+| [tunnel_nyx]
+| when = jump_to is nyx
+| say = Almost through, to Nyx.
+| after = 0
+| priority = low
+|
+| # ---------------------------------------------------------------- the places
+|
+| # Where the pilot is. The deepest place comes first: Levski before Delamar.
+|
+| [place hurston]
+| match = =Hurston
+|
+| [place arial]
+| match = =Arial
+|
+| [place aberdeen]
+| match = =Aberdeen
+|
+| [place magda]
+| match = =Magda
+|
+| [place ita]
+| match = =Ita
+|
+| [place lorville]
+| match = Lorville
+|
+| [place arccorp]
+| match = =ArcCorp
+|
+| [place area18]
+| match = Area18
+| match = Area 18
+|
+| [place crusader]
+| match = =Crusader
+|
+| [place orison]
+| match = Orison
+|
+| [place seraphim]
+| match = Seraphim
+|
+| [place cellin]
+| match = =Cellin
+|
+| [place kareah]
+| match = Kareah
+|
+| [place daymar]
+| match = =Daymar
+|
+| [place yela]
+| match = =Yela
+|
+| [place grimhex]
+| match = GrimHEX
+| match = Grim HEX
+|
+| [place jumptown]
+| match = Jumptown
+|
+| [place microtech]
+| match = =microTech
+|
+| [place new_babbage]
+| match = New Babbage
+| match = NewBabbage
+|
+| [place port_tressler]
+| match = Port Tressler
+| match = PortTressler
+|
+| [place calliope]
+| match = =Calliope
+|
+| [place clio]
+| match = =Clio
+|
+| [place euterpe]
+| match = =Euterpe
+|
+| [place pyro_gateway]
+| match = Stanton > Pyro Gateway
+| match = RR_JP_StantonPyro
+|
+| [place nyx_gateway_stanton]
+| match = Stanton > Nyx Gateway
+| match = RR_JP_StantonMagnus
+|
+| [place stanton_gateway]
+| match = Pyro > Stanton Gateway
+| match = RR_JP_PyroStanton
+|
+| [place nyx_gateway_pyro]
+| match = Pyro > Nyx Gateway
+| match = RR_JP_PyroNyx
+|
+| [place pyro_gateway_nyx]
+| match = Nyx > Pyro Gateway
+| match = RR_JP_NyxPyro
+|
+| [place pyro_i]
+| match = =Pyro I
+|
+| [place monox]
+| match = =Monox
+| match = =Pyro II
+|
+| [place bloom]
+| match = =Bloom
+| match = =Pyro III
+|
+| [place pyro_iv]
+| match = =Pyro IV
+|
+| [place pyro_v]
+| match = =Pyro V
+|
+| [place ignis]
+| match = =Ignis
+|
+| [place vatra]
+| match = =Vatra
+|
+| [place fairo]
+| match = =Fairo
+|
+| [place fuego]
+| match = =Fuego
+|
+| [place vuur]
+| match = =Vuur
+|
+| [place terminus]
+| match = =Terminus
+| match = =Pyro VI
+|
+| [place ruin_station]
+| match = Ruin Station
+|
+| [place checkmate]
+| match = Checkmate
+|
+| [place orbituary]
+| match = Orbituary
+|
+| [place starlight]
+| match = Starlight
+|
+| [place rods_fuel]
+| match = Rod's Fuel
+| match = Rod’s Fuel
+|
+| [place megumi]
+| match = Megumi
+|
+| [place executive_hangar]
+| match = Executive Hangar
+| match = EXHANG
+|
+| [place rough_and_ready]
+| match = Patch City
+| match = Gaslight
+| match = Rat's Nest
+| match = Rat’s Nest
+| match = Endgame
+|
+| [place delamar]
+| match = Nyx > =Delamar
+|
+| [place levski]
+| match = Levski
+|
+| [place glaciem_ring]
+| match = Glaciem
+|
+| [place keeger_belt]
+| match = Keeger
+|
+| [place nyx_i]
+| match = =Nyx I
+|
+| # ---------------------------------------------------------------- what is said there
+|
+| [hurston]
+| when = arrived is hurston
+| say = Arrived at Hurston.
+| after = 0
+| priority = low
+|
+| [arial]
+| when = arrived is arial
+| say = Arrived at Arial.
+| after = 0
+| priority = low
+|
+| [aberdeen]
+| when = arrived is aberdeen
+| say = Arrived at Aberdeen.
+| after = 0
+| priority = low
+|
+| [magda]
+| when = arrived is magda
+| say = Arrived at Magda.
+| after = 0
+| priority = low
+|
+| [ita]
+| when = arrived is ita
+| say = Arrived at Ita.
+| after = 0
+| priority = low
+|
+| [lorville]
+| when = arrived is lorville
+| say = Arrived at Lorville.
+| after = 0
+| priority = low
+|
+| [arccorp]
+| when = arrived is arccorp
+| say = Arrived at ArcCorp.
+| after = 0
+| priority = low
+|
+| [area18]
+| when = arrived is area18
+| say = Arrived at Area18.
+| after = 0
+| priority = low
+|
+| [crusader]
+| when = arrived is crusader
+| say = Arrived at Crusader.
+| after = 0
+| priority = low
+|
+| [orison]
+| when = arrived is orison
+| say = Arrived at Orison.
+| after = 0
+| priority = low
+|
+| [seraphim]
+| when = arrived is seraphim
+| say = Arrived at Seraphim Station.
+| after = 0
+| priority = low
+|
+| [cellin]
+| when = arrived is cellin
+| say = Arrived at Cellin.
+| after = 0
+| priority = low
+|
+| [kareah]
+| when = arrived is kareah
+| say = Arrived at Security Post Kareah.
+| after = 0
+| priority = low
+|
+| [daymar]
+| when = arrived is daymar
+| say = Arrived at Daymar.
+| after = 0
+| priority = low
+|
+| [yela]
+| when = arrived is yela
+| say = Arrived at Yela.
+| after = 0
+| priority = low
+|
+| [grimhex]
+| when = arrived is grimhex
+| say = Arrived at GrimHEX.
+| after = 0
+| priority = low
+|
+| [jumptown]
+| when = arrived is jumptown
+| say = Arrived at Jumptown.
+| after = 0
+| priority = low
+|
+| [microtech]
+| when = arrived is microtech
+| say = Arrived at microTech.
+| after = 0
+| priority = low
+|
+| [new_babbage]
+| when = arrived is new_babbage
+| say = Arrived at New Babbage.
+| after = 0
+| priority = low
+|
+| [port_tressler]
+| when = arrived is port_tressler
+| say = Arrived at Port Tressler.
+| after = 0
+| priority = low
+|
+| [calliope]
+| when = arrived is calliope
+| say = Arrived at Calliope.
+| after = 0
+| priority = low
+|
+| [clio]
+| when = arrived is clio
+| say = Arrived at Clio.
+| after = 0
+| priority = low
+|
+| [euterpe]
+| when = arrived is euterpe
+| say = Arrived at Euterpe.
+| after = 0
+| priority = low
+|
+| [pyro_gateway]
+| when = arrived is pyro_gateway
+| say = Arrived at Pyro Gateway.
+| after = 0
+| priority = low
+|
+| [nyx_gateway_stanton]
+| when = arrived is nyx_gateway_stanton
+| say = Arrived at Nyx Gateway.
+| after = 0
+| priority = low
+|
+| [stanton_gateway]
+| when = arrived is stanton_gateway
+| say = Arrived at Stanton Gateway.
+| after = 0
+| priority = low
+|
+| [nyx_gateway_pyro]
+| when = arrived is nyx_gateway_pyro
+| say = Arrived at Nyx Gateway.
+| after = 0
+| priority = low
+|
+| [pyro_gateway_nyx]
+| when = arrived is pyro_gateway_nyx
+| say = Arrived at Pyro Gateway.
+| after = 0
+| priority = low
+|
+| [pyro_i]
+| when = arrived is pyro_i
+| say = Arrived at Pyro I.
+| after = 0
+| priority = low
+|
+| [monox]
+| when = arrived is monox
+| say = Arrived at Monox.
+| after = 0
+| priority = low
+|
+| [bloom]
+| when = arrived is bloom
+| say = Arrived at Bloom.
+| after = 0
+| priority = low
+|
+| [pyro_iv]
+| when = arrived is pyro_iv
+| say = Arrived at Pyro IV.
+| after = 0
+| priority = low
+|
+| [pyro_v]
+| when = arrived is pyro_v
+| say = Arrived at Pyro V.
+| after = 0
+| priority = low
+|
+| [ignis]
+| when = arrived is ignis
+| say = Arrived at Ignis.
+| after = 0
+| priority = low
+|
+| [vatra]
+| when = arrived is vatra
+| say = Arrived at Vatra.
+| after = 0
+| priority = low
+|
+| [fairo]
+| when = arrived is fairo
+| say = Arrived at Fairo.
+| after = 0
+| priority = low
+|
+| [fuego]
+| when = arrived is fuego
+| say = Arrived at Fuego.
+| after = 0
+| priority = low
+|
+| [vuur]
+| when = arrived is vuur
+| say = Arrived at Vuur.
+| after = 0
+| priority = low
+|
+| [terminus]
+| when = arrived is terminus
+| say = Arrived at Terminus.
+| after = 0
+| priority = low
+|
+| [ruin_station]
+| when = arrived is ruin_station
+| say = Arrived at Ruin Station.
+| after = 0
+| priority = low
+|
+| [checkmate]
+| when = arrived is checkmate
+| say = Arrived at Checkmate.
+| after = 0
+| priority = low
+|
+| [orbituary]
+| when = arrived is orbituary
+| say = Arrived at Orbituary.
+| after = 0
+| priority = low
+|
+| [starlight]
+| when = arrived is starlight
+| say = Arrived at Starlight Service Station.
+| after = 0
+| priority = low
+|
+| [rods_fuel]
+| when = arrived is rods_fuel
+| say = Arrived at Rod's Fuel 'N Supplies.
+| after = 0
+| priority = low
+|
+| [megumi]
+| when = arrived is megumi
+| say = Arrived at Megumi Refueling.
+| after = 0
+| priority = low
+|
+| [executive_hangar]
+| when = arrived is executive_hangar
+| say = Arrived at the Executive Hangar.
+| after = 0
+| priority = low
+|
+| [rough_and_ready]
+| when = arrived is rough_and_ready
+| say = Arrived at a Rough and Ready station.
+| after = 0
+| priority = low
+|
+| [delamar]
+| when = arrived is delamar
+| say = Arrived at Delamar.
+| after = 0
+| priority = low
+|
+| [levski]
+| when = arrived is levski
+| say = Arrived at Levski.
+| after = 0
+| priority = low
+|
+| [glaciem_ring]
+| when = arrived is glaciem_ring
+| say = Arrived at the Glaciem Ring.
+| after = 0
+| priority = low
+|
+| [keeger_belt]
+| when = arrived is keeger_belt
+| say = Arrived at the Keeger Belt.
+| after = 0
+| priority = low
+|
+| [nyx_i]
+| when = arrived is nyx_i
+| say = Arrived at Nyx I.
+| after = 0
+| priority = low
+alert comings-and-goings
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Comings and goings
+| about = You enter the game, go back to the menu, or the game crashes.
+|
+| [hello]
+| when = entered is first
+| say = Welcome back.
+| after = 5
+| priority = low
+|
+| [after_crash]
+| when = entered is after_crash
+| say = Welcome back after the crash.
+| after = 5
+| priority = low
+|
+| # Says nothing, and only notices that somebody played for a while.
+| [played]
+| when = game_state is playing
+| after = 300
+| silent = yes
+|
+| [menu]
+| follows = played
+| when = game_state is menu
+| say = Back in the menu.
+| after = 3
+| within = 120
+| priority = low
+|
+| # The game writes this line when it crashes, and none like it when it is closed.
+| [crash]
+| on = log public crash handler taking over
+| say = The game crashed.
+| repeat = 60
+| priority = low
+alert contracts
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Contracts
+| about = A contract is complete, and what you were paid. Needs the game in English.
+|
+| [complete]
+| on = notice Contract Complete: *
+| say = Contract complete. {1}
+|
+| [paid]
+| on = notice Awarded * aUEC
+| say = You were paid {1} credits.
+| priority = low
+alert falling
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Falling
+| about = Your ship falls towards the ground without thrust.
+|
+| # No thrust means: the engines are off, or the warning light for the thrusters shows a major
+| # fault. A fast descent with working engines is the pilot's own choice.
+|
+| # High up, there is time to wonder. Very high up, the distance to the ground is unknown, but
+| # the altitude is not. In space, both are.
+| [falling]
+| when = climb < -75 and (not power.engines or warning.thrusters is major) and not landed and (ground_distance >= 5000 or (ground_distance >= 2000 and climb >= -200) or (ground_distance is unknown and altitude is not unknown))
+| say = No thrust. Are we falling?
+| after = 1
+| ends = 20
+|
+| # Below 2 km, or below 5 km if it goes down so fast that this is only seconds away.
+| [falling_low]
+| when = climb < -30 and (not power.engines or warning.thrusters is major) and not landed and (ground_distance < 2000 or (ground_distance < 5000 and climb < -200))
+| say = No thrust. You are falling.
+| after = 0.5
+| repeat = 3
+| ends = 5
+| priority = high
+|
+| [thrust_back]
+| follows = falling, falling_low
+| when = power.engines and not warning.thrusters is major and climb > -20 and not landed
+| after = 1
+| within = 60
+| priority = low
+| cancel = event leave_seat
+| cancel = event dead
+alert favorite-contracts
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Favorite contracts
+| about = You accept one of your three favorite contracts yet again, or a contract fails. Needs the game in English.
+|
+| # Only for fun. Somebody may take the same contract ten times in a row, so there is one remark for
+| # each place, and then none for 4 hours. Your favorites are those of the last 30 days. After a
+| # reconnect, the game announces the contracts that you have again: that is never a favorite.
+|
+| [favorite_first]
+| on = notice Contract Accepted: *
+| when = contract_favorite is first
+| say = Your favorite contract again.
+| repeat = 14400
+| priority = low
+|
+| [favorite_second]
+| on = notice Contract Accepted: *
+| when = contract_favorite is second
+| say = Your second favorite contract again.
+| repeat = 14400
+| priority = low
+|
+| [favorite_third]
+| on = notice Contract Accepted: *
+| when = contract_favorite is third
+| say = Your third favorite contract again.
+| repeat = 14400
+| priority = low
+|
+| [contract_failed]
+| on = notice Contract Failed: *
+| say = The contract has failed.
+| repeat = 600
+| priority = low
+alert food-and-water
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Food and water
+| about = You are about to starve or die of thirst.
+|
+| # At 0 you lose health. Until then there is time, so it reminds you only now and then.
+| [hungry]
+| when = food < 10 and (health >= 1 or health is unknown)
+| after = 10
+| ends = 60
+| say = You are starving. Food at {food} percent.
+| repeat = 900
+| priority = low
+|
+| [thirsty]
+| when = water < 10 and (health >= 1 or health is unknown)
+| after = 10
+| ends = 60
+| say = You need to drink. Water at {water} percent.
+| repeat = 900
+| priority = low
+alert fuel
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Fuel
+| about = Your hydrogen or quantum fuel runs low.
+|
+| # The game itself warns at 75, 50, 25 and 0 percent. This comes once, in the long gap
+| # before 0. On the ground there is no hurry.
+| [very_low]
+| when = fuel < 17 and not fuel is rising and power.engines and not landed
+| ends = 60
+| say = Fuel at {fuel} percent. Land or call for a refuel.
+| # The recordings are long, and must not hold up warnings about the ship.
+| priority = low
+|
+| # Once, before it leaves you stranded.
+| [quantum_low]
+| when = quantum_fuel < 10 and not quantum_fuel is rising and power.engines and not landed
+| ends = 600
+| say = Quantum fuel at {quantum_fuel} percent.
+| priority = low
+|
+| # The relief. After leaving the seat, it could be another ship.
+| [refuelled]
+| follows = very_low
+| when = fuel >= 50
+| after = 1
+| within = 1800
+| cancel = event leave_seat
+| cancel = event dead
+| priority = low
+alert intoxicated
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Intoxicated
+| about = You fly a ship although you are intoxicated.
+|
+| # The game counts 0 sober, 1 mild, 2 intoxicated and 3 overdosed, but not what it came from.
+| # One remark for each, and the next only after 10 minutes without a reason.
+|
+| # Not while sobering up: then the worst is over.
+| [mild]
+| when = role is pilot and intoxication >= 1 and intoxication < 2 and not intoxication is falling and not landed
+| say = You are flying slightly intoxicated.
+| after = 3
+| ends = 600
+| priority = low
+|
+| # An overdose usually knocks you out, and then nobody is listening.
+| [intoxicated]
+| when = role is pilot and intoxication >= 2 and intoxication < 3 and not landed
+| say = You are flying intoxicated.
+| after = 3
+| ends = 600
+| priority = low
+alert landing-gear
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Landing gear
+| about = The landing gear is not out when you land, or still out when you leave.
+|
+| # Only when slow and sinking, so that low flying does not set it off. Only in ships: hoverbikes are
+| # always close to the ground.
+| [gear_up]
+| when = vehicle_type is ship and gear is retracted and not landed and ground_distance < 40 and speed < 40 and climb < -0.5
+| say = Landing gear.
+| after = 1
+| # It scratches the paint, but nobody dies of it. So he mentions it, once more after 8 seconds,
+| # and then only every 30.
+| repeat = 8, 30
+| ends = 5
+|
+| # The relief, as soon as it begins to come out.
+| [gear_down]
+| follows = gear_up
+| when = gear is deploying or gear is deployed
+| after = 0.25
+| within = 20
+| cancel = event leave_seat
+| cancel = event dead
+|
+| # The other way round: climbing away with the landing gear still out. The game then holds the
+| # ship at about 30 m/s. Telemetry does not say so, but the speed shows it: slower than that is
+| # the pilot's own choice, and faster means that nothing holds the ship back.
+| [still_out]
+| when = vehicle_type is ship and gear is deployed and not landed and climb > 2 and speed > 25 and speed < 35
+| say = Landing gear still out.
+| after = 5
+| # Nobody is in danger, so he makes fun of it once per climb.
+| ends = 20
+| priority = low
+|
+| # It goes in at last.
+| [gear_in]
+| follows = still_out
+| when = gear is retracting or gear is retracted
+| after = 0.25
+| within = 30
+| priority = low
+| cancel = event leave_seat
+| cancel = event dead
+alert last-words
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Last words
+| about = One remark when you crash, are blown up with your ship, or die of no air, cold or heat.
+|
+| # The game does not say what you died of, so he only speaks when he is fairly sure. A death in
+| # a fight, or from a fall, is left to "Out of the blue" or to silence.
+| #
+| # The log has two lines for your own ship, which CIG does not document. "FatalCollision" with
+| # "PlayerPilot: 1" comes when the ship you fly hits something hard enough to break, and
+| # "[ActorState] Dead" about 0.3 seconds later if that took you with it. The second line also comes
+| # when the ship breaks apart for any other reason. In the logs we checked, 25 of 28 crashes with
+| # the player as pilot ended like that. The other three ships held together, and that was a
+| # crash all the same.
+| [fact impact]
+| crash = log PlayerPilot: 1] after hitting
+| none = event enter_seat
+| none = event spawn
+| none = event respawn
+|
+| # A wreck throws you out, perhaps into a vacuum with no helmet on. He has said his piece by
+| # then, so the rules for air, cold and heat keep quiet until you are in a seat or alive again.
+| [fact wreck]
+| yes = log PlayerPilot: 1] after hitting
+| yes = log in a destroyed vehicle with detached interior
+| no = event enter_seat
+| no = event spawn
+| no = event respawn
+|
+| # Once in a session is funny, but by the fourth time he has his own opinion about it.
+| [crashed]
+| on = log PlayerPilot: 1] after hitting
+| say = That was a crash.
+| fed_up = another_crash
+| patience = 3
+| repeat = 30
+| priority = low
+|
+| # The ship came apart with you in it, and not because you flew into something.
+| [blown_up]
+| on = log in a destroyed vehicle with detached interior
+| when = impact is unknown or impact is none
+| say = Your ship came apart, with you inside.
+| repeat = 30
+| priority = low
+|
+| # The rest needs telemetry: what it said just before. Lying on the ground counts too, since
+| # nobody comes back from that in a vacuum. "repeat" keeps him from saying it again when you
+| # die on the ground afterwards.
+| [suffocated]
+| on = event downed
+| on = event dead
+| when = not breathable and (helmet is off or helmet is unknown or oxygen < 50) and (wreck is unknown or wreck is no)
+| say = You ran out of air.
+| repeat = 300
+| priority = low
+|
+| # Nobody's fault, so he is surprised, but does not mock you. The air must have been fine,
+| # so that this is never said instead of the line above.
+| [frozen]
+| on = event downed
+| on = event dead
+| when = body_temperature < 34 and body_temperature > 20 and (breathable or helmet is on) and (wreck is unknown or wreck is no)
+| say = You froze to death.
+| repeat = 300
+| priority = low
+|
+| [overheated]
+| on = event downed
+| on = event dead
+| when = body_temperature > 40 and (breathable or helmet is on) and (wreck is unknown or wreck is no)
+| say = The heat got you.
+| repeat = 300
+| priority = low
+alert law
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Law
+| about = Your CrimeStat went up, so security is after you. Needs the game in English.
+|
+| # Several crimes in a row are told once.
+| [crime_stat]
+| on = notice CrimeStat Rating Increased
+| say = Your CrimeStat went up.
+| repeat = 300
+alert out-of-the-blue
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Out of the blue
+| about = You were in full health, on foot and in an armistice zone, and died all the same.
+|
+| # The game does not say why you died. A shot is ruled out here, because weapons do not work in an
+| # armistice zone. What is left is your own doing, a long fall, or an accident such as an elevator.
+| [fact end]
+| dead = event dead
+| downed = event downed
+|
+| # Says nothing, and only notices that you are fine.
+| [well]
+| when = health >= 99 and movement is on_foot and armistice
+| silent = yes
+|
+| # From full health to dead within 2 seconds, without lying on the ground first. He did not see
+| # that coming either, and makes something up. If it happens again within 5 minutes, he lets it go.
+| [gone]
+| follows = well
+| when = health < 1 and end is dead
+| say = That was not in my script.
+| after = 2
+| within = 2
+| repeat = 300
+| priority = low
+|
+| # You wake up in a medical bed, and he has had time to think about it.
+| [back]
+| follows = gone
+| when = health >= 50 and movement is on_foot
+| after = 2
+| within = 300
+| priority = low
+alert quantum-travel
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Quantum travel
+| about = You are about to arrive, after a jump of more than 30 seconds.
+| enabled = no
+|
+| # Says nothing, and only notices a long jump: 15 seconds are over, and 15 more are left.
+| [long_jump]
+| when = quantum is traveling and quantum_eta >= 15
+| after = 15
+| silent = yes
+|
+| [arriving]
+| follows = long_jump
+| when = quantum is traveling and quantum_eta < 15
+| say = Arriving in {quantum_eta} seconds.
+| after = 0
+| within = 10
+| priority = low
+alert ship-damage
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Ship damage
+| about = A missile while you are in NAV mode, shields that stay down, or a badly damaged hull.
+|
+| # The game itself says that a missile is coming. But in NAV mode, you cannot drop decoys.
+| # The only one with high priority here, so that it cuts off the other two.
+| [missile]
+| when = master_mode is nav and (warning.missile is minor or warning.missile is major)
+| say = Missile. Leave NAV mode.
+| after = 0
+| repeat = 3
+| priority = high
+|
+| # The game says this, too. So this one stays silent, and only starts the clock for the next.
+| # "falling", because shields are also at 0 after switching on the ship, and after every
+| # change from NAV to SCM, until they have recharged.
+| [shields_lost]
+| when = shields < 5 and shields is falling and power.shields and not landed
+| silent = yes
+| ends = 30
+|
+| # Still no shields 10 seconds later: you are still being shot at, or missed it. Once per fight.
+| [shields_down]
+| follows = shields_lost
+| when = shields < 2 and power.shields and not landed
+| say = Shields still down.
+| after = 10
+| cancel = event leave_seat
+| cancel = event dead
+|
+| # Once per flight.
+| [hull]
+| when = hull < 50 and not landed
+| say = Hull at {hull} percent.
+| ends = 60
+|
+| # The relief once it is over. It waits until it is quiet, and only comes after a warning.
+| [missile_gone]
+| follows = missile
+| when = warning.missile is ok or warning.missile is off
+| after = 3
+| within = 30
+| cancel = event leave_seat
+| cancel = event downed
+| cancel = event dead
+| priority = low
+|
+| [shields_back]
+| follows = shields_down
+| when = shields >= 60
+| after = 1
+| within = 180
+| cancel = event leave_seat
+| cancel = event downed
+| cancel = event dead
+| priority = low
+|
+| # After leaving the seat, it could be another ship.
+| [hull_fixed]
+| follows = hull
+| when = hull >= 90
+| after = 1
+| within = 1800
+| cancel = event leave_seat
+| cancel = event dead
+| priority = low
+alert suffocation
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Suffocation
+| about = The air is not breathable and your helmet is off, or your oxygen runs low.
+|
+| # Without air you have about 10 seconds, so the first warnings come quickly. Health is 0 when you are
+| # dead or knocked out: then you cannot put a helmet on any more.
+| [helmet_off]
+| when = not breathable and helmet is off and (health >= 1 or health is unknown)
+| say = Helmet off. No air.
+| sounds = helmet_off, still_off, fed_up
+| again = still_off, helmet_off, fed_up
+| fed_up = fed_up, still_off, helmet_off
+| patience = 3
+| repeat = 1, 1, 1, 5
+| priority = high
+|
+| # The game does not report the helmet, and reading the log can fail.
+| [check_helmet]
+| when = not breathable and helmet is unknown and (health >= 1 or health is unknown)
+| say = No air. Check helmet.
+| sounds = check_helmet, helmet_off, still_off, fed_up
+| repeat = 5
+| priority = high
+|
+| # Only once the helmet is on: until then, the helmet is what matters. Sounds for this
+| # must not mention the helmet, because acting on them could take it off.
+| [oxygen_low]
+| when = helmet is on and oxygen < 90 and not oxygen is rising and (health >= 1 or health is unknown)
+| say = Oxygen low.
+| repeat = 5
+|
+| # Without "say", this stays quiet if there is no recording.
+| [helmet_on]
+| follows = helmet_off, check_helmet
+| when = helmet is on
+| after = 0
+| priority = high
+|
+| # You reached good air, but the helmet is still off. Waking up after you died looks just
+| # like it, so that does not count.
+| [air_again]
+| follows = helmet_off
+| when = breathable and helmet is off
+| after = 1
+| cancel = event dead
+| cancel = event respawn
+| cancel = event spawn
+| priority = high
+|
+| # Must not mention the helmet either.
+| [oxygen_ok]
+| follows = oxygen_low
+| when = oxygen >= 95 and (breathable or helmet is on)
+| after = 1
+| within = 180
+| cancel = event dead
+| cancel = event respawn
+| cancel = event spawn
+| priority = low
+alert take-off
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Take-off
+| about = You leave with open doors, little fuel, few countermeasures or a damaged ship.
+|
+| # Nobody is in danger, so he only makes fun of it: one remark, and then none for a while. A mission
+| # with many stops would be unbearable otherwise. He looks again once you have restocked, after
+| # 3 minutes in an armistice zone, or after 15 minutes in the air without landing.
+|
+| # Says nothing, and only notices that you stand on the ground. The rules below follow it.
+| [on_ground]
+| when = landed and role is pilot
+| silent = yes
+| ends = 900
+| anew = rested, refilled
+|
+| # 3 minutes in an armistice zone in one go, in the ship or on foot. They count from the last remark.
+| [rested]
+| when = armistice
+| after = 180
+| silent = yes
+| anew = left_unstocked, left_decoys, left_fuel, left_damaged, doors_open
+|
+| # Something was missing in flight...
+| [lacking]
+| when = not landed and (fuel < 35 or quantum_fuel < 35 or decoys < 5 or decoys_missing >= 5 or noise < 1 or noise_missing >= 2 or hull < 75)
+| silent = yes
+|
+| # ...and at some later stop, nothing is missing any more.
+| [refilled]
+| follows = lacking
+| when = landed and fuel >= 35 and (quantum_fuel is unknown or quantum_fuel >= 35) and (decoys is unknown or (decoys >= 5 and decoys_missing < 5)) and (noise is unknown or (noise >= 1 and noise_missing < 2)) and (hull is unknown or hull >= 75)
+| after = 2
+| within = 86400
+| silent = yes
+|
+| # Each of these looks at the ship when it has been in the air for 8 seconds, so that the engines
+| # are on: a ship that is switched off reports 0 for everything. If several are true, the last one
+| # here wins. It must be missing within 2 seconds of lift-off: what you use up later was there when
+| # you left.
+|
+| # Countermeasures were used and not replaced. Not for a single one. All of this is unknown if the
+| # ship has no launcher for them, and then it stays quiet. The game does not count missiles.
+| [left_unstocked]
+| follows = on_ground
+| when = not landed and (noise < 1 or noise_missing >= 2 or decoys_missing >= 5)
+| say = You left without restocking countermeasures.
+| after = 8
+| within = 2
+| priority = low
+|
+| [left_decoys]
+| follows = on_ground
+| when = not landed and decoys < 5
+| say = Hardly any decoys on board.
+| after = 8
+| within = 2
+| priority = low
+|
+| # Below these limits, the alert "Fuel" speaks.
+| [left_fuel]
+| follows = on_ground
+| when = not landed and ((fuel < 35 and fuel >= 17) or (quantum_fuel < 35 and quantum_fuel >= 10))
+| say = You left without refuelling.
+| after = 8
+| within = 2
+| priority = low
+|
+| # Below 50, the alert "Ship damage" speaks.
+| [left_damaged]
+| follows = on_ground
+| when = not landed and hull < 75 and hull >= 50
+| say = You left without repairs.
+| after = 8
+| within = 2
+| priority = low
+|
+| # You get more time to close the doors. They have their own rule for the ground, because only one of
+| # the rules that follow the same one speaks.
+| [on_ground_too]
+| when = landed and role is pilot
+| silent = yes
+| ends = 900
+| anew = rested
+|
+| [doors_open]
+| follows = on_ground_too
+| when = not landed and doors is open
+| say = The doors are open.
+| after = 30
+| within = 2
+| priority = low
+|
+| [doors_closed]
+| follows = doors_open
+| when = doors is closed
+| after = 0.5
+| within = 120
+| priority = low
+| cancel = event leave_seat
+| cancel = event dead
+|
+| # Turned around after the remark, and back on the ground within a minute...
+| [came_back]
+| follows = left_unstocked, left_decoys, left_fuel, left_damaged
+| when = landed
+| silent = yes
+| within = 60
+| cancel = event dead
+|
+| # ...and now nothing is missing any more. Buying things may take 5 minutes, also outside the ship.
+| [restocked]
+| follows = came_back
+| when = landed and fuel >= 35 and (quantum_fuel is unknown or quantum_fuel >= 35) and (decoys is unknown or (decoys >= 5 and decoys_missing < 5)) and (noise is unknown or (noise >= 1 and noise_missing < 2)) and (hull is unknown or hull >= 75)
+| after = 2
+| within = 300
+| priority = low
+| cancel = event dead
+alert temperature
+| # What this file can contain is described in docs/making-alerts.md.
+|
+| title = Temperature
+| about = Your body gets dangerously cold or hot.
+|
+| # 36.5 is normal. The limits are those of a real body, because the game does not name its own.
+| # Above 20, because 0 is what the game reports when it has no value yet. Whoever is dead or knocked
+| # out, with health at 0, cannot do anything about it.
+| # This is nobody's mistake, so it is only a notice, and comes again every 15 minutes at most.
+| [cold]
+| when = body_temperature < 35 and body_temperature > 20 and (health >= 1 or health is unknown)
+| say = You are getting too cold. Body temperature {body_temperature}.
+| after = 10
+| ends = 300
+| repeat = 900
+| priority = low
+|
+| [hot]
+| when = body_temperature > 38.5 and (health >= 1 or health is unknown)
+| say = You are getting too hot. Body temperature {body_temperature}.
+| after = 10
+| ends = 300
+| repeat = 900
+| priority = low
+|
+| [normal_again]
+| follows = cold, hot
+| when = body_temperature >= 36 and body_temperature <= 37.5
+| after = 5
+| within = 1800
+| priority = low
+| cancel = event dead
+memory -,-47.487,-,-,-,0,0 anyone-there/jump
+memory -,-47.487,-,-,-,0,0 anyone-there/moving_again
+memory -,-47.487,-,-,-,0,0 anyone-there/still_there
+memory -,-47.487,-,-,-,0,0 arrivals/aberdeen
+memory -,-47.487,-,-,-,0,0 arrivals/arccorp
+memory -,-47.487,-,-,-,0,0 arrivals/area18
+memory -,-47.487,-,-,-,0,0 arrivals/arial
+memory -,-47.487,-,-,-,0,0 arrivals/bloom
+memory -,-47.487,-,-,-,0,0 arrivals/calliope
+memory -,-47.487,-,-,-,0,0 arrivals/cellin
+memory -,-47.487,-,-,-,0,0 arrivals/checkmate
+memory -,-47.487,-,-,-,0,0 arrivals/clio
+memory -,-47.487,-,-,-,0,0 arrivals/crusader
+memory -,-47.487,-,-,-,0,0 arrivals/daymar
+memory -,-47.487,-,-,-,0,0 arrivals/delamar
+memory -,-47.487,-,-,-,0,0 arrivals/euterpe
+memory -,-47.487,-,-,-,0,0 arrivals/executive_hangar
+memory -,-47.487,-,-,-,0,0 arrivals/fairo
+memory -,-47.487,-,-,-,0,0 arrivals/fuego
+memory -,-47.487,-,-,-,0,0 arrivals/glaciem_ring
+memory -,-47.487,-,-,-,0,0 arrivals/grimhex
+memory -,-47.487,-,-,-,0,0 arrivals/hurston
+memory -,-47.487,-,-,-,0,0 arrivals/ignis
+memory -,-47.487,-,-,-,0,0 arrivals/ita
+memory -,-47.487,-,-,-,0,0 arrivals/jumptown
+memory -,-47.487,-,-,-,0,0 arrivals/kareah
+memory -,-47.487,-,-,-,0,0 arrivals/keeger_belt
+memory -,-47.487,-,-,-,0,0 arrivals/levski
+memory -,-47.487,-,-,-,0,0 arrivals/lorville
+memory -,-47.487,-,-,-,0,0 arrivals/magda
+memory -,-47.487,-,-,-,0,0 arrivals/megumi
+memory -,-47.487,-,-,-,0,0 arrivals/microtech
+memory -,-47.487,-,-,-,0,0 arrivals/monox
+memory -,-47.487,-,-,-,0,0 arrivals/new_babbage
+memory -,-47.487,-,-,-,0,0 arrivals/nyx_gateway_pyro
+memory -,-47.487,-,-,-,0,0 arrivals/nyx_gateway_stanton
+memory -,-47.487,-,-,-,0,0 arrivals/nyx_i
+memory -,-47.487,-,-,-,0,0 arrivals/orbituary
+memory -,-47.487,-,-,-,0,0 arrivals/orison
+memory -,-47.487,-,-,-,0,0 arrivals/port_tressler
+memory -,-47.487,-,-,-,0,0 arrivals/pyro_gateway
+memory -,-47.487,-,-,-,0,0 arrivals/pyro_gateway_nyx
+memory -,-47.487,-,-,-,0,0 arrivals/pyro_i
+memory -,-47.487,-,-,-,0,0 arrivals/pyro_iv
+memory -,-47.487,-,-,-,0,0 arrivals/pyro_v
+memory -,-47.487,-,-,-,0,0 arrivals/rods_fuel
+memory -,-47.487,-,-,-,0,0 arrivals/rough_and_ready
+memory -,-47.487,-,-,-,0,0 arrivals/ruin_station
+memory -,-47.487,-,-,-,0,0 arrivals/seraphim
+memory -,-47.487,-,-,-,0,0 arrivals/stanton_gateway
+memory -,-47.487,-,-,-,0,0 arrivals/starlight
+memory -,-47.487,-,-,-,0,0 arrivals/terminus
+memory -,-47.487,-,-,-,0,0 arrivals/tunnel_nyx
+memory -,-47.487,-,-,-,0,0 arrivals/tunnel_pyro
+memory -,-47.487,-,-,-,0,0 arrivals/tunnel_stanton
+memory -,-47.487,-,-,-,0,0 arrivals/vatra
+memory -,-47.487,-,-,-,0,0 arrivals/vuur
+memory -,-47.487,-,-,-,0,0 arrivals/yela
+memory -,-47.487,-,-,-,0,0 comings-and-goings/after_crash
+memory -,-47.487,-,-,-,0,0 comings-and-goings/crash
+memory -,-47.487,-,-,-,0,0 comings-and-goings/menu
+memory -,-47.487,-,-,-,0,0 contracts/complete
+memory -,-47.487,-,-,-,0,0 contracts/paid
+memory -,-47.487,-,-,-,0,0 falling/falling
+memory -,-47.487,-,-,-,0,0 falling/falling_low
+memory -,-47.487,-,-,-,0,0 falling/thrust_back
+memory -,-47.487,-,-,-,0,0 favorite-contracts/contract_failed
+memory -,-47.487,-,-,-,0,0 favorite-contracts/favorite_first
+memory -,-47.487,-,-,-,0,0 favorite-contracts/favorite_second
+memory -,-47.487,-,-,-,0,0 favorite-contracts/favorite_third
+memory -,-47.487,-,-,-,0,0 food-and-water/hungry
+memory -,-47.487,-,-,-,0,0 food-and-water/thirsty
+memory -,-47.487,-,-,-,0,0 fuel/quantum_low
+memory -,-47.487,-,-,-,0,0 fuel/refuelled
+memory -,-47.487,-,-,-,0,0 fuel/very_low
+memory -,-47.487,-,-,-,0,0 intoxicated/intoxicated
+memory -,-47.487,-,-,-,0,0 intoxicated/mild
+memory -,-47.487,-,-,-,0,0 landing-gear/gear_down
+memory -,-47.487,-,-,-,0,0 landing-gear/gear_in
+memory -,-47.487,-,-,-,0,0 landing-gear/gear_up
+memory -,-47.487,-,-,-,0,0 landing-gear/still_out
+memory -,-47.487,-,-,-,0,0 last-words/blown_up
+memory -,-47.487,-,-,-,0,0 last-words/crashed
+memory -,-47.487,-,-,-,0,0 last-words/frozen
+memory -,-47.487,-,-,-,0,0 last-words/overheated
+memory -,-47.487,-,-,-,0,0 last-words/suffocated
+memory -,-47.487,-,-,-,0,0 law/crime_stat
+memory -,-47.487,-,-,-,0,0 out-of-the-blue/back
+memory -,-47.487,-,-,-,0,0 out-of-the-blue/gone
+memory -,-47.487,-,-,-,0,0 quantum-travel/arriving
+memory -,-47.487,-,-,-,0,0 quantum-travel/long_jump
+memory -,-47.487,-,-,-,0,0 ship-damage/hull
+memory -,-47.487,-,-,-,0,0 ship-damage/hull_fixed
+memory -,-47.487,-,-,-,0,0 ship-damage/missile
+memory -,-47.487,-,-,-,0,0 ship-damage/missile_gone
+memory -,-47.487,-,-,-,0,0 ship-damage/shields_back
+memory -,-47.487,-,-,-,0,0 ship-damage/shields_down
+memory -,-47.487,-,-,-,0,0 ship-damage/shields_lost
+memory -,-47.487,-,-,-,0,0 suffocation/air_again
+memory -,-47.487,-,-,-,0,0 suffocation/check_helmet
+memory -,-47.487,-,-,-,0,0 suffocation/helmet_off
+memory -,-47.487,-,-,-,0,0 suffocation/helmet_on
+memory -,-47.487,-,-,-,0,0 suffocation/oxygen_low
+memory -,-47.487,-,-,-,0,0 suffocation/oxygen_ok
+memory -,-47.487,-,-,-,0,0 take-off/came_back
+memory -,-47.487,-,-,-,0,0 take-off/doors_closed
+memory -,-47.487,-,-,-,0,0 take-off/doors_open
+memory -,-47.487,-,-,-,0,0 take-off/lacking
+memory -,-47.487,-,-,-,0,0 take-off/left_damaged
+memory -,-47.487,-,-,-,0,0 take-off/left_decoys
+memory -,-47.487,-,-,-,0,0 take-off/left_fuel
+memory -,-47.487,-,-,-,0,0 take-off/left_unstocked
+memory -,-47.487,-,-,-,0,0 take-off/on_ground
+memory -,-47.487,-,-,-,0,0 take-off/on_ground_too
+memory -,-47.487,-,-,-,0,0 take-off/refilled
+memory -,-47.487,-,-,-,0,0 take-off/restocked
+memory -,-47.487,-,-,-,0,0 temperature/cold
+memory -,-47.487,-,-,-,0,0 temperature/hot
+memory -,-47.487,-,-,-,0,0 temperature/normal_again
+memory -17.811,-0.047,-17.257,-0.047,-,1,2 out-of-the-blue/well
+memory -44.820,-0.047,-,-,-,0,0 comings-and-goings/played
+memory -44.820,-0.047,-,-,-,0,0 take-off/rested
+memory -44.820,-0.047,-36.282,-0.047,-,1,1 comings-and-goings/hello
+@ 0.000
+on anyone-there
+on arrivals
+on comings-and-goings
+on contracts
+on falling
+on favorite-contracts
+on food-and-water
+on fuel
+on intoxicated
+on landing-gear
+on last-words
+on law
+on out-of-the-blue
+on quantum-travel
+on ship-damage
+on suffocation
+on take-off
+on temperature
+fact health = 100
+fact oxygen = 100
+fact food = 100
+fact water = 100
+fact body_temperature = 36.5
+fact heart_rate = 60.137672 falling
+fact gravity = 1.0003417 rising
+fact pressure = 1 rising
+fact intoxication = 0
+fact movement = "on_foot"
+fact crime_stat = 0
+fact breathable = yes
+fact outside_temperature = 20.999994 falling
+fact radiation = 0
+fact armistice = yes
+fact jurisdiction = "People's Alliance"
+fact location = "Nyx System > Nyx > People's Service Station Alpha"
+fact location_id = "NyxSolarSystem > NyxStar > AsteroidClusterBase_Nyx_Social_Keeger_001"
+fact in_vehicle = no
+fact game_state = "playing"
+fact menu_open = no
+fact game_mode = "SC_Default"
+fact helmet = "on"
+fact entered = "first"
+@ 0.047
+@ 0.109
+@ 0.155
+@ 0.201
+@ 0.264
+@ 0.311
+@ 0.358
+@ 0.420
+@ 0.467
+@ 0.513
+@ 0.577
+@ 0.623
+@ 0.670
+fact heart_rate = 60.070553
+@ 0.733
+@ 0.780
+@ 0.827
+@ 0.873
+@ 0.937
+@ 0.983
+@ 1.030
+@ 1.092
+@ 1.140
+@ 1.200
+@ 1.247
+@ 1.295
+@ 1.342
+@ 1.404
+@ 1.466
+@ 1.498
+@ 1.561
+@ 1.621
+@ 1.653
+fact heart_rate = 59.07086
+@ 1.716
+@ 1.850
+@ 1.853
+@ 1.855
+@ 1.920
+@ 1.966
+@ 2.013
+@ 2.090
+@ 2.121
+@ 2.169
+@ 2.216
+@ 2.278
+@ 2.339
+@ 2.387
+@ 2.434
+@ 2.481
+@ 2.527
+@ 2.588
+@ 2.635
+@ 2.697
+fact heart_rate = 59.910995
+@ 2.743
+fact health = 0
+fact out-of-the-blue/end = "downed"
+event downed
+@ 2.789
+@ 2.851
+@ 2.898
+@ 2.944
+@ 3.007
+@ 3.053
+fact heart_rate = 60.746883
+fact outside_temperature = 21
+@ 3.101
+@ 3.161
+@ 3.207
+@ 3.255
+@ 3.318
+@ 3.365
+@ 3.412
+@ 3.474
+@ 3.521
+@ 3.568
+@ 3.630
+@ 3.676
+@ 3.723
+@ 3.898
+@ 3.900
+@ 3.902
+@ 3.958
+@ 3.988
+fact heart_rate = 60.79776
+@ 4.034
+@ 4.096
+@ 4.158
+@ 4.190
+@ 4.251
+@ 4.298
+@ 4.360
+@ 4.408
+@ 4.455
+@ 4.501
+@ 4.563
+@ 4.610
+@ 4.656
+@ 4.720
+@ 4.766
+said 8.000 first out-of-the-blue/gone
+@ 4.813
+@ 4.875
+@ 4.922
+@ 4.969
+fact heart_rate = 59.959206
+@ 5.016
+@ 5.078
+@ 5.125
+@ 5.170
+@ 5.233
+@ 5.280
+@ 5.327
+@ 5.405
+@ 5.436
+@ 5.481
+@ 5.544
+@ 5.592
+@ 5.639
+@ 5.686
+@ 5.750
+@ 5.903
+@ 5.904
+@ 5.906
+@ 5.952
+@ 6.014
+fact heart_rate = 59.10895
+@ 6.062
+@ 6.110
+@ 6.157
+@ 6.218
+@ 6.280
+@ 6.311
+@ 6.373
+@ 6.420
+@ 6.482
+@ 6.530
+@ 6.577
+@ 6.623
+@ 6.685
+@ 6.732
+@ 6.779
+@ 6.842
+@ 6.889
+@ 6.951
+@ 6.998
+fact heart_rate = 58.991947
+@ 7.045
+@ 7.091
+@ 7.153
+@ 7.200
+@ 7.246
+@ 7.308
+@ 7.355
+@ 7.402
+@ 7.449
+@ 7.511
+@ 7.557
+@ 7.619
+@ 7.680
+@ 7.711
+@ 7.789
+@ 7.946
+@ 7.948
+@ 7.950
+@ 7.975
+@ 8.021
+fact heart_rate = 61.053707
+@ 8.099
+@ 8.130
+@ 8.176
+@ 8.239
+@ 8.286
+@ 8.331
+@ 8.395
+@ 8.441
+@ 8.489
+@ 8.551
+@ 8.598
+@ 8.645
+@ 8.708
+@ 8.755
+@ 8.802
+@ 8.864
+@ 8.911
+@ 8.957
+@ 9.020
+fact heart_rate = 60.823223
+@ 9.066
+@ 9.113
+@ 9.175
+@ 9.221
+@ 9.267
+@ 9.329
+@ 9.376
+@ 9.423
+@ 9.500
+@ 9.532
+@ 9.593
+@ 9.640
+@ 9.687
+@ 9.734
+@ 9.796
+@ 9.976
+@ 9.977
+@ 9.979
+@ 9.998
+fact heart_rate = 61.184837
+@ 10.059
+@ 10.107
+@ 10.153
+@ 10.230
+@ 10.261
+@ 10.307
+@ 10.354
+@ 10.416
+@ 10.462
+@ 10.510
+@ 10.586
+@ 10.617
+@ 10.679
+@ 10.726
+@ 10.772
+@ 10.834
+@ 10.880
+@ 10.943
+@ 10.989
+fact heart_rate = 59.573452
+@ 11.035
+@ 11.098
+@ 11.145
+@ 11.191
+@ 11.254
+@ 11.300
+@ 11.347
+@ 11.394
+@ 11.456
+@ 11.502
+@ 11.549
+@ 11.611
+@ 11.658
+@ 11.704
+@ 11.766
+@ 11.828
+@ 11.991
+@ 11.993
+@ 11.994
+fact heart_rate = 59.10832
+@ 12.015
+@ 12.077
+@ 12.123
+@ 12.170
+@ 12.233
+@ 12.280
+@ 12.328
+@ 12.391
+@ 12.437
+@ 12.483
+@ 12.546
+@ 12.592
+@ 12.639
+@ 12.717
+@ 12.747
+@ 12.795
+@ 12.856
+@ 12.902
+@ 12.949
+@ 13.011
+fact heart_rate = 59.458225
+@ 13.058
+@ 13.105
+@ 13.166
+@ 13.213
+@ 13.259
+@ 13.320
+@ 13.382
+@ 13.413
+@ 13.475
+@ 13.537
+@ 13.567
+@ 13.630
+@ 13.676
+@ 13.723
+@ 13.786
+@ 13.834
+@ 14.018
+@ 14.021
+@ 14.023
+fact heart_rate = 59.438053
+@ 14.052
+@ 14.099
+@ 14.145
+@ 14.192
+@ 14.255
+@ 14.299
+@ 14.378
+@ 14.408
+@ 14.455
+@ 14.519
+@ 14.566
+@ 14.612
+@ 14.674
+@ 14.737
+@ 14.767
+@ 14.830
+@ 14.876
+@ 14.924
+@ 14.972
+@ 15.034
+fact heart_rate = 59.703346
+@ 15.080
+@ 15.127
+@ 15.189
+@ 15.236
+@ 15.313
+@ 15.344
+@ 15.391
+@ 15.438
+@ 15.501
+@ 15.562
+@ 15.593
+@ 15.656
+@ 15.702
+@ 15.749
+@ 15.811
+@ 15.873
+@ 16.070
+@ 16.072
+@ 16.073
+fact heart_rate = 60.90733
+@ 16.075
+@ 16.108
+@ 16.170
+@ 16.232
+@ 16.264
+@ 16.340
+@ 16.371
+@ 16.449
+@ 16.480
+@ 16.542
+@ 16.587
+@ 16.634
+@ 16.680
+@ 16.742
+@ 16.789
+@ 16.836
+@ 16.897
+@ 16.945
+@ 16.992
+fact heart_rate = 60.030857
+@ 17.054
+@ 17.100
+@ 17.148
+@ 17.225
+@ 17.257
+@ 17.304
+@ 17.366
+@ 17.429
+@ 17.460
+@ 17.522
+@ 17.585
+@ 17.615
+@ 17.663
+@ 17.725
+@ 17.771
+@ 17.818
+@ 17.881
+@ 18.061
+@ 18.063
+fact heart_rate = 58.9643
+@ 18.065
+@ 18.084
+@ 18.132
+@ 18.178
+@ 18.241
+@ 18.287
+@ 18.334
+@ 18.397
+@ 18.443
+@ 18.489
+@ 18.551
+@ 18.613
+@ 18.645
+@ 18.707
+@ 18.754
+@ 18.801
+@ 18.864
+@ 18.910
+@ 18.957
+@ 19.020
+fact heart_rate = 59.776222
+@ 19.082
+@ 19.113
+@ 19.176
+@ 19.223
+@ 19.270
+@ 19.332
+@ 19.395
+@ 19.426
+@ 19.488
+@ 19.536
+@ 19.581
+@ 19.658
+@ 19.690
+@ 19.737
+@ 19.799
+@ 19.845
+@ 19.908
+@ 20.061
+@ 20.062
+@ 20.064
+fact heart_rate = 59.421112
+@ 20.112
+@ 20.158
+@ 20.220
+@ 20.268
+@ 20.332
+@ 20.364
+@ 20.425
+@ 20.487
+@ 20.518
+@ 20.595
+@ 20.626
+@ 20.673
+@ 20.735
+@ 20.782
+@ 20.842
+@ 20.890
+@ 20.937
+@ 20.999
+@ 21.044
+fact heart_rate = 60.522636
+@ 21.091
+@ 21.154
+@ 21.200
+@ 21.248
+@ 21.295
+fact health = unknown
+fact oxygen = unknown
+fact food = unknown
+fact water = unknown
+fact body_temperature = unknown
+fact heart_rate = unknown
+fact gravity = unknown
+fact pressure = unknown
+fact intoxication = unknown
+fact movement = unknown
+fact crime_stat = unknown
+fact breathable = unknown
+fact outside_temperature = unknown
+fact radiation = unknown
+fact armistice = unknown
+fact jurisdiction = unknown
+fact location = unknown
+fact location_id = unknown
+@ 21.358
+@ 21.404
+@ 21.451
+@ 21.514
+@ 21.561
+@ 21.609
+@ 21.656
+@ 21.719
+fact health = 100
+fact oxygen = 100
+fact food = 100
+fact water = 100
+fact body_temperature = 36.5
+fact heart_rate = 58.836586
+fact gravity = 0
+fact pressure = 1
+fact intoxication = 0
+fact movement = "on_foot"
+fact crime_stat = 0
+fact breathable = yes
+fact outside_temperature = 21
+fact radiation = 0
+fact armistice = yes
+fact location = "Nyx System > Nyx > People's Service Station Alpha"
+fact location_id = "NyxSolarSystem > NyxStar > AsteroidClusterBase_Nyx_Social_Keeger_001"
+@ 21.765
+fact outside_temperature = 20.999994
+@ 21.828
+@ 21.875
+@ 21.922
+@ 21.991
+@ 22.031
+@ 22.078
+@ 22.125
+@ 22.173
+@ 22.235
+@ 22.283
+fact gravity = 1.0003417
+@ 22.329
+@ 22.392
+@ 22.440
+@ 22.485
+@ 22.547
+fact jurisdiction = "People's Alliance"
+@ 22.594
+@ 22.640
+@ 22.703
+@ 22.749
+@ 22.796
+@ 22.858
+@ 22.905
+fact heart_rate = 60.967785
+@ 22.951
+@ 23.012
+@ 23.060
+@ 23.106
+@ 23.168
+@ 23.229
+@ 23.260
+@ 23.322
+@ 23.368
+@ 23.430
+@ 23.478
+@ 23.524
+@ 23.586
+@ 23.634
+@ 23.680
+@ 23.726
+@ 23.789
+fact heart_rate = 60.08927
+@ 23.836
+@ 23.882
+@ 23.945
+said 6.000 first out-of-the-blue/back
+@ 24.043
+@ 24.044
+@ 24.100
+@ 24.147

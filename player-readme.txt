@@ -159,7 +159,7 @@ YOUR DATA
   said, such as what a contract paid. It is log.txt in
   %LOCALAPPDATA%\StarParable, and never grows beyond 5 MB, plus the one before,
   log-older.txt. Look through it before you give it to somebody.
-- If you press R, it records a report of a problem: what the game told about you and your
+- If you press R, it records the problem in a report: what the game told about you and your
   ship, your alerts, the end of the log, and what the narrator said. Not your player name,
   your balance or lines of Game.log. It is in the folder reports next to the log until you
   delete it, and the program never sends it anywhere.

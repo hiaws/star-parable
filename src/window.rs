@@ -9,6 +9,7 @@ use crate::engine::Name;
 use crate::screen::{Known, Link, News, Order, Panel, Row, Style, Told};
 use crate::{settings, win};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::time::{Duration, Instant};
 
 const STORY_FONT: &str = "Georgia";
 const STORY_SIZE: f64 = 13.0;
@@ -21,7 +22,8 @@ const ICONS: &str = "Segoe MDL2 Assets"; // part of Windows 10 and 11
 const SUN: &str = "\u{E706} (D)"; // light mode, and the moon dark mode
 const MOON: &str = "\u{E708} (D)";
 const ZOOMS: [i32; 9] = [80, 90, 100, 110, 125, 150, 175, 200, 250]; // percent
-const REPORT: &str = "Report a problem (R)";
+const REPORT: &str = "Record a problem (R)";
+const HINT: Duration = Duration::from_secs(3); // so long, the packages stand out at the start
 const NORMAL: usize = 2;
 const SIZE: (i32, i32) = (1200, 880); // at first, on a screen of normal resolution
 const SMALLEST: (i32, i32) = (720, 600);
@@ -56,6 +58,10 @@ pub fn open(name: &'static str, work: impl FnOnce(Link) + Send + 'static) {
     controls::on_event(move |event| ui.handle(event));
     controls::show(saved.place, (SIZE.0 * dpi / 96, SIZE.1 * dpi / 96));
     story.focus();
+    std::thread::spawn(move || {
+        std::thread::sleep(HINT);
+        wake.wake(); // to end the hint
+    });
     controls::run();
 }
 
@@ -318,6 +324,7 @@ struct Ui {
     chosen: Option<usize>, // a line of the story
     tab: Tab,
     dismissed: Option<String>, // a problem that the player has seen
+    hint: Option<Instant>,     // since when the packages stand out
 }
 
 impl Ui {
@@ -380,6 +387,7 @@ impl Ui {
             chosen: None,
             tab: Tab::Console,
             dismissed: None,
+            hint: Some(Instant::now()),
         }
     }
 
@@ -643,6 +651,10 @@ impl Ui {
     // ------------------------------------------------------------ news
 
     fn update(&mut self) {
+        if self.hint.map_or(false, |since| since.elapsed() >= HINT) {
+            self.hint = None;
+            self.change_tabs();
+        }
         while let Ok(news) = self.news.try_recv() {
             match news {
                 News::Log(style, text, detail) => {
@@ -716,8 +728,8 @@ impl Ui {
         let panel = &self.panel;
         let status = if panel.connected { "● Connected" } else { "○ Waiting for the game" };
         self.status
-            .set_text(&format!("{status}{}", if panel.recording { ", recording a report (R)" } else { "" }));
-        self.report.set_text(if panel.recording { "Finish report (R)" } else { REPORT });
+            .set_text(&format!("{status}{}", if panel.recording { ", recording a problem (R)" } else { "" }));
+        self.report.set_text(if panel.recording { "Finish recording (R)" } else { REPORT });
         let volume = match panel.volume {
             0 => "Silent".into(),
             volume => format!("Volume {volume}%"),
@@ -867,6 +879,7 @@ impl Ui {
         let flat = Look { paper, border: paper, ink: usual.faint, ..usual };
         // In the few colors of high contrast, only a border can show it.
         let chosen = Look { paper: usual.chosen, border: usual.border, ..usual };
+        let (back, front) = colors.version; // as the bar that offers a new version
         let tabs = [
             (self.console_tab, Tab::Console),
             (self.facts_tab, Tab::Facts),
@@ -874,9 +887,14 @@ impl Ui {
         ];
         for (tab, which) in tabs {
             let shown = which == self.tab && !self.folded;
-            tab.set_look(if shown { chosen } else { flat });
+            let hint = which == Tab::Packages && self.hint.is_some() && !shown;
+            tab.set_look(match (shown, hint) {
+                (true, _) => chosen,
+                (_, true) => Look { paper: back, ink: front, border: front, ..usual },
+                _ => flat,
+            });
             if let Some(fonts) = &self.fonts {
-                tab.set_font(if shown { fonts.bold } else { fonts.normal });
+                tab.set_font(if shown || hint { fonts.bold } else { fonts.normal });
             }
         }
         for button in [self.copy, self.report, self.update_packages, self.fold] {

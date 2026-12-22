@@ -46,14 +46,13 @@ läuft." That is a [package](#packages). The window itself stays in English.
 You need Windows 10 or 11 (64-bit), on the same PC as the game.
 
 1. Download `StarParable.zip` from the Releases page of this repository, and unzip the whole folder anywhere.
-   (`StarParable-German.zip` is the same with German already in it.)
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
 3. If you like, press **P** in the window for [packages](#packages): German, and the add-on Arrivals.
 
 ## Packages
 
-What not everybody wants is not in the download, but in the window: press **P**, or click **Packages**. Tick one to
-install it, untick it to remove it.
+What not everybody wants is not in the download, but in the window: press **P**, or click **Packages**, which
+lights up for a moment when the program starts. Tick one to install it, untick it to remove it.
 
 - **German**: the narrator in German, for all alerts that come with the program. Press **V** to change the language.
 - **Arrivals**: the lore of the places you arrive at, in English. **Arrivals in German** adds the German lines.
@@ -128,7 +127,7 @@ Everything works with the mouse, and with these keys:
 | **U** | Lets everything that is blocked speak again |
 | **I** | Switches between the console and what is known right now |
 | **L** | Opens the log, which tells why an alert spoke or stayed quiet |
-| **R** | Records a report of a problem, and finishes it: see [below](#if-something-goes-wrong) |
+| **R** | Records a problem, and finishes the recording: see [below](#if-something-goes-wrong) |
 | **N** | Updates to a new version, if there is one |
 | **W** | Watches for updates, or stops |
 | **D** | Switches between dark and light |
@@ -141,7 +140,7 @@ goes to a file, that gets the log.
 
 An alert spoke when it should not have, or stayed quiet? If you can make it happen again, record it:
 
-1. Click **Report a problem** above the console, or press **R**.
+1. Click **Record a problem** above the console, or press **R**.
 2. Let it happen again in the game.
 3. Press **R** once more. The folder with the report opens, and the page where you can open an issue.
 4. Read through the report, then drop it into the issue and say what you expected to hear.
@@ -159,7 +158,10 @@ When a new version is out, a green bar says so. Click **Update now**: it downloa
 place of the old one and starts again, and then updates your packages. It waits until the narrator has finished his sentence.
 
 You can also **drop the .zip of a version on the window**. That works without internet, and with a package that you
-built yourself. It asks first if you already have that version, or if the German voice would be gone.
+built yourself. It asks first if you already have that version.
+
+Versions up to 4.3.0 with German cannot find an update any more: download `StarParable.zip`, drop it on the window, and
+get German with **P**.
 
 - It never updates unless you tell it to.
 - It downloads only the files that are new, which is often less than 1 MB, since most of a version are recordings that

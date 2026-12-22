@@ -1191,6 +1191,7 @@ mod tests {
     fn bystander() -> Game {
         let text = include_str!("../alerts/out-of-the-blue/alert.ini");
         let mut game = Game::new(vec![from_text("out-of-the-blue", text)]);
+        game.word("game_state", "playing");
         game.number("health", 100.0);
         game.word("movement", "on_foot");
         game.facts.set("armistice", Some(Value::YesNo(true)));
@@ -1247,12 +1248,13 @@ mod tests {
         game.run(5.0);
         assert_eq!(drop_dead(&mut game), []);
         let mut game = bystander();
-        game.number("health", 0.0); // down first, and dead two minutes later
+        game.number("health", 0.0); // down first, and dead two minutes later: that is one surprise
         happens(&mut game, 6);
-        assert_eq!(game.run(120.0), []);
-        assert_eq!(drop_dead(&mut game), []);
-        assert_eq!(drop_dead(&mut game).len(), 2); // and that one did come out of the blue
-        game.number("health", 0.0); // leaving the game is no death
+        assert_eq!(game.run(120.0), said(&[(2.0, "gone")]));
+        assert_eq!(drop_dead(&mut game), said(&[(2.25, "back")]));
+        let mut game = bystander();
+        game.word("game_state", "menu"); // leaving the game is no death
+        game.number("health", 0.0);
         assert_eq!(game.run(60.0), []);
     }
 

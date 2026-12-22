@@ -55,17 +55,17 @@ For maintainers:
 2. Add a section for the version at the top of `CHANGELOG.md`, written for players.
 3. Run `build.ps1` and try `dist\StarParable` in the game.
 4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
-   `StarParable.zip` and `StarParable-German.zip` and makes a draft release with them. It also brings the release
+   `StarParable.zip` and makes a draft release with it. It also brings the release
    `packages` up to date at once, with `publish-packages.ps1`: a package whose files changed goes up with the new
    version as the oldest program that it works with.
 5. Read the draft on GitHub and publish it as the latest release, or push a tag such as `publish-v3.1.0`, which the
    Publish workflow takes as the word to do that. From then on, everybody who starts an older
    version, from 3.1.0 on, is told about it, and from 4.0.1 on can install it with a click.
 
-Versions that players already have install the new one, so some things must never change: the names of both `.zip`
-files, the folder `StarParable` in them with `StarParable.exe`, `README.txt` and `alerts`, the version in the first line
+Versions that players already have install the new one, so some things must never change: the name of the `.zip`,
+the folder `StarParable` in it with `StarParable.exe`, `README.txt` and `alerts`, the version in the first line
 of that `README.txt` (`build.ps1` puts it there), the folders `narrator-german`, and that a new version deletes
-`update-in-progress.tmp` once it runs. The old one waits for that, and takes everything back if it does not happen. Versions up to 4.3.0 with German update to `StarParable-German.zip`, and ask
-whether German would be gone unless an alert in it has a folder `narrator-german`: that is why that `.zip` has one
-with only a note in it. The release `packages` must stay a pre-release, its list `packages.txt`, and the folder of
-each package in its `.zip` with the name of the package.
+`update-in-progress.tmp` once it runs. The old one waits for that, and takes everything back if it does not happen. The
+release `packages` must stay a pre-release, its list `packages.txt`, and the folder of each package in its `.zip` with
+the name of the package. Versions up to 4.3.0 with German look for a `StarParable-German.zip`, which releases no longer
+have since 4.5.1.

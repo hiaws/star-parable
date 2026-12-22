@@ -582,7 +582,7 @@ impl App {
         journal::copy(true);
         log(
             Style::Notice,
-            "Recording a report. Let the problem happen again, then press R once more. It stays on this PC.",
+            "Recording a problem. Let it happen again, then press R once more. The recording stays on this PC.",
         );
     }
 

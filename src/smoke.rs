@@ -348,6 +348,12 @@ const SCENARIOS: &[Scenario] = &[
         drop_dead,
         &["out-of-the-blue/gone", "out-of-the-blue/back", "out-of-the-blue/gone", "out-of-the-blue/back"],
     ),
+    (
+        "a death that is only reported as downed",
+        || die_with(&["downed"]),
+        &["out-of-the-blue/gone", "out-of-the-blue/back"],
+    ),
+    ("a death that is not reported", || die_with(&[]), &["out-of-the-blue/gone", "out-of-the-blue/back"]),
     ("a missile", missile, &["ship-damage/missile", "ship-damage/missile", "ship-damage/missile_gone"]),
     (
         "a beaten ship",
@@ -595,6 +601,17 @@ fn drop_dead() -> World {
         world.wake_up("Stanton", "Nowhere");
         world.run(pause);
     }
+    world
+}
+
+/// The game does not always say that somebody died.
+fn die_with(events: &[&str]) -> World {
+    let mut world = World::on_foot();
+    world.set(&[("health", is(0.0))]);
+    events.iter().for_each(|event| world.event(event));
+    world.run(19.0);
+    world.wake_up("Stanton", "Nowhere");
+    world.run(60.0);
     world
 }
 

@@ -3,8 +3,9 @@
 # How to write more of them is in docs/narrator-voice.md.
 #
 # The worst is over already, so there is time for a story. First he is taken by surprise, and tells a
-# lie that gets bigger with every word. Once you are back, he is dry about it. He only knows that you
-# were fine and then dead: not how, and not whether it was on purpose.
+# lie that gets bigger with every word. Once you are back, he has to get out of it again, so back_3 is
+# the end of what gone_3 began. He only knows that you were fine and then dead: not how, and not
+# whether it was on purpose.
 #
 # gone  you were in full health and in an armistice zone, and died from one moment to the next
 # back  you are on your feet again after that
@@ -18,11 +19,11 @@ gone_6 | [surprised] Nobody told me about this! [smugly] Which is to say, I plan
 gone_7 | [nervous] No, no, no, not now! [calmly] Ladies and gentlemen, this is the scheduled intermission, and we'll continue as soon as the orchestra has finished tuning its spaceship.
 gone_8 | [startled] Who did that? [whispers] It was the duke of a distant moon, out of jealousy, with a poisoned umbrella, and I recognised his moustache.
 
-back_1 | [dryly] You were perfectly healthy, in the safest place for miles, and still you found a way.
-back_2 | [sighs] Welcome back, and let's agree that my version of what happened is the official one.
-back_3 | [politely] There you are again, as good as new, and I'd be grateful if nobody asked any questions.
-back_4 | [sarcastic] They had banned every weapon in that place, and it turns out the pilot didn't need one.
-back_5 | [tired] The pilot is back, and I've had to rewrite an entire chapter because of you.
-back_6 | [relieved] Oh good, you're back, because I was running out of things to make up.
-back_7 | [curious] I've been through the whole script, and I can't find the part where you do that.
-back_8 | [flatly] In a place where nothing can happen to anybody, something happened to you.
+back_1 | [relieved] And so the pilot woke up, without a single scratch from that comet! [whispers] Please don't make me lie to the audience again.
+back_2 | [politely] The real pilot is back from tea with the admiral. [sighs] That was my last stunt double, so please be careful with yourself.
+back_3 | [cheerfully] And on the very next page, the pilot woke up! [nervous] The ink is still wet, because I only wrote it a moment ago.
+back_4 | [matter of fact] The pilot returned from the secret mission, which was a complete success. [nervous] Please don't ask me what it was.
+back_5 | [cheerfully] The pilot got up again, well rested, just as the first emperor would have wanted. [tired] Next time, please use a bed.
+back_6 | [smugly] And there's the pilot again, exactly as the committee had planned. [whispers] There is no committee, so please never do that again.
+back_7 | [calmly] Ladies and gentlemen, the intermission is over, so please take your seats. [exasperated] And you, warn me next time, I had to hum for the entire orchestra!
+back_8 | [pleased] The pilot survived the poisoned umbrella, and the duke fled in shame. [sighs] I made him up, and now he wants a bigger part.

@@ -1,6 +1,6 @@
-# Push a tag such as v3.0.0 to get a draft release with StarParable.zip and StarParable-German.zip.
-# It is public only once you publish the draft on GitHub. The packages, which the program installs
-# itself, go to the release "packages" at once: see publish-packages.ps1.
+# Push a tag such as v3.0.0 to get a draft release with StarParable.zip. It is public only once you
+# publish the draft on GitHub. The packages, which the program installs itself, go to the release
+# "packages" at once: see publish-packages.ps1.
 name: Release
 
 on:
@@ -35,11 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zips = [ordered]@{
-            'StarParable.zip' = 'the narrator in English. More languages and add-ons are in the window: press P'
-            'StarParable-German.zip' = 'the same with German (Deutsch) in it. Press V to change the language'
-          }
-          $files = @($zips.Keys | Where-Object { Test-Path "dist\$_" })
-          $notes = @($files | ForEach-Object { "- **$_**: $($zips[$_])" }) + '' + 'See CHANGELOG.md for what is new.'
-          $notes += $files | ForEach-Object { ''; "SHA-256 of ${_}: $((Get-FileHash "dist\$_").Hash)" }
-          gh release create $env:GITHUB_REF_NAME ($files | ForEach-Object { "dist/$_" }) --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes ($notes -join "`n")
+          $notes = 'Download **StarParable.zip**. German (Deutsch) and add-ons are in the window: press P.', '',
+            'See CHANGELOG.md for what is new.', '',
+            "SHA-256 of StarParable.zip: $((Get-FileHash dist\StarParable.zip).Hash)"
+          gh release create $env:GITHUB_REF_NAME dist/StarParable.zip --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes ($notes -join "`n")

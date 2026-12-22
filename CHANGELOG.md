@@ -1,5 +1,16 @@
 # Changes
 
+## 4.5.1
+
+- "Out of the blue" no longer misses a death. It waited for the game to say that you are dead, which the game often
+  forgets. Now it goes by your health alone.
+- Once you are back on your feet, he gets himself out of the very story that he told when you dropped. There are eight new
+  lines for that, in English and German. In your own alerts, `answers` does the same: `back_3` follows `gone_3`.
+- **Packages** lights up for three seconds when the program starts, so that nobody misses German and Arrivals.
+- There is only one download now, `StarParable.zip`. German is a package: press **P**. If you have 4.3.0 or older with
+  German, download it yourself and drop it on the window.
+- "Report a problem" is called **Record a problem** now, since that is what it does.
+
 ## 4.5.0
 
 - Updates are small: only the files that are new are downloaded, for the program and for packages. Most of a version are
