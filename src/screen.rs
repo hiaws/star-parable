@@ -25,7 +25,7 @@ const BETWEEN: &str = " │ "; // the columns
 /// The keys that do something. V only does if there is a choice of languages or voices.
 pub fn keys(choice: Option<&str>) -> String {
     let choice = choice.map_or(String::new(), |choice| format!("V {choice}  "));
-    format!("A alerts  +- volume  {choice}F filter  T test  B block  U unblock  I facts  L log  P packages")
+    format!("A alerts  +- volume  {choice}F filter  T test  B/U block  I facts  L log  P packages  R report")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -148,6 +148,7 @@ pub struct Notice {
 pub struct Panel {
     pub rows: Vec<Row>,
     pub connected: bool,
+    pub recording: bool, // a report of a problem
     pub volume: u8,
     pub choice: Option<&'static str>, // what V changes, if it does
     pub voice: String,                // the chosen one
@@ -170,7 +171,8 @@ impl Panel {
             "" => String::new(),
             filter => format!("  filter \"{filter}\""),
         };
-        format!("volume {}%{voice}{filter}", self.volume)
+        let report = if self.recording { "RECORDING A REPORT, R to finish  " } else { "" };
+        format!("{report}volume {}%{voice}{filter}", self.volume)
     }
 }
 
@@ -221,7 +223,7 @@ pub fn log(style: Style, text: &str) {
     SCREEN.with(|screen| screen.borrow_mut().log(style, text, ""));
 }
 
-/// Adds lines to the console only, and not to the file: for what may have the player's balance in it.
+/// Adds lines to the console only, and not to the file: for what may have the player's balance or name in it.
 pub fn log_here(style: Style, text: &str) {
     SCREEN.with(|screen| screen.borrow_mut().log(style, text, ""));
 }

@@ -11,7 +11,7 @@ use crate::{settings, telemetry, win};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 const FULL: u64 = 5_000_000; // bytes. Then it becomes the older one, and a new one begins
@@ -27,6 +27,8 @@ const STEPS: &[(&str, f64)] =
 thread_local! {
     // Only the thread that runs the alerts has one, and no test does.
     static JOURNAL: RefCell<Option<Journal>> = RefCell::new(None);
+    // The same lines for a report, while there is one: see report.rs.
+    static COPY: RefCell<Option<Vec<String>>> = RefCell::new(None);
 }
 
 struct Journal {
@@ -75,8 +77,37 @@ pub fn open() {
     }
 }
 
+/// Keeps a copy of each new line for `copied`, or no longer.
+pub fn copy(on: bool) {
+    COPY.with(|copy| *copy.borrow_mut() = on.then(Vec::new));
+}
+
+/// The lines since the last time.
+pub fn copied() -> Vec<String> {
+    COPY.with(|copy| copy.borrow_mut().as_mut().map(std::mem::take).unwrap_or_default())
+}
+
+/// The last lines of the log, of about this many bytes.
+pub fn end(bytes: u64) -> String {
+    let read = || {
+        let mut file = File::open(settings::log_file()?).ok()?;
+        let from = file.metadata().ok()?.len().saturating_sub(bytes);
+        file.seek(SeekFrom::Start(from)).ok()?;
+        let mut data = Vec::new();
+        file.read_to_end(&mut data).ok()?;
+        let text = String::from_utf8_lossy(&data).into_owned();
+        Some(if from > 0 { text.split_once('\n')?.1.to_string() } else { text })
+    };
+    read().unwrap_or_default()
+}
+
 /// Adds a line, with the time.
 pub fn note(text: &str) {
+    COPY.with(|copy| {
+        if let Some(copy) = copy.borrow_mut().as_mut() {
+            copy.push(format!("{} {}", win::clock(), text.trim_matches('\n')));
+        }
+    });
     JOURNAL.with(|slot| {
         if let Some(journal) = slot.borrow_mut().as_mut() {
             let text = text.trim_matches('\n').replace('\n', "\r\n         ");
@@ -91,7 +122,8 @@ pub fn all(alerts: &[Alert], facts: &Facts) -> String {
     known.map(|name| format!("{name}={}", facts.text(&name))).collect::<Vec<_>>().join(", ")
 }
 
-fn names(alerts: &[Alert]) -> Vec<String> {
+/// Every fact that may be written down.
+pub fn names(alerts: &[Alert]) -> Vec<String> {
     let built_in = facts::built_in().into_iter().map(|(name, ..)| name.to_string());
     let own = alerts.iter().flat_map(|alert| alert.remembered.iter().map(|own| own.fact.clone()));
     built_in.chain(own).filter(|name| !PRIVATE.contains(&name.as_str())).collect()

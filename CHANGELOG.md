@@ -1,5 +1,17 @@
 # Changes
 
+## 4.4.4
+
+- Report a problem: press R, let it happen again, and press R once more. You get a file to attach to an issue, with all
+  that the alerts knew at each moment, so that it can be played back and fixed. The program never sends it anywhere. With
+  `--debug`, it records from the start. `--replay FILE` shows what the alerts say to a report, then and now.
+- "Out of the blue" speaks again when you drop dead another time, but at most every 5 minutes. Until now, it did once
+  until you closed the program.
+- Nobody tells the dead to put on a helmet, eat, drink or warm up any more. The warnings about air, food, water and
+  temperature went on while you were dead or knocked out.
+- For your own alerts: `repeat` now also works together with `follows`. It is the shortest time between two times the
+  rule speaks.
+
 ## 4.4.3
 
 - Waking up after a death is no longer taken for a journey. If you died in one system and woke up in another, Arrivals

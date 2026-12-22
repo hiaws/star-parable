@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-const FILE: &str = "alert.ini";
+pub const FILE: &str = "alert.ini";
 
 pub struct Alert {
     pub id: String, // the name of its folder
@@ -151,6 +151,18 @@ impl Trigger {
         Ok(if kind == "log" { Trigger::Log(pattern) } else { Trigger::Notice(pattern) })
     }
 
+    /// As in the file.
+    pub fn text(&self) -> String {
+        match self {
+            Trigger::Event(event) => {
+                let known = EVENTS.iter().find(|(number, _)| number == event);
+                format!("event {}", known.map_or("", |(_, name)| name))
+            }
+            Trigger::Log(pattern) => format!("log {}", pattern.0.join("*")),
+            Trigger::Notice(pattern) => format!("notice {}", pattern.0.join("*")),
+        }
+    }
+
     /// What each * in the pattern stands for, if this is the moment.
     pub fn matches(&self, moment: &Moment) -> Option<Vec<String>> {
         match (self, moment) {
@@ -160,6 +172,25 @@ impl Trigger {
             _ => None,
         }
     }
+}
+
+/// Everything that any alert waits for.
+pub fn triggers(alerts: &[Alert]) -> impl Iterator<Item = &Trigger> {
+    let rules = alerts.iter().flat_map(|alert| &alert.rules);
+    let own = alerts.iter().flat_map(|alert| &alert.remembered);
+    let rules = rules.flat_map(|rule| rule.on.iter().chain(&rule.cancel));
+    rules.chain(own.flat_map(|own| own.values.iter().map(|(_, trigger)| trigger)))
+}
+
+/// A moment that fits what an alert file says, such as "event dead" or "log killed by *". Each * is
+/// something that nobody knows.
+pub fn example(trigger: &str) -> Option<Moment> {
+    let text = |pattern: Pattern| pattern.0.join("...");
+    Some(match Trigger::parse(trigger).ok()? {
+        Trigger::Event(event) => Moment::Event(event),
+        Trigger::Log(pattern) => Moment::Log(text(pattern)),
+        Trigger::Notice(pattern) => Moment::Notice(text(pattern)),
+    })
 }
 
 /// Updates the facts that alerts make themselves.
@@ -243,7 +274,7 @@ struct Section<'a> {
 }
 
 /// Errors start with the line, such as ":12: ...".
-fn parse(id: &str, text: &str) -> Result<Alert, String> {
+pub fn parse(id: &str, text: &str) -> Result<Alert, String> {
     let mut sections = vec![Section { line: 1, name: "", keys: Vec::new() }];
     for (number, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
         let (number, line) = (number + 1, line.trim());

@@ -97,8 +97,8 @@ While something else is playing, the news waits up to 10 seconds. After that it 
 | `anew` | Names of other rules. Once one of them has spoken, this one counts as over, so that it can speak anew. They can be `silent` | Only `ends` decides |
 | `cancel` | Something that happens, written like `on`. It ends the wait of a rule with `follows`. Several lines are fine | Nothing does |
 
-With `on`, the first number of `repeat` is the shortest time between two times it speaks.
-`after`, `again` and `ends` do nothing then.
+With `on` or `follows`, the first number of `repeat` is the shortest time between two times it speaks. What
+happens sooner is let go. `again` and `ends` do nothing then, and with `on`, neither does `after`.
 
 ### Keeping it quiet
 

@@ -245,6 +245,11 @@ impl Voice {
         Some(Speaking { rule, priority: *priority })
     }
 
+    /// How many seconds it can still be heard.
+    pub fn left(&self) -> f64 {
+        self.ends.saturating_duration_since(Instant::now()).as_secs_f64()
+    }
+
     /// Stops this alert and rule, if it is what can be heard.
     pub fn stop(&mut self, name: &(String, String)) {
         if matches!(&self.playing, Some((Some(playing), _)) if playing == name) {
@@ -502,6 +507,35 @@ mod tests {
         }
         voice.start_over();
         (voice, alert)
+    }
+
+    /// Nobody should hear the voice of Windows in the middle of the narrator, or nothing at all.
+    #[test]
+    fn each_rule_has_recordings_in_both_languages() {
+        let (alerts, problems) = crate::alerts::load(&["alerts".into(), "addons".into()]);
+        assert_eq!(problems, Vec::<String>::new());
+        let mut missing = Vec::new();
+        for alert in &alerts {
+            for voice in ["narrator", "narrator-german"] {
+                let files: Vec<PathBuf> =
+                    alert.folders.iter().flat_map(|folder| entries(&folder.join(voice))).collect();
+                let kinds: Vec<String> = files
+                    .iter()
+                    .filter(|path| path.extension().map_or(false, |extension| extension == "wav"))
+                    .flat_map(|path| kinds_of(path, alert))
+                    .collect();
+                for rule in alert.rules.iter().filter(|rule| !rule.silent) {
+                    for sounds in [&rule.sounds, &rule.again, &rule.fed_up] {
+                        let found = sounds.is_empty() || sounds.iter().any(|kind| kinds.contains(kind));
+                        let read_aloud = alert.id == "contracts" && rule.say.is_some(); // it has amounts in it
+                        if !found && !read_aloud {
+                            missing.push(format!("{}/{voice}/{}", alert.id, sounds[0]));
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(missing, Vec::<String>::new());
     }
 
     /// The name of the sound for a rule. `mood` is "", "again" or "fed up".

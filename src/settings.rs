@@ -19,6 +19,11 @@ pub fn log_file() -> Option<PathBuf> {
     file(FOLDER, "log.txt")
 }
 
+/// Where reports for bug hunting go. See report.rs.
+pub fn reports() -> Option<PathBuf> {
+    file(FOLDER, "reports")
+}
+
 /// Also looks where the program kept them under its earlier name.
 fn read(name: &str) -> Option<Vec<u8>> {
     [FOLDER, OLDER_FOLDER].into_iter().find_map(|folder| std::fs::read(file(folder, name)?).ok())

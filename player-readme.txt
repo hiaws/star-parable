@@ -121,6 +121,11 @@ from my-sounds to my-alerts\suffocation.
 
 IF IT DOES NOT WORK
 -------------------
+An alert spoke when it should not have, or stayed quiet? If you can make it happen again,
+press R, let it happen, and press R once more. The folder with the report opens, and the page
+where you can open an issue. Read through the report, then drop it into the issue and say what
+you expected to hear. If it goes wrong right at the start, start the program with --debug.
+
 It finds the game, its port and its log file by itself, also for PTU. If that fails, open
 a terminal in this folder and say where they are:
 
@@ -151,6 +156,10 @@ YOUR DATA
   said, such as what a contract paid. It is log.txt in
   %LOCALAPPDATA%\StarParable, and never grows beyond 5 MB, plus the one before,
   log-older.txt. Look through it before you give it to somebody.
+- If you press R, it records a report of a problem: what the game told about you and your
+  ship, your alerts, the end of the log, and what the narrator said. Not your player name,
+  your balance or lines of Game.log. It is in the folder reports next to the log until you
+  delete it, and the program never sends it anywhere.
 - At every start and then every 15 minutes, it asks GitHub for the number of the latest
   version, and tells you if yours is older. It downloads that one only if you click
   "Update now" or press N, and only from GitHub. GitHub sees your IP address, as with any

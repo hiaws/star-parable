@@ -55,6 +55,42 @@ impl Engine {
         }
     }
 
+    /// What it remembers, for a report: a line for each rule, with times counted from `now`.
+    pub fn save(&self, now: f64) -> Vec<String> {
+        let mut lines: Vec<String> = Vec::new();
+        for ((id, rule), memory) in &self.memories {
+            let time = |time: Option<f64>| time.map_or("-".into(), |time| format!("{:.3}", time - now));
+            let times = [memory.since, Some(memory.seen), memory.last, memory.answer];
+            let times = times.map(time).join(",");
+            let waiting = time(memory.waiting.as_ref().map(|(then, _)| *then));
+            lines.push(format!("{times},{waiting},{},{} {id}/{rule}", memory.count, memory.times));
+        }
+        lines.sort();
+        lines
+    }
+
+    /// Takes over a line of `save`. None if it is not one.
+    pub fn recall(&mut self, line: &str) -> Option<()> {
+        let (numbers, name) = line.split_once(' ')?;
+        let (id, rule) = name.split_once('/')?;
+        let numbers: Vec<&str> = numbers.split(',').collect();
+        let time = |at: usize| match *numbers.get(at)? {
+            "-" => Some(None),
+            time => time.parse::<f64>().ok().map(Some),
+        };
+        let memory = Memory {
+            since: time(0)?,
+            seen: time(1)??,
+            last: time(2)?,
+            answer: time(3)?,
+            waiting: time(4)?.map(|then| (then, Vec::new())),
+            count: numbers.get(5)?.parse().ok()?,
+            times: numbers.get(6)?.parse().ok()?,
+        };
+        self.memories.insert((id.into(), rule.into()), memory);
+        Some(())
+    }
+
     /// Keeps the rule that spoke last quiet from now on, and says which one it is. None if
     /// nothing has spoken yet, or if it is blocked already.
     pub fn block_last(&mut self) -> Option<Name> {
@@ -81,6 +117,10 @@ impl Engine {
     /// Lets everything speak again. False if nothing was blocked.
     pub fn unblock(&mut self) -> bool {
         !std::mem::take(&mut self.blocked).is_empty()
+    }
+
+    pub fn blocked(&self) -> &HashSet<Name> {
+        &self.blocked
     }
 
     pub fn is_blocked(&self, alert: &Alert, rule: &Rule) -> bool {
@@ -117,7 +157,11 @@ impl Engine {
                         continue;
                     }
                     let asked = rule.follows.iter().any(|&f| self.asks(alert, &alert.rules[f], rule, now));
-                    let due = self.memory(alert, rule).answer(rule, asked, holds, now);
+                    let mut due = self.memory(alert, rule).answer(rule, asked, holds, now);
+                    if due && !self.memory(alert, rule).has_paused(rule, now) {
+                        self.answered(alert, rule); // too soon after the last time: this one is let go
+                        due = false;
+                    }
                     // It may cut off what it answers, but no other warning.
                     let free = speaking.map_or(true, |speaking| {
                         let answered =
@@ -251,6 +295,12 @@ impl Memory {
         self.since.map_or(false, |since| now - since >= rule.after)
     }
 
+    /// Whether the last time is long enough ago, for rules about a moment and those that follow.
+    fn has_paused(&self, rule: &Rule, now: f64) -> bool {
+        let pause = rule.repeat.first().copied().unwrap_or(0.0);
+        self.last.map_or(true, |last| now - last >= pause)
+    }
+
     /// The same for something that just happened. While something else plays, it waits.
     fn moment(
         &mut self,
@@ -261,8 +311,7 @@ impl Memory {
         speaking: Option<Speaking>,
     ) -> Option<Vec<String>> {
         let found = moments.iter().find_map(|moment| rule.on.iter().find_map(|on| on.matches(moment)));
-        let pause = rule.repeat.first().copied().unwrap_or(0.0);
-        let rested = self.last.map_or(true, |last| now - last >= pause);
+        let rested = self.has_paused(rule, now);
         if let (Some(found), true) = (found, holds && rested) {
             self.waiting = Some((now, found));
         }
@@ -1171,10 +1220,16 @@ mod tests {
     }
 
     #[test]
-    fn dropping_dead_in_safety_surprises_him_once() {
+    fn dropping_dead_in_safety_surprises_him_every_five_minutes() {
         let mut game = bystander();
-        assert_eq!(drop_dead(&mut game), said(&[(2.0, "gone"), (2.25, "back")]));
-        assert_eq!(drop_dead(&mut game), []); // not funny twice
+        let both = said(&[(2.0, "gone"), (2.25, "back")]);
+        assert_eq!(drop_dead(&mut game), both);
+        for _ in 0..2 {
+            assert_eq!(drop_dead(&mut game), []); // too soon to be funny again
+        }
+        assert_eq!(game.run(150.0), []);
+        assert_eq!(drop_dead(&mut game), both); // the pause counts from the last remark
+        assert_eq!(drop_dead(&mut game), []);
     }
 
     #[test]

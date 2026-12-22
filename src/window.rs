@@ -21,6 +21,7 @@ const ICONS: &str = "Segoe MDL2 Assets"; // part of Windows 10 and 11
 const SUN: &str = "\u{E706} (D)"; // light mode, and the moon dark mode
 const MOON: &str = "\u{E708} (D)";
 const ZOOMS: [i32; 9] = [80, 90, 100, 110, 125, 150, 175, 200, 250]; // percent
+const REPORT: &str = "Report a problem (R)";
 const NORMAL: usize = 2;
 const SIZE: (i32, i32) = (1200, 880); // at first, on a screen of normal resolution
 const SMALLEST: (i32, i32) = (720, 600);
@@ -302,6 +303,7 @@ struct Ui {
     facts_tab: Control,
     packages_tab: Control,
     copy: Control,
+    report: Control, // records what goes wrong
     update_packages: Control,
     fold: Control,
     console: Control,
@@ -364,6 +366,7 @@ impl Ui {
             facts_tab: button("Known right now (I)"),
             packages_tab: button("Packages (P)"),
             copy: button("Copy all"),
+            report: button(REPORT),
             update_packages: button("Update all"),
             fold: button(""),
             console: page(),
@@ -544,6 +547,8 @@ impl Ui {
             self.order(Order::UpdatePackages);
         } else if button == self.copy {
             self.copy_all();
+        } else if button == self.report {
+            self.order(Order::Key('r'));
         } else if button == self.theme {
             self.change_theme();
         } else if button == self.fold {
@@ -709,7 +714,10 @@ impl Ui {
     fn show_panel(&mut self, panel: Panel) {
         let before = std::mem::replace(&mut self.panel, panel);
         let panel = &self.panel;
-        self.status.set_text(if panel.connected { "● Connected" } else { "○ Waiting for the game" });
+        let status = if panel.connected { "● Connected" } else { "○ Waiting for the game" };
+        self.status
+            .set_text(&format!("{status}{}", if panel.recording { ", recording a report (R)" } else { "" }));
+        self.report.set_text(if panel.recording { "Finish report (R)" } else { REPORT });
         let volume = match panel.volume {
             0 => "Silent".into(),
             volume => format!("Volume {volume}%"),
@@ -871,7 +879,7 @@ impl Ui {
                 tab.set_font(if shown { fonts.bold } else { fonts.normal });
             }
         }
-        for button in [self.copy, self.update_packages, self.fold] {
+        for button in [self.copy, self.report, self.update_packages, self.fold] {
             button.set_look(Look { paper, ..usual });
         }
         self.store.set_look(Look { paper, ink: usual.faint, ..usual });
@@ -1118,6 +1126,7 @@ impl Ui {
             self.console_tab,
             self.facts_tab,
             self.packages_tab,
+            self.report,
             self.copy,
             self.update_packages,
             self.fold,
@@ -1356,7 +1365,15 @@ impl Ui {
                 places.push((self.update_packages, at(last - gap - update, y + gap, update, high)));
             }
             Tab::Packages => {}
-            _ => places.push((self.copy, at(last - gap - copy, y + gap, copy, high))),
+            _ => {
+                places.push((self.copy, at(last - gap - copy, y + gap, copy, high)));
+                let report = button(self.report);
+                let left = last - 2 * gap - copy - report;
+                if left >= x {
+                    places.push((self.report, at(left, y + gap, report, high)));
+                    // or only the key R
+                }
+            }
         }
         if !self.folded {
             let mut top = y + 2 * gap + high;

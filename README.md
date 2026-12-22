@@ -85,7 +85,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 30 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
 | **Last words** | You crash, your ship comes apart with you inside, or you die of no air, cold or heat. One surprised, slightly embarrassed remark, never an angry one. Crashing a fourth time in a session gets lines of its own | Narrator |
-| **Out of the blue** | You were in full health, on foot and in an armistice zone, and died all the same. He is as surprised as you are, and makes something up. Once until you close the program | Narrator |
+| **Out of the blue** | You were in full health, on foot and in an armistice zone, and died all the same. He is as surprised as you are, and makes something up. At most every 5 minutes | Narrator |
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
@@ -128,6 +128,7 @@ Everything works with the mouse, and with these keys:
 | **U** | Lets everything that is blocked speak again |
 | **I** | Switches between the console and what is known right now |
 | **L** | Opens the log, which tells why an alert spoke or stayed quiet |
+| **R** | Records a report of a problem, and finishes it: see [below](#if-something-goes-wrong) |
 | **N** | Updates to a new version, if there is one |
 | **W** | Watches for updates, or stops |
 | **D** | Switches between dark and light |
@@ -135,6 +136,22 @@ Everything works with the mouse, and with these keys:
 
 If you prefer a console, start it with `--console`. There, **N** only opens the download page. If its output
 goes to a file, that gets the log.
+
+## If something goes wrong
+
+An alert spoke when it should not have, or stayed quiet? If you can make it happen again, record it:
+
+1. Click **Report a problem** above the console, or press **R**.
+2. Let it happen again in the game.
+3. Press **R** once more. The folder with the report opens, and the page where you can open an issue.
+4. Read through the report, then drop it into the issue and say what you expected to hear.
+
+With the report, we can play back exactly what the alerts knew at each moment, find what went wrong, and test that it
+stays fixed. It is a text file. It has what the game told about you and your ship, such as your health and location, your
+alerts, the end of the log, and what the narrator said, which can have the title of a contract or what it paid in it. It
+does not have your player name, your balance or lines of `Game.log`. The program never sends it anywhere: only you do.
+
+If it goes wrong right at the start, start the program with `--debug`: then it records from the beginning.
 
 ## Updates
 
@@ -183,7 +200,8 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **It keeps a log of its own,** so that you can find out why an alert spoke or stayed quiet: press **L**. The log
   has what changed in the game, such as your health, ship and location, but not your name, your balance or lines
   of `Game.log`. It also has what the narrator said, such as what a contract paid. It is `log.txt` in `%LOCALAPPDATA%\StarParable`, and once it has 5 MB, it becomes `log-older.txt` and
-  a new one begins. Look through it before you give it to somebody.
+  a new one begins. Look through it before you give it to somebody. Reports that you recorded with **R** are in `reports`
+  next to it, until you delete them.
 - **It looks for new releases.** At every start and then every 15 minutes, it asks GitHub for the number of the latest
   one, and tells you if yours is older. It downloads that one only if you click **Update now** or press **N**, and only
   from GitHub. GitHub sees your IP address, as with any website, and nothing about you or your game. To switch the

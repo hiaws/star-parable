@@ -22,11 +22,13 @@
 //!   controls.rs   what the window is made of: buttons, lists and text of Windows
 //!   settings.rs   what the program remembers
 //!   journal.rs    the log that tells why an alert spoke or stayed quiet
+//!   report.rs     a report of what went wrong, and what the alerts say to it now
 //!   profile.rs    the passphrase, from the game's own settings
 //!   update.rs     whether there is a new release, and its download
 //!   install.rs    puts a new version in the place of this one
 //!   store.rs      packages: more languages and add-ons, from GitHub
 //!   sha256.rs     checks that a package arrived whole
+//!   smoke.rs      tests that make every rule of every alert speak
 //!   http2.rs      the connection to the game, only ever to 127.0.0.1
 //!   hpack.rs      a part of HTTP/2
 //!   win.rs        every other call to Windows
@@ -50,9 +52,12 @@ mod http2;
 mod install;
 mod journal;
 mod profile;
+mod report;
 mod screen;
 mod settings;
 mod sha256;
+#[cfg(test)]
+mod smoke;
 mod store;
 mod telemetry;
 mod update;
@@ -69,6 +74,7 @@ use engine::{Engine, Name};
 use facts::Facts;
 use gamelog::{EventLog, HelmetLog, News};
 use http2::{Status, Stream};
+use report::Report;
 use screen::{log, Known, Order, Panel, Row, Style, Told, Trigger};
 use std::collections::HashMap;
 use std::io::Write;
@@ -90,6 +96,10 @@ const DEFAULT_VOICE: &str = "narrator";
 const NO_LOG: &str = "Game.log was not found, so your helmet and everything else in it is unknown: you will \
                       hear warnings in bad air even with the helmet on. Use --log to say where the file is.";
 
+/// Where a report of a problem goes, if the player wants to send it.
+const ISSUE: &str = "https://github.com/hiaws/star-parable/issues/new?template=bug.yml";
+const LOG_BEFORE: u64 = 100_000; // bytes of the log that go into a report: about the last half hour
+
 /// The name with the version, which a bug report needs.
 const NAME: &str = concat!("The Star Parable ", env!("CARGO_PKG_VERSION"));
 
@@ -101,6 +111,8 @@ Spoken alerts for Star Citizen. Unofficial fan project.
   --volume 0-100   volume for this run (default: the last one you set, or 50)
   --language NAME  language for this run, such as german (default: the last one you chose)
   --filter TEXT    only play sounds with this in their name, for this run
+  --debug          record a report from the start, for a problem that begins right away
+  --replay FILE    show what the alerts say to a report, then and now, and exit
   --updates on/off look for a new release every 15 minutes, or never again (default: on)
   --test           play every sound once and exit
   --check          check the files of all alerts and exit
@@ -121,6 +133,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
   U         let blocked alerts speak again
   I         show everything known right now
   L         open the log, which tells why an alert spoke or stayed quiet
+  R         record a report of a problem: once to begin, and once more when it has happened again
   N         update, if there is a new release. In a console, open the download page
   P         packages: more languages and add-ons, to install or remove
   W         watch for updates every 15 minutes, or stop
@@ -134,6 +147,8 @@ struct Options {
     test: bool,
     check: bool,
     facts: bool,
+    debug: bool,
+    replay: Option<PathBuf>,
     volume: Option<u8>,
     voice: Option<String>,
     filter: Option<String>,
@@ -157,6 +172,8 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Option<Option
             "--test" => options.test = true,
             "--check" => options.check = true,
             "--facts" => options.facts = true,
+            "--debug" => options.debug = true,
+            "--replay" => options.replay = Some(value()?.into()),
             "--volume" => {
                 let volume = settings::parse_volume(&value()?);
                 options.volume = Some(volume.ok_or("--volume needs a number from 0 to 100.")?);
@@ -252,6 +269,7 @@ struct App {
     answer: Option<String>,   // the one that the player typed into the window
     next_facts: f64,
     watcher: journal::Watcher,
+    report: Option<(Report, PathBuf)>, // while the player records what goes wrong
 }
 
 impl App {
@@ -298,6 +316,7 @@ impl App {
             answer: None,
             next_facts: 0.0,
             watcher: journal::Watcher::default(),
+            report: None,
         };
         app.load_alerts();
         app
@@ -368,6 +387,7 @@ impl App {
         screen::show(&Panel {
             rows: self.alerts.iter().enumerate().map(row).collect(),
             connected: self.connected,
+            recording: self.report.is_some(),
             volume: self.volume,
             choice: self.voice.choice(),
             voice: self.voice.chosen(),
@@ -499,6 +519,10 @@ impl App {
                 Some(path) if win::open_page(&path.to_string_lossy()) => {}
                 _ => log(Style::Warn, "The log cannot be opened."),
             },
+            'r' => match self.report.is_some() {
+                true => self.finish_report(true),
+                false => self.record(),
+            },
             'n' => self.updater.press(),
             'p' => {
                 self.store.look();
@@ -521,6 +545,76 @@ impl App {
             }
             '\u{3}' => win::quit(), // Ctrl+C
             _ => {}
+        }
+    }
+
+    /// Begins a report of what goes wrong. See report.rs.
+    fn record(&mut self) {
+        let name = format!("report-{}-{}.txt", win::date(), win::clock().replace(':', ""));
+        let path = match settings::reports() {
+            Some(folder) => folder.join(name),
+            None => return log(Style::Warn, "Windows does not say where to keep reports."),
+        };
+        let file = std::fs::create_dir_all(path.parent().unwrap_or(&self.home))
+            .and_then(|_| std::fs::File::create(&path));
+        let file = match file {
+            Ok(file) => file,
+            Err(e) => return log(Style::Warn, &format!("The report cannot be written. {e}")),
+        };
+        let file = Box::new(std::io::BufWriter::new(file));
+        let mut report = Report::new(file, NAME, &format!("{} {}", win::date(), win::clock()));
+        report.hide(&self.player, "(player)");
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            report.hide(&home.to_string_lossy(), "%USERPROFILE%");
+        }
+        let (voice, filter) = (self.voice.chosen(), self.voice.filter());
+        report.comment(&format!("\nvoice {voice}, volume {}%, filter \"{filter}\"", self.volume));
+        report.comment(&format!("\nThe end of the log before it began:\n\n{}", journal::end(LOG_BEFORE)));
+        for alert in &self.alerts {
+            let file =
+                alert.folders.iter().rev().map(|folder| folder.join(alerts::FILE)).find(|f| f.is_file());
+            let text = file.and_then(|file| std::fs::read(file).ok()).unwrap_or_default();
+            report.alert(&alert.id, String::from_utf8_lossy(&text).trim_start_matches('\u{feff}'));
+        }
+        self.report = Some((report, path));
+        journal::copy(true);
+        log(
+            Style::Notice,
+            "Recording a report. Let the problem happen again, then press R once more. It stays on this PC.",
+        );
+    }
+
+    /// Ends the report, and shows where it is, unless that would come out of nowhere.
+    fn finish_report(&mut self, show: bool) {
+        self.write_copies();
+        journal::copy(false);
+        if let Some((report, path)) = self.report.take() {
+            drop(report); // so that all of it is in the file
+                          // Not in the log, because the path has the name of the Windows user in it.
+            screen::log_here(
+                Style::Notice,
+                &format!(
+                    "{} It is {}. Read through it, then attach it to an issue at {ISSUE} and say \
+                     what you expected to hear.",
+                    if show { "The report is finished." } else { "The report is full, so it ends here." },
+                    path.display()
+                ),
+            );
+            if !show {
+                return;
+            }
+            let folder = path.parent().map_or(false, |folder| win::open_page(&folder.to_string_lossy()));
+            if !folder || !win::open_page(ISSUE) {
+                log(Style::Warn, "Windows could not open the folder and that page.");
+            }
+        }
+    }
+
+    /// What the log got since the last time.
+    fn write_copies(&mut self) {
+        if let Some((report, _)) = &mut self.report {
+            report.hide(&self.player, "(player)");
+            journal::copied().iter().for_each(|line| report.comment(line));
         }
     }
 
@@ -657,13 +751,26 @@ impl App {
         let speaking = self.voice.speaking(&self.alerts);
         let moments = std::mem::take(&mut self.moments);
         self.watcher.look(&self.alerts, &self.facts, &moments).iter().for_each(|line| journal::note(line));
+        self.write_copies();
+        if self.report.as_ref().map_or(false, |(report, _)| report.is_full()) {
+            self.finish_report(false);
+        }
+        if let Some((report, _)) = &mut self.report {
+            let left = speaking.map(|speaking| (speaking, self.voice.left()));
+            report.step(now, &self.alerts, &self.facts, &moments, &self.engine, left);
+        }
         if let Some(call) = self.engine.tick(&self.alerts, &self.facts, &moments, now, speaking) {
             let alert = &self.alerts[call.alert];
             let rule = &alert.rules[call.rule];
             let text = rule.say.as_ref().map(|say| alerts::fill_in(say, &self.facts, &call.found));
             let known = journal::all(&self.alerts, &self.facts);
             journal::note(&format!("  rule {}/{} speaks. Known: {known}", alert.id, rule.name));
-            if let Some(heard) = self.voice.speak(alert, rule, &call, text.as_deref(), self.volume) {
+            let heard = self.voice.speak(alert, rule, &call, text.as_deref(), self.volume);
+            if let Some((report, _)) = &mut self.report {
+                let length = heard.as_ref().map_or(0.0, |_| self.voice.left());
+                report.said(&format!("{}/{}", alert.id, rule.name), call.again, call.fed_up, length);
+            }
+            if let Some(heard) = heard {
                 let Heard { file, words } = heard;
                 let text = text.unwrap_or_else(|| in_words(&rule.name));
                 let (time, style) = (win::clock(), style_of(alert, rule));
@@ -816,6 +923,7 @@ impl App {
             Err(status) => return status,
         };
         self.engine.restart();
+        self.report.iter_mut().for_each(|(report, _)| report.restart());
         let mut heard = Instant::now();
         loop {
             self.handle_orders();
@@ -907,6 +1015,9 @@ impl App {
         self.describe();
         let on: Vec<&str> = self.alerts.iter().filter(|alert| alert.on).map(|a| a.id.as_str()).collect();
         journal::note(&format!("  alerts that are on: {}", on.join(", ")));
+        if self.options.debug {
+            self.record();
+        }
         if !screen::has_panel() {
             println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.choice()));
         }
@@ -1102,6 +1213,12 @@ fn check(roots: &[PathBuf]) -> (String, bool) {
     (fine.chain(wrong).collect(), problems.is_empty())
 }
 
+/// What the alerts say to a report, and whether that is the same as then.
+fn replay(file: &Path, roots: &[PathBuf]) -> Result<(String, bool), String> {
+    let text = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    report::compare(&String::from_utf8_lossy(&text), alerts::load(roots).0)
+}
+
 /// Shows the answer to an option such as --help where the player asked, or in a message if
 /// that was not in a console. Then it ends the program.
 fn answer(text: &str, code: i32) -> ! {
@@ -1127,6 +1244,12 @@ fn main() {
     if options.check {
         let (text, fine) = check(&roots);
         answer(&text, if fine { 0 } else { 1 });
+    }
+    if let Some(file) = &options.replay {
+        match replay(file, &roots) {
+            Ok((text, same)) => answer(&text, if same { 0 } else { 1 }),
+            Err(problem) => answer(&problem, 2),
+        }
     }
     if options.test {
         win::find_output();
@@ -1180,6 +1303,8 @@ mod tests {
         assert_eq!(options.updates, None);
         assert_eq!(parse("--updates off").unwrap().unwrap().updates, Some(false));
         assert!(parse("--updates maybe").is_err());
+        assert_eq!(parse("--replay a.txt").unwrap().unwrap().replay, Some("a.txt".into()));
+        assert!(parse("--debug").unwrap().unwrap().debug && !parse("").unwrap().unwrap().debug);
         assert_eq!(parse("--filter=sigh").unwrap().unwrap().filter, Some("sigh".into()));
         assert_eq!(parse("").unwrap().unwrap().volume, None);
         assert!(parse("--help").unwrap().is_none());
