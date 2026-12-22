@@ -210,6 +210,14 @@ pub fn clock() -> String {
     format!("{:02}:{:02}:{:02}", now.hour, now.minute, now.second)
 }
 
+/// The day, as 2026-12-22.
+pub fn date() -> String {
+    let mut now = SystemTime::default();
+    // SAFETY: `now` is a valid SYSTEMTIME to write to.
+    unsafe { GetLocalTime(&mut now) };
+    format!("{}-{:02}-{:02}", now.year, now.month, now.day)
+}
+
 // ---------------------------------------------------------------- the game
 
 const DEFAULT_PORT: u16 = 2942;
@@ -473,7 +481,8 @@ pub fn download(
     }
 }
 
-/// Opens a web page in the player's browser. Only for addresses that are part of the program.
+/// Opens a web page in the player's browser, or our log in the editor. Only for addresses that are
+/// part of the program.
 pub fn open_page(address: &str) -> bool {
     let (verb, address) = (wide("open"), wide(address));
     // SAFETY: both texts end with 0 and outlive the call. 1 = SW_SHOWNORMAL

@@ -1,5 +1,13 @@
 # Changes
 
+## 4.4.3
+
+- Waking up after a death is no longer taken for a journey. If you died in one system and woke up in another, Arrivals
+  told of a jump tunnel, and four minutes later of the place where you woke up.
+- A log tells why an alert spoke or stayed quiet: press L. It has what changed in the game, and for each rule when its
+  condition began or stopped to hold. It stays on your PC, without your name or your balance. See "What it does, and what
+  it doesn't" in the README.
+
 ## 4.4.2
 
 - With the tab "Known right now" or "Packages" open, a new line in the console no longer shows the console on top of

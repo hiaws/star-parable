@@ -24,7 +24,8 @@ the game, from The Stanley Parable or of real people who did not agree cannot be
 
 ## A bug
 
-Open an issue with the version of the game, what you expected and what happened. Text from its window
+Open an issue with the version of the game, what you expected and what happened. The lines of its log (press L)
+around that time help most, though they tell where you were. Text from its window
 helps. Read it before you post it, and don't post your `Game.log`: it contains your name and those of other
 players. Never post your telemetry passphrase.
 

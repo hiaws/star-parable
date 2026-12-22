@@ -12,6 +12,7 @@ const CALM: f64 = 90.0; // and this long after the last sign of a fight
 const GAP: f64 = 240.0; // between two arrivals, the jump tunnel included
 const HOLD: f64 = 60.0; // how long the facts stay, so that a line can wait for another one to end
 const GRACE: f64 = 45.0; // after a spawn: places around the pilot count as told
+const BACK: f64 = 120.0; // after a death: whoever turns up in another system by then woke up there
 const SAME_JUMP: f64 = 300.0; // signs of a jump to the same system within this time are one jump
 
 /// The game writes this when the pilot gets near a gateway station, also in the jump tunnel, at the
@@ -30,8 +31,10 @@ pub struct Arrivals {
     jump: Option<(String, f64)>, // the fact `jump_to`, and since when
     last_jump: Option<(String, f64)>, // where the last jump went, and when
     system: Option<String>,     // where telemetry last said the pilot is: "nyx"
-    health: Option<f64>,
+    health: Option<f64>,        // the last one known: the character is gone for a moment before waking up
     hull: Option<f64>,
+    down: Option<f64>, // the last sign of being dead or knocked out
+    gone: bool,        // whether telemetry has no character right now
 }
 
 impl Arrivals {
@@ -55,6 +58,7 @@ impl Arrivals {
             self.system = None;
             self.health = None;
             self.hull = None;
+            self.down = None;
             self.arrived = None;
             self.jump = None;
         }
@@ -65,7 +69,10 @@ impl Arrivals {
     pub fn event(&mut self, event: &str, now: f64) {
         match event {
             "spawn" | "respawn" => self.spawned(now),
-            "downed" | "dead" => self.fight = Some(now),
+            "downed" | "dead" => {
+                self.fight = Some(now);
+                self.down = Some(now);
+            }
             _ => {}
         }
     }
@@ -114,11 +121,20 @@ impl Arrivals {
         if warned || fell(self.health, health) || fell(self.hull, hull) {
             self.fight = Some(now);
         }
+        // Dead, or gone since: not the way anybody travels.
+        if health.map_or(self.down.is_some(), |health| health <= 0.0) {
+            self.down = Some(now);
+        } else if self.down.map_or(false, |down| now - down >= BACK) {
+            self.down = None; // somebody helped
+        }
         // Coming back to life is a spawn, which the game does not always report.
-        if matches!((self.health, health), (Some(old), Some(new)) if old <= 0.0 && new > 0.0) {
+        let alive = health.map_or(false, |health| health > 0.0);
+        let was_dead = self.health.map_or(false, |health| health <= 0.0);
+        if alive && (was_dead || self.gone && self.down.is_some()) {
             self.spawned(now);
         }
-        self.health = health;
+        self.gone = health.is_none();
+        self.health = health.or(self.health);
         self.hull = hull;
 
         let levels = levels(facts);
@@ -169,6 +185,7 @@ impl Arrivals {
     fn spawned(&mut self, now: f64) {
         self.grace = Some(now + GRACE);
         self.arrived = None;
+        self.down = None;
     }
 
     fn in_grace(&self, now: f64) -> bool {
@@ -178,6 +195,9 @@ impl Arrivals {
     fn jumped(&mut self, system: String, now: f64) {
         if self.in_grace(now) {
             return;
+        }
+        if self.down.map_or(false, |down| now - down < BACK) {
+            return self.spawned(now); // woke up in a bed over there
         }
         if let Some((known, at)) = &self.last_jump {
             if *known == system && now - at < SAME_JUMP {
@@ -400,6 +420,32 @@ mod tests {
         pilot.wait(100.0);
         pilot.go("PyroSolarSystem > Pyro", "Pyro System > Pyro");
         assert_eq!(pilot.wait(10.0), [(100.5, "jump_to pyro".into())]);
+    }
+
+    /// As in a recording: health falls to 0, the character is gone for a moment, and is then back
+    /// in full health at home, without any event for that. Neither the system nor the place counts.
+    #[test]
+    fn dying_in_one_system_and_waking_up_in_another() {
+        let grimhex = ("StantonSolarSystem > Yela > GrimHEX", "Stanton System > Yela > GrimHEX");
+        let cases = [("dead", 0.0), ("downed", 0.0), ("downed", 100.0)];
+        let ways = [(grimhex, KEEGER), (grimhex, LEVSKI), (KEEGER, LEVSKI)];
+        for ((event, health), (from, to)) in cases.iter().flat_map(|&case| ways.map(|way| (case, way))) {
+            let mut pilot = Pilot::new(from.0, from.1);
+            pilot.wait(100.0);
+            pilot.set("health", Value::Number(health));
+            pilot.arrivals.event(event, pilot.time);
+            assert_eq!(pilot.wait(20.0), []);
+            for name in ["health", "location", "location_id"] {
+                pilot.facts.set(name, None);
+            }
+            assert_eq!(pilot.wait(2.0), []);
+            pilot.set("health", Value::Number(100.0));
+            pilot.go(to.0, to.1);
+            assert_eq!(pilot.wait(600.0), [], "{event} {health} {}", to.1);
+            // Later jumps count again.
+            pilot.go("PyroSolarSystem > Pyro", "Pyro System > Pyro");
+            assert_eq!(pilot.wait(10.0).len(), 1);
+        }
     }
 
     #[test]

@@ -14,6 +14,11 @@ fn file(folder: &str, name: &str) -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(folder).join(name))
 }
 
+/// The log for finding out why an alert spoke or not. See journal.rs.
+pub fn log_file() -> Option<PathBuf> {
+    file(FOLDER, "log.txt")
+}
+
 /// Also looks where the program kept them under its earlier name.
 fn read(name: &str) -> Option<Vec<u8>> {
     [FOLDER, OLDER_FOLDER].into_iter().find_map(|folder| std::fs::read(file(folder, name)?).ok())

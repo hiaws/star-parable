@@ -9,7 +9,7 @@
 //!   log is left.
 
 use crate::engine::Name;
-use crate::win;
+use crate::{journal, win};
 use std::cell::RefCell;
 use std::io::Write;
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ const BETWEEN: &str = " │ "; // the columns
 /// The keys that do something. V only does if there is a choice of languages or voices.
 pub fn keys(choice: Option<&str>) -> String {
     let choice = choice.map_or(String::new(), |choice| format!("V {choice}  "));
-    format!("A alerts  +- volume  {choice}F filter  T test  B block  U unblock  I facts  P packages")
+    format!("A alerts  +- volume  {choice}F filter  T test  B block  U unblock  I facts  L log  P packages")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -217,11 +217,18 @@ pub fn order() -> Option<Order> {
 
 /// Adds lines to the log.
 pub fn log(style: Style, text: &str) {
+    journal::note(text);
+    SCREEN.with(|screen| screen.borrow_mut().log(style, text, ""));
+}
+
+/// Adds lines to the console only, and not to the file: for what may have the player's balance in it.
+pub fn log_here(style: Style, text: &str) {
     SCREEN.with(|screen| screen.borrow_mut().log(style, text, ""));
 }
 
 /// Adds a line to the log that ends with a detail, which stays in the background.
 pub fn log_with(style: Style, text: &str, detail: &str) {
+    journal::note(&format!("{text}  {detail}"));
     SCREEN.with(|screen| screen.borrow_mut().log(style, text, &format!("  {detail}")));
 }
 

@@ -77,6 +77,7 @@ Everything also works with the mouse. Click the window, then:
          It stays quiet until you close this program, even if the game crashes
   U      let everything that you blocked speak again
   I      show everything that is known right now, or the console again
+  L      open the log, which tells why an alert spoke or stayed quiet
   N      update. Only there if a new version is out
   P      packages: German, and add-ons such as Arrivals. Tick one to install it,
          untick it to remove it. It downloads only what you tick
@@ -143,7 +144,13 @@ YOUR DATA
 - It reads the telemetry of your game, with your player name to find your lines in the
   log, and Game.log. To know your favorite contracts, it also looks through the older logs
   of the last 30 days, which the game keeps in the logbackups folder.
-- None of that is recorded or sent anywhere.
+- None of that is sent anywhere.
+- It keeps a log of its own, so that you can find out why an alert spoke or stayed quiet:
+  press L. The log has what changed in the game, such as your health, ship and location,
+  but not your name, your balance or lines of Game.log. It also has what the narrator
+  said, such as what a contract paid. It is log.txt in
+  %LOCALAPPDATA%\StarParable, and never grows beyond 5 MB, plus the one before,
+  log-older.txt. Look through it before you give it to somebody.
 - At every start and then every 15 minutes, it asks GitHub for the number of the latest
   version, and tells you if yours is older. It downloads that one only if you click
   "Update now" or press N, and only from GitHub. GitHub sees your IP address, as with any

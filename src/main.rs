@@ -21,6 +21,7 @@
 //!   window.rs     the window: the story, the alerts and the console
 //!   controls.rs   what the window is made of: buttons, lists and text of Windows
 //!   settings.rs   what the program remembers
+//!   journal.rs    the log that tells why an alert spoke or stayed quiet
 //!   profile.rs    the passphrase, from the game's own settings
 //!   update.rs     whether there is a new release, and its download
 //!   install.rs    puts a new version in the place of this one
@@ -47,6 +48,7 @@ mod gamelog;
 mod hpack;
 mod http2;
 mod install;
+mod journal;
 mod profile;
 mod screen;
 mod settings;
@@ -118,6 +120,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
   B         block the last alert until you close the program, if it has gone wild
   U         let blocked alerts speak again
   I         show everything known right now
+  L         open the log, which tells why an alert spoke or stayed quiet
   N         update, if there is a new release. In a console, open the download page
   P         packages: more languages and add-ons, to install or remove
   W         watch for updates every 15 minutes, or stop
@@ -248,6 +251,7 @@ struct App {
     question: Option<String>, // why we need a passphrase, if we do
     answer: Option<String>,   // the one that the player typed into the window
     next_facts: f64,
+    watcher: journal::Watcher,
 }
 
 impl App {
@@ -293,6 +297,7 @@ impl App {
             question: None,
             answer: None,
             next_facts: 0.0,
+            watcher: journal::Watcher::default(),
         };
         app.load_alerts();
         app
@@ -318,6 +323,7 @@ impl App {
         problems.iter().for_each(|problem| log(Style::Warn, problem));
         self.broken = problems.into_iter().next();
         self.voice.load(&self.alerts);
+        self.watcher.restart(&self.alerts);
         self.shown.clear();
         true
     }
@@ -489,6 +495,10 @@ impl App {
                 false => log(Style::Plain, "Nothing is blocked."),
             },
             'i' => self.show_facts(),
+            'l' => match settings::log_file().filter(|path| path.exists()) {
+                Some(path) if win::open_page(&path.to_string_lossy()) => {}
+                _ => log(Style::Warn, "The log cannot be opened."),
+            },
             'n' => self.updater.press(),
             'p' => {
                 self.store.look();
@@ -620,15 +630,16 @@ impl App {
     }
 
     fn show_facts(&self) {
-        log(Style::Plain, "\nKnown right now:");
+        // Not for the file, which has its own lists without the balance.
+        screen::log_here(Style::Plain, "\nKnown right now:");
         let mut unknown = Vec::new();
         for Known { name, value, .. } in self.known() {
             match value {
-                Some(value) => log(Style::Plain, &format!("  {name:20} {value}")),
+                Some(value) => screen::log_here(Style::Plain, &format!("  {name:20} {value}")),
                 None => unknown.push(name),
             }
         }
-        log(Style::Plain, &format!("Unknown: {}", unknown.join(", ")));
+        screen::log_here(Style::Plain, &format!("Unknown: {}", unknown.join(", ")));
     }
 
     /// Looks at the log and the files if it is time, and lets the alerts speak.
@@ -645,10 +656,13 @@ impl App {
         self.check_log();
         let speaking = self.voice.speaking(&self.alerts);
         let moments = std::mem::take(&mut self.moments);
+        self.watcher.look(&self.alerts, &self.facts, &moments).iter().for_each(|line| journal::note(line));
         if let Some(call) = self.engine.tick(&self.alerts, &self.facts, &moments, now, speaking) {
             let alert = &self.alerts[call.alert];
             let rule = &alert.rules[call.rule];
             let text = rule.say.as_ref().map(|say| alerts::fill_in(say, &self.facts, &call.found));
+            let known = journal::all(&self.alerts, &self.facts);
+            journal::note(&format!("  rule {}/{} speaks. Known: {known}", alert.id, rule.name));
             if let Some(heard) = self.voice.speak(alert, rule, &call, text.as_deref(), self.volume) {
                 let Heard { file, words } = heard;
                 let text = text.unwrap_or_else(|| in_words(&rule.name));
@@ -738,7 +752,8 @@ impl App {
             let line = facts.collect::<Vec<_>>().join(", ");
             let known = alert.show.iter().any(|(_, full)| self.facts.get(full).is_some());
             if alert.on && known && line != *shown {
-                log(Style::Dim, &format!("{}  {line}", win::clock()));
+                // An alert may show any fact, also the balance, so this is not for the file.
+                screen::log_here(Style::Dim, &format!("{}  {line}", win::clock()));
                 *shown = line;
             }
         }
@@ -878,6 +893,7 @@ impl App {
         if let Some(on) = self.options.updates {
             saved(settings::save_updates(on));
         }
+        journal::open();
         screen::start();
         let stop = if screen::has_window() { "Closing" } else { "Ctrl+C or closing" };
         log(Style::Plain, &format!("{NAME} is watching. {stop} this window stops it."));
@@ -889,6 +905,8 @@ impl App {
             self.store.look();
         }
         self.describe();
+        let on: Vec<&str> = self.alerts.iter().filter(|alert| alert.on).map(|a| a.id.as_str()).collect();
+        journal::note(&format!("  alerts that are on: {}", on.join(", ")));
         if !screen::has_panel() {
             println!("Volume {}%. Keys: {}", self.volume, screen::keys(self.voice.choice()));
         }
