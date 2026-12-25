@@ -113,6 +113,10 @@ pub fn built_in() -> Vec<(&'static str, Kind, &'static str)> {
         "In a jump tunnel: the system it leads to, as soon as the game knows, such as `nyx`. It stays \
                  for a minute. Comes from telemetry and `Game.log`. Unknown otherwise";
     all.push(("jump_to", Kind::Text, about));
+    let about =
+        "Whether you are in an armistice zone, or still at a place where you were in one or woke up. That \
+                 includes the hangar of a station, which is no armistice zone itself";
+    all.push(("safe_place", Kind::YesNo, about));
     all
 }
 

@@ -41,6 +41,7 @@ pub struct Engine {
     memories: HashMap<Name, Memory>,
     last: Option<Name>, // who spoke last
     blocked: HashSet<Name>,
+    let_go: Vec<Name>, // what stayed quiet because it was too soon, for the log
 }
 
 /// An alert and a rule, so that what we know about them outlives a reload.
@@ -119,6 +120,11 @@ impl Engine {
         !std::mem::take(&mut self.blocked).is_empty()
     }
 
+    /// The rules that had something to say since the last call, but too soon after the last time.
+    pub fn let_go(&mut self) -> Vec<Name> {
+        std::mem::take(&mut self.let_go)
+    }
+
     pub fn blocked(&self) -> &HashSet<Name> {
         &self.blocked
     }
@@ -160,6 +166,7 @@ impl Engine {
                     let mut due = self.memory(alert, rule).answer(rule, asked, holds, now);
                     if due && !self.memory(alert, rule).has_paused(rule, now) {
                         self.answered(alert, rule); // too soon after the last time: this one is let go
+                        self.let_go.push((alert.id.clone(), rule.name.clone()));
                         due = false;
                     }
                     // It may cut off what it answers, but no other warning.
@@ -288,8 +295,14 @@ impl Memory {
     /// begun, it does not matter that the other one is over.
     fn answer(&mut self, rule: &Rule, asked: bool, holds: bool, now: f64) -> bool {
         if !holds {
-            self.since = None;
-        } else if asked && self.since.is_none() {
+            // Here, too, a value can flicker, and telemetry can forget the pilot for a moment.
+            if now - self.seen >= FLICKER_SECONDS {
+                self.since = None;
+            }
+            return false;
+        }
+        self.seen = now;
+        if asked && self.since.is_none() {
             self.since = Some(now);
         }
         self.since.map_or(false, |since| now - since >= rule.after)
@@ -1192,6 +1205,8 @@ mod tests {
         let text = include_str!("../alerts/out-of-the-blue/alert.ini");
         let mut game = Game::new(vec![from_text("out-of-the-blue", text)]);
         game.word("game_state", "playing");
+        game.breathable(true);
+        game.number("body_temperature", 36.5);
         game.number("health", 100.0);
         game.word("movement", "on_foot");
         game.facts.set("armistice", Some(Value::YesNo(true)));
@@ -1226,11 +1241,45 @@ mod tests {
         let both = said(&[(2.0, "gone"), (2.25, "back")]);
         assert_eq!(drop_dead(&mut game), both);
         for _ in 0..2 {
+            game.engine.let_go();
             assert_eq!(drop_dead(&mut game), []); // too soon to be funny again
+            assert_eq!(game.engine.let_go(), [("out-of-the-blue".into(), "gone".into())]);
+            // the log says so
         }
         assert_eq!(game.run(150.0), []);
         assert_eq!(drop_dead(&mut game), both); // the pause counts from the last remark
         assert_eq!(drop_dead(&mut game), []);
+    }
+
+    #[test]
+    fn a_gap_in_telemetry_does_not_swallow_the_answer() {
+        let mut game = bystander();
+        game.number("health", 0.0);
+        assert_eq!(game.run(1.0), []);
+        game.facts.set("health", None);
+        assert_eq!(game.run(0.25), []);
+        game.number("health", 0.0);
+        assert_eq!(game.run(1.0), said(&[(1.0, "gone")]));
+        let mut game = bystander();
+        game.number("health", 0.0);
+        assert_eq!(game.run(1.0), []);
+        game.number("health", 60.0); // that is no gap: somebody helped
+        assert_eq!(game.run(5.0), []);
+    }
+
+    #[test]
+    fn a_scratch_or_an_unknown_value_does_not_keep_him_quiet() {
+        let both = said(&[(2.0, "gone"), (2.25, "back")]);
+        let mut game = bystander();
+        game.number("health", 30.0);
+        game.run(5.0);
+        assert_eq!(drop_dead(&mut game), both);
+        let mut game = bystander();
+        for name in ["body_temperature", "breathable", "helmet", "oxygen"] {
+            game.facts.set(name, None);
+        }
+        game.run(5.0);
+        assert_eq!(drop_dead(&mut game), both);
     }
 
     #[test]
@@ -1240,12 +1289,16 @@ mod tests {
         game.run(5.0);
         assert_eq!(drop_dead(&mut game), []);
         let mut game = bystander();
-        game.number("health", 60.0); // hurt before
+        game.number("health", 20.0); // dying slowly
         game.run(5.0);
         assert_eq!(drop_dead(&mut game), []);
         let mut game = bystander();
         game.word("movement", "seated");
         game.run(5.0);
+        assert_eq!(drop_dead(&mut game), []);
+        let mut game = bystander();
+        game.breathable(false); // no air is no riddle
+        game.word("helmet", "off");
         assert_eq!(drop_dead(&mut game), []);
         let mut game = bystander();
         game.number("health", 0.0); // down first, and dead two minutes later: that is one surprise

@@ -1,5 +1,16 @@
 # Changes
 
+## 4.5.2
+
+- "Out of the blue" notices a death in a hangar, too. The game does not count hangars as armistice zones, so whoever flew
+  to a station and dropped dead next to the ship heard nothing. In your own alerts, the new fact `safe_place` knows that.
+- "Out of the blue" no longer cares how healthy you were. It wanted full health, so 98 was enough to keep it quiet. Now
+  only a slow death is no surprise.
+- A short gap in telemetry right after a death no longer swallows his reaction, and such gaps after a spawn no longer keep
+  him from telling you about the places where you arrive.
+- The log says so when he had something to say, but too soon after the last time.
+- His last words and his surprise no longer wait until he has finished telling you about the place where you arrived.
+
 ## 4.5.1
 
 - "Out of the blue" no longer misses a death. It waited for the game to say that you are dead, which the game often

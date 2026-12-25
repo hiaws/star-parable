@@ -2,6 +2,8 @@
 //!
 //! A place is told a while after the pilot got there, never during a fight, and never
 //! because the pilot spawned there. The places come from `[place ...]` in the alerts.
+//!
+//! It also knows whether the place is a safe one, see `safe_place`.
 
 use crate::alerts::{Part, Place};
 use crate::facts::{Facts, Value};
@@ -25,6 +27,7 @@ pub struct Arrivals {
     told: HashSet<String>,      // places told, or where the pilot spawned, this session
     here: HashMap<String, f64>, // places the pilot is at, and since when
     grace: Option<f64>,         // until when places count as told
+    looked: f64,                // the last time we looked at the facts
     fight: Option<f64>,         // the last sign of a fight
     last: Option<f64>,          // when we last told of an arrival or a jump
     arrived: Option<(String, f64)>, // the fact `arrived`, and since when
@@ -33,8 +36,11 @@ pub struct Arrivals {
     system: Option<String>,     // where telemetry last said the pilot is: "nyx"
     health: Option<f64>,        // the last one known: the character is gone for a moment before waking up
     hull: Option<f64>,
-    down: Option<f64>, // the last sign of being dead or knocked out
-    gone: bool,        // whether telemetry has no character right now
+    down: Option<f64>,     // the last sign of being dead or knocked out
+    gone: bool,            // whether telemetry has no character right now
+    safe: Option<String>,  // the place that has an armistice zone, or where the pilot woke up
+    woke: bool,            // the place where the pilot woke up is not known yet
+    is_safe: Option<bool>, // the fact `safe_place`
 }
 
 impl Arrivals {
@@ -42,6 +48,32 @@ impl Arrivals {
     pub fn facts(&self) -> [(&'static str, Option<Value>); 2] {
         let text = |fact: &Option<(String, f64)>| fact.as_ref().map(|(name, _)| Value::Text(name.clone()));
         [("arrived", text(&self.arrived)), ("jump_to", text(&self.jump))]
+    }
+
+    /// Whether the pilot is in an armistice zone, or at a place that has one. The hangar of a
+    /// station has none, and nothing says that it is a hangar. But whoever flies in passes the zone
+    /// around the station, and the game calls all of it the same place.
+    pub fn safe_place(&self) -> Option<Value> {
+        self.is_safe.map(Value::YesNo)
+    }
+
+    fn look_for_safety(&mut self, facts: &Facts) {
+        let armistice = match facts.get("armistice") {
+            Some(Value::YesNo(yes)) => *yes,
+            _ => return self.is_safe = None,
+        };
+        let place = match facts.get("location_id") {
+            Some(Value::Text(place)) => place,
+            _ => return self.is_safe = Some(armistice),
+        };
+        // Whoever logs in or wakes up does so in a bed: at a station, or in a ship far from anywhere.
+        let bed = std::mem::take(&mut self.woke) && place.split('>').count() >= 3;
+        if armistice || bed {
+            self.safe = Some(place.clone());
+        } else if self.safe.as_ref() != Some(place) {
+            self.safe = None;
+        }
+        self.is_safe = Some(self.safe.is_some());
     }
 
     /// How the player got into the game, from `visits`: None while not in it.
@@ -61,6 +93,8 @@ impl Arrivals {
             self.down = None;
             self.arrived = None;
             self.jump = None;
+            self.safe = None;
+            self.is_safe = None;
         }
         self.playing = playing;
     }
@@ -103,6 +137,7 @@ impl Arrivals {
                 *fact = None;
             }
         }
+        let passed = now - std::mem::replace(&mut self.looked, now);
         if !self.playing {
             return;
         }
@@ -136,11 +171,14 @@ impl Arrivals {
         self.gone = health.is_none();
         self.health = health.or(self.health);
         self.hull = hull;
+        self.look_for_safety(facts);
 
         let levels = levels(facts);
         if levels.is_empty() {
+            // While the places are not known, the time does not count. It must not start anew either:
+            // telemetry can forget the pilot for a moment, again and again.
             if self.in_grace(now) {
-                self.grace = Some(now + GRACE); // the places are not known yet
+                self.grace = self.grace.map(|until| until + passed);
             }
             return;
         }
@@ -186,6 +224,7 @@ impl Arrivals {
         self.grace = Some(now + GRACE);
         self.arrived = None;
         self.down = None;
+        self.woke = true;
     }
 
     fn in_grace(&self, now: f64) -> bool {
@@ -462,5 +501,37 @@ mod tests {
             pilot.go(LEVSKI.0, LEVSKI.1);
             assert_eq!(pilot.wait(600.0).len(), heard, "{way}");
         }
+    }
+
+    /// As the log had it on December 23 and 24, 2026.
+    #[test]
+    fn a_hangar_is_as_safe_as_its_station() {
+        const STATION: &str = "NyxSolarSystem > NyxStar > AsteroidClusterBase_Nyx_Social_Keeger_001";
+        let mut arrivals = Arrivals::default();
+        let mut facts = Facts::default();
+        let mut now = 0.0;
+        let mut at = |arrivals: &mut Arrivals, place: Option<&str>, armistice: Option<bool>| {
+            facts.set("location_id", place.map(|place| Value::Text(place.into())));
+            facts.set("armistice", armistice.map(Value::YesNo));
+            facts.set("health", armistice.map(|_| Value::Number(100.0)));
+            now += 1.0;
+            arrivals.update(&facts, &[], now);
+            arrivals.safe_place()
+        };
+        let (yes, no) = (Some(Value::YesNo(true)), Some(Value::YesNo(false)));
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(true)), None); // not in the game
+        arrivals.entered(Some("first"), 0.0);
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(false)), yes); // logged in in the hangar
+        assert_eq!(at(&mut arrivals, Some("NyxSolarSystem"), Some(false)), no); // off into space
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(false)), no); // near it, but not yet there
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(true)), yes); // flying in
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(false)), yes); // in the hangar
+        assert_eq!(at(&mut arrivals, None, None), None); // dead, and between two lives
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(false)), yes);
+        assert_eq!(at(&mut arrivals, Some("NyxSolarSystem > NyxStar > Nyx1"), Some(false)), no);
+        arrivals.entered(None, 0.0);
+        assert_eq!(at(&mut arrivals, Some(STATION), Some(true)), None);
+        arrivals.entered(Some("again"), 0.0);
+        assert_eq!(at(&mut arrivals, Some("NyxSolarSystem"), Some(false)), no); // in a ship's bed
     }
 }

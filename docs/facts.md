@@ -101,6 +101,7 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `entered` | first, again, after_crash | How you got into the game: for the first time since the program was started or in 4 hours, again, or after a crash, which comes from `Game.log`. Unknown while you are not in the game |
 | `arrived` | text | The place you just arrived at, as a `[place]` of an alert calls it. Each place comes once a session, a minute after you got there, not in a fight, and not where you spawned. It stays for a minute. Unknown otherwise |
 | `jump_to` | text | In a jump tunnel: the system it leads to, as soon as the game knows, such as `nyx`. It stays for a minute. Comes from telemetry and `Game.log`. Unknown otherwise |
+| `safe_place` | yes, no | Whether you are in an armistice zone, or still at a place where you were in one or woke up. That includes the hangar of a station, which is no armistice zone itself |
 
 Facts come from the game's telemetry, about 20 times a second. Texts are in the language of
 your game. `fps`, `ping`, `packet_loss` and `server_fps` need the console variable

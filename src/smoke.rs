@@ -13,9 +13,10 @@ use crate::report::{self, tests::Paper, Report};
 use crate::visits::Visits;
 use crate::{gamelog, telemetry};
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 const TICK: f64 = 0.25;
-const LINE: f64 = 4.0; // how long each remark takes
+const LINE: f64 = 4.0; // how long each remark takes, unless a twist says otherwise
 
 const CRASH: &str = "<2026-11-25T08:30:18.004Z> [Notice] <FatalCollision> Fatal Collision occured for vehicle \
      CRUS_Starfighter_Inferno_948731411748 [Part: body, Pos: x: 1.0, y: 2.0, z: 3.0, Zone: pyro4, PlayerPilot: 1] \
@@ -26,8 +27,27 @@ const BLOWN_UP: &str = "<2026-11-25T08:30:18.304Z> [Notice] <[ActorState] Dead> 
      destroyed vehicle with detached interior. [Team_ActorFeatures][Actor]";
 const GAME_CRASH: &str = "Cloud Imperium Games public crash handler taking over...";
 
+mod mixed;
+
+/// What makes a scenario more like real life.
+#[derive(Clone, Copy, Default)]
+struct Twist {
+    hurt: bool,         // never quite healthy
+    real_lengths: bool, // each remark takes as long as its longest recording
+    hiccups: bool,      // telemetry forgets the pilot for a moment, again and again
+    no_report: bool,    // which takes most of the time
+}
+
+thread_local! {
+    /// The twist for each world that is made from now on.
+    static TWIST: std::cell::Cell<Twist> = std::cell::Cell::new(Twist::default());
+    /// The same alerts for all worlds.
+    static SUPPLIED: Rc<Vec<Alert>> = Rc::new(supplied());
+}
+
 struct World {
-    alerts: Vec<Alert>,
+    twist: Twist,
+    alerts: Rc<Vec<Alert>>,
     engine: Engine,
     facts: Facts,
     moments: Vec<Moment>,
@@ -66,7 +86,8 @@ impl World {
     /// Somebody who has just entered the game here, on foot and well, and was welcomed.
     fn new(system: &str, place: &str) -> World {
         let mut world = World {
-            alerts: supplied(),
+            twist: TWIST.with(|twist| twist.get()),
+            alerts: SUPPLIED.with(Rc::clone),
             engine: Engine::default(),
             facts: Facts::default(),
             moments: Vec::new(),
@@ -83,7 +104,9 @@ impl World {
         world.appear(system, place);
         world.run(60.0);
         assert_eq!(world.heard(), ["comings-and-goings/hello"]);
-        world.report = Some(Report::new(Box::new(world.paper.clone()), "Smoke", "today"));
+        if !world.twist.no_report {
+            world.report = Some(Report::new(Box::new(world.paper.clone()), "Smoke", "today"));
+        }
         world
     }
 
@@ -126,7 +149,7 @@ impl World {
     fn appear(&mut self, system: &str, place: &str) {
         self.set(&[
             ("game_state", word("playing")),
-            ("health", is(100.0)),
+            ("health", is(if self.twist.hurt { 98.0 } else { 100.0 })),
             ("oxygen", is(100.0)),
             ("food", is(80.0)),
             ("water", is(80.0)),
@@ -249,7 +272,22 @@ impl World {
         let end = self.now + seconds;
         while self.now < end {
             self.now += TICK;
-            self.tick();
+            if self.twist.hiccups && self.now % 5.0 == 0.0 {
+                self.hiccup();
+            } else {
+                self.tick();
+            }
+        }
+    }
+
+    /// For one tick, nothing is known about the pilot.
+    fn hiccup(&mut self) {
+        let names = ["health", "oxygen", "movement", "breathable", "armistice", "location", "location_id"];
+        let known = names.map(|name| (name, self.facts.get(name).cloned()));
+        self.forget(&names);
+        self.tick();
+        for (name, value) in known {
+            self.facts.set(name, value);
         }
     }
 
@@ -269,6 +307,7 @@ impl World {
         for (name, value) in self.arrivals.facts() {
             self.facts.set(name, value);
         }
+        self.facts.set("safe_place", self.arrivals.safe_place());
         self.speaking = self.speaking.filter(|(ends, _)| now < *ends);
         let left = self.speaking.map(|(ends, speaking)| (speaking, ends - now));
         let speaking = self.speaking.map(|(_, speaking)| speaking);
@@ -281,12 +320,13 @@ impl World {
             let rule = &alert.rules[call.rule];
             let mood = if call.fed_up { " (fed up)" } else { "" };
             let name = format!("{}/{}", alert.id, rule.name);
+            let length = if self.twist.real_lengths { mixed::length(alert, rule) } else { LINE };
             if let Some(report) = &mut self.report {
-                report.said(&name, call.again, call.fed_up, LINE);
+                report.said(&name, call.again, call.fed_up, length);
             }
             self.said.push(name + mood);
             let speaking = Speaking { rule: Some((call.alert, call.rule)), priority: rule.priority };
-            self.speaking = Some((now + LINE, speaking));
+            self.speaking = Some((now + length, speaking));
         }
     }
 
@@ -353,6 +393,17 @@ const SCENARIOS: &[Scenario] = &[
         || die_with(&["downed"]),
         &["out-of-the-blue/gone", "out-of-the-blue/back"],
     ),
+    (
+        "a death in the hangar after flying in",
+        in_the_hangar,
+        &["out-of-the-blue/gone", "out-of-the-blue/back"],
+    ),
+    (
+        "a death in the middle of an arrival, and up again soon",
+        mid_sentence,
+        &["arrivals/orison", "out-of-the-blue/gone", "out-of-the-blue/back"],
+    ),
+    ("a crash in the middle of an arrival", crash_mid_sentence, &["arrivals/orison", "last-words/crashed"]),
     ("a death that is not reported", || die_with(&[]), &["out-of-the-blue/gone", "out-of-the-blue/back"]),
     ("a missile", missile, &["ship-damage/missile", "ship-damage/missile", "ship-damage/missile_gone"]),
     (
@@ -604,6 +655,60 @@ fn drop_dead() -> World {
     world
 }
 
+/// The zone around the station ends at the hangar.
+fn in_the_hangar() -> World {
+    let mut world = World::flying();
+    world.go("Stanton", "Stanton > Somewhere > Station");
+    world.set(&[("armistice", yes(true))]);
+    world.run(30.0);
+    world.set(&[
+        ("armistice", yes(false)),
+        ("landed", yes(true)),
+        ("gear", word("deployed")),
+        ("speed", is(0.0)),
+    ]);
+    world.run(10.0);
+    world.set(&[("in_vehicle", yes(false)), ("movement", word("on_foot"))]);
+    world.event("leave_seat");
+    world.run(30.0);
+    world.set(&[("health", is(0.0))]);
+    world.run(19.0);
+    world.wake_up("Stanton", "Stanton > Somewhere > Station");
+    world.run(60.0);
+    world
+}
+
+/// Arrives at Orison, until he has just begun to talk about it.
+fn begin_arrival(world: &mut World) {
+    world.go("Stanton", "Stanton > Crusader > Orison");
+    let end = world.now + 200.0;
+    while world.said.is_empty() && world.now < end {
+        world.run(TICK);
+    }
+}
+
+fn mid_sentence() -> World {
+    let mut world = World::on_foot();
+    world.run(300.0);
+    begin_arrival(&mut world);
+    world.set(&[("health", is(0.0))]);
+    world.run(3.0);
+    world.wake_up("Stanton", "Stanton > Crusader > Orison");
+    world.run(60.0);
+    world
+}
+
+fn crash_mid_sentence() -> World {
+    let mut world = World::flying();
+    world.run(300.0);
+    begin_arrival(&mut world);
+    world.line(CRASH);
+    world.run(TICK);
+    assert_eq!(world.said.last().map(String::as_str), Some("last-words/crashed"));
+    world.run(30.0);
+    world
+}
+
 /// The game does not always say that somebody died.
 fn die_with(events: &[&str]) -> World {
     let mut world = World::on_foot();
@@ -744,6 +849,7 @@ fn far_from_home() -> World {
 
 fn shot() -> World {
     let mut world = World::on_foot();
+    world.go("Stanton", "Stanton > Somewhere > Bunker");
     world.set(&[("armistice", yes(false))]);
     world.run(60.0);
     world.die();

@@ -34,6 +34,7 @@ players. Never post your telemetry passphrase.
 - No dependencies, so that anyone can read all of it.
 - Each rule of the supplied alerts needs a scenario in [src/smoke.rs](src/smoke.rs), which lists all that is said when it
   happens. `cargo test smoke` runs them with every alert switched on, and names the rules that have none.
+  [src/smoke/mixed.rs](src/smoke/mixed.rs) mixes them with injuries, gaps in telemetry and random evenings.
 - A report from a player, made with the key **R**, can be played back: see [tests/reports](tests/reports/README.md).
 - It must work with Rust 1.64. Run `cargo fmt` before you commit.
 - The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off

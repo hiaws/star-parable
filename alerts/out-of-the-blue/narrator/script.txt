@@ -7,7 +7,7 @@
 # the end of what gone_3 began. He only knows that you were fine and then dead: not how, and not
 # whether it was on purpose.
 #
-# gone  you were in full health and in an armistice zone, and died from one moment to the next
+# gone  you were in a safe place, and died from one moment to the next
 # back  you are on your feet again after that
 
 gone_1 | [startled] Oh! [nervous] That was, um... [clears throat] The pilot had been struck by a very small comet, which happens here all the time, and which unfortunately nobody saw but me.

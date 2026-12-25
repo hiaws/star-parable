@@ -761,7 +761,11 @@ impl App {
             let left = speaking.map(|speaking| (speaking, self.voice.left()));
             report.step(now, &self.alerts, &self.facts, &moments, &self.engine, left);
         }
-        if let Some(call) = self.engine.tick(&self.alerts, &self.facts, &moments, now, speaking) {
+        let call = self.engine.tick(&self.alerts, &self.facts, &moments, now, speaking);
+        for (alert, rule) in self.engine.let_go() {
+            journal::note(&format!("  rule {alert}/{rule} stays quiet: too soon after the last time"));
+        }
+        if let Some(call) = call {
             let alert = &self.alerts[call.alert];
             let rule = &alert.rules[call.rule];
             let text = rule.say.as_ref().map(|say| alerts::fill_in(say, &self.facts, &call.found));
@@ -989,6 +993,7 @@ impl App {
             for (name, value) in self.arrivals.facts() {
                 self.facts.set(name, value);
             }
+            self.facts.set("safe_place", self.arrivals.safe_place());
             self.step();
             if frame.character {
                 self.show_changes();

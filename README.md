@@ -84,7 +84,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Anyone there?** | A quantum jump is over, and the ship has not moved for 30 seconds | Narrator |
 | **Favorite contracts** | You take one of your three favorite contracts yet again, or a contract fails | Narrator |
 | **Last words** | You crash, your ship comes apart with you inside, or you die of no air, cold or heat. One surprised, slightly embarrassed remark, never an angry one. Crashing a fourth time in a session gets lines of its own | Narrator |
-| **Out of the blue** | You were in full health, on foot and in an armistice zone, and died all the same. He is as surprised as you are, and makes something up. At most every 5 minutes | Narrator |
+| **Out of the blue** | You were on foot in a safe place, such as a station or its hangar, and died from one moment to the next. He is as surprised as you are, and makes something up. At most every 5 minutes | Narrator |
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
