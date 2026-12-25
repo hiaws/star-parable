@@ -489,7 +489,12 @@ pub fn download_part(
     take: impl FnMut(&[u8]) -> Result<(), String>,
 ) -> Result<u64, String> {
     let range = format!("Range: bytes={from}-{}", to.saturating_sub(1));
-    let answer = Answer::new("GET", host, path, &range).ok_or(OFFLINE)?;
+    // An update asks for many parts, and now and then one gets no answer. That must not cost all of it.
+    let ask = |attempt: u64| {
+        std::thread::sleep(std::time::Duration::from_millis(500 * attempt));
+        Answer::new("GET", host, path, &range)
+    };
+    let answer = (0..3).find_map(ask).ok_or(OFFLINE)?;
     // "bytes 0-99/12345". 53 = WINHTTP_QUERY_CONTENT_RANGE
     let given = answer.text(53).filter(|_| answer.number(19) == Some(206)).unwrap_or_default();
     let whole = given.strip_prefix(&format!("bytes {from}-{}/", to.saturating_sub(1)));

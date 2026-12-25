@@ -10,6 +10,7 @@
   him from telling you about the places where you arrive.
 - The log says so when he had something to say, but too soon after the last time.
 - His last words and his surprise no longer wait until he has finished telling you about the place where you arrived.
+- A small update no longer turns into a large one because GitHub did not answer once: it asks again.
 
 ## 4.5.1
 
