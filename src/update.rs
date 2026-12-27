@@ -1,5 +1,6 @@
 //! Whether there is a newer release, asked after every start and then every 15 minutes while
-//! the player wants to know, and its download, but only once the player wants it.
+//! the player wants to know, and its download, but only once the player wants it. Before that,
+//! it asks once more.
 //!
 //! GitHub answers the first address with the one of the latest release, which ends with its
 //! version. Nothing else is read. What happens to the download is in install.rs.
@@ -195,6 +196,10 @@ impl Updater {
                 None => break,
                 Some(Step::Doing(_)) if preparation.is_cancelled() => {}
                 Some(Step::Doing(text)) => *doing = text,
+                Some(Step::Newer(version)) => {
+                    log(Style::Plain, &format!("Version {version} is out by now, so it is that one."));
+                    self.version = Some(version);
+                }
                 Some(last) if preparation.is_cancelled() => {
                     if let Step::Ready(package, _) = last {
                         package.forget();
@@ -220,12 +225,17 @@ impl Updater {
 fn look() -> Receiver<String> {
     let (sender, receiver) = channel();
     std::thread::spawn(move || {
-        let answer = win::redirect(HOST, PATH);
-        if let Some(version) = answer.and_then(|to| newer(&to, env!("CARGO_PKG_VERSION"))) {
+        if let Some(version) = newer_than(env!("CARGO_PKG_VERSION")) {
             let _ = sender.send(version);
         }
     });
     receiver
+}
+
+/// Asks GitHub for the version of the latest release. None if it is not newer than this one, or
+/// without an answer.
+pub fn newer_than(version: &str) -> Option<String> {
+    newer(&win::redirect(HOST, PATH)?, version)
 }
 
 /// Opens the download page in the browser. The address is always ours, never from the answer.
@@ -288,10 +298,10 @@ fn in_store(address: &str) -> Option<(&str, &str)> {
     host.strip_suffix(STORE)?.chars().all(plain).then_some((host, path))
 }
 
-/// The version in the address of a release, if it is newer than `mine`.
-fn newer(address: &str, mine: &str) -> Option<String> {
+/// The version in the address of a release, if it is newer than `known`.
+fn newer(address: &str, known: &str) -> Option<String> {
     let version = numbers(address.strip_prefix(RELEASE)?)?;
-    (version > numbers(mine)?).then(|| in_words(version))
+    (version > numbers(known)?).then(|| in_words(version))
 }
 
 pub fn in_words([major, minor, patch]: [u32; 3]) -> String {
@@ -327,6 +337,18 @@ mod tests {
         updater.step(false);
         assert!(updater.release.is_none() && updater.version() == Some("9.1.0"), "it may ask again");
         assert_eq!(AGAIN, Duration::from_secs(900));
+    }
+
+    /// Whoever is out of date gets the newest version, also if it came out after the news.
+    #[test]
+    fn a_newer_one_replaces_the_one_we_know_of() {
+        for (known, latest, expected) in [
+            ("4.5.3", "4.5.4", Some("4.5.4")),
+            ("4.5.4", "4.5.4", None),
+            ("4.5.4", "4.5.3", None), // taken back: never an older one than announced
+        ] {
+            assert_eq!(newer(&format!("{RELEASE}{latest}"), known).as_deref(), expected, "{known} {latest}");
+        }
     }
 
     #[test]

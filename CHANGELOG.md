@@ -1,5 +1,10 @@
 # Changes
 
+## 4.5.5
+
+- **Update now** looks for the newest version before it downloads anything. Until now, it got the one that it had found up to
+  15 minutes ago, even if there was a newer one.
+
 ## 4.5.4
 
 - He mentions the missing landing gear only twice per landing, and hovering no longer starts it all over. He also waits for

@@ -164,10 +164,10 @@ YOUR DATA
   your balance or lines of Game.log. It is in the folder reports next to the log until you
   delete it, and the program never sends it anywhere.
 - At every start and then every 15 minutes, it asks GitHub for the number of the latest
-  version, and tells you if yours is older. It downloads that one only if you click
-  "Update now" or press N, and only from GitHub. GitHub sees your IP address, as with any
-  website, and nothing about you or your game. To switch the question off, click "Updates"
-  at the top of the window, or start it once like this:
+  version, and tells you if yours is older. It downloads the latest one only if you click
+  "Update now" or press N, after asking once more which one that is, and only from GitHub.
+  GitHub sees your IP address, as with any website, and nothing about you or your game. To
+  switch the question off, click "Updates" at the top of the window, or start it once like this:
     .\StarParable.exe --updates off
 - It reads the telemetry passphrase from the settings of the game, in this file next to
   Game.log, takes nothing else from it and changes nothing in it:

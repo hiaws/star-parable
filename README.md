@@ -206,8 +206,8 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
   a new one begins. Look through it before you give it to somebody. Reports that you recorded with **R** are in `reports`
   next to it, until you delete them.
 - **It looks for new releases.** At every start and then every 15 minutes, it asks GitHub for the number of the latest
-  one, and tells you if yours is older. It downloads that one only if you click **Update now** or press **N**, and only
-  from GitHub. GitHub sees your IP address, as with any website, and nothing about you or your game. To switch the
+  one, and tells you if yours is older. It downloads the latest one only if you click **Update now** or press **N**, after
+  asking once more which one that is, and only from GitHub. GitHub sees your IP address, as with any website, and nothing about you or your game. To switch the
   question off, click **Updates** at the top of the window, or start it once with `--updates off`.
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing

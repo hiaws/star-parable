@@ -35,12 +35,13 @@ const TRIAL: Duration = Duration::from_secs(20); // for the new program to say t
 
 /// Where the new version comes from.
 pub enum Source {
-    Release(String), // its version
+    Release(String), // the version that we know of, or a newer one if there is one by now
     Zip(PathBuf),
 }
 
 pub enum Step {
     Doing(String),
+    Newer(String),                  // the version it gets instead of the one it was asked for
     Ready(Package, Option<String>), // and a question, if the player may not have meant this one
     Failed(String),
 }
@@ -95,7 +96,16 @@ impl Worker {
         remove(&workplace).and_then(|_| fs::create_dir(&workplace)).map_err(cannot)?;
         match source {
             Source::Zip(zip) => self.unpack(&zip, &workplace)?,
-            Source::Release(version) => {
+            Source::Release(known) => {
+                self.say("Looking for the newest version.");
+                let version = match update::newer_than(&known) {
+                    Some(newer) => {
+                        let _ = self.steps.send(Step::Newer(newer.clone()));
+                        newer
+                    }
+                    None => known,
+                };
+                self.check()?;
                 self.say(&format!("Looking at what is new in {version}."));
                 if self.patch(&version, &workplace).is_err() {
                     self.check()?;
