@@ -1,5 +1,12 @@
 # Changes
 
+## Not released yet
+
+- German has a new voice: the English narrator now speaks it himself. All 590 German lines are recorded anew, and nearly
+  all of them reworded, so that he talks to you instead of reading to you.
+- The first German voice is still there, with its lines: get the package **German legacy**, and **Arrivals in German legacy**
+  for Arrivals, and press **V** to change to it.
+
 ## 4.6.1
 
 - Each alert has a cog at its right end. Click it to edit the alert.

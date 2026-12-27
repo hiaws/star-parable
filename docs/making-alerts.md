@@ -291,7 +291,8 @@ add to ours, and yours in `my-alerts` win over both.
 
 **Voices:** sounds in a folder inside the alert, such as `suffocation\narrator\helmet_off_1.wav`,
 belong to the voice `narrator`. Press **V** to change the voice. `narrator` is shown as the
-language English, and a folder such as `narrator-german` as German. An alert that does not have the
+language English, a folder such as `narrator-german` as German, and `narrator-german-legacy`, our first
+German voice, as German legacy. An alert that does not have the
 chosen voice uses its first one, by the alphabet. If a voice has no sound for a rule, the Windows
 voice says the text. Sounds outside such a folder play with every voice.
 

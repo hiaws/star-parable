@@ -1,7 +1,7 @@
-# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
-# Gentleman"). The English line above each one shows what it is about, but they are written anew and
-# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
-# English. More about that is in docs/narrator-voice.md.
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator", who also speaks English). The English line above each one shows what it is
+# about, but they are written anew and not translated word for word. Words in [brackets] say how
+# to speak, are not spoken, and stay in English. More about that is in docs/narrator-voice.md.
 #
 # He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
 #
@@ -19,118 +19,118 @@
 # overheated     you died, or went down, of the heat
 
 # [startled] Oh! [clears throat] And so the pilot landed, all at once, and in several places at the same time.
-crashed_1 | [startled] Oh! [clears throat] Und so landete der Pilot, alles auf einmal, und an mehreren Stellen gleichzeitig.
+crashed_1 | [startled] Oh! [clears throat] Und so ist der Pilot gelandet, alles auf einmal, und an mehreren Stellen gleichzeitig.
 
 # [surprised] Ah, the ground. [dryly] It had been there the whole time, which, in fairness to the pilot, nobody mentioned in the briefing.
-crashed_2 | [surprised] Ah, der Boden. [dryly] Der war die ganze Zeit schon da, und das hat, um fair zu bleiben, bei der Einsatzbesprechung niemand erwähnt.
+crashed_2 | [surprised] Ah, der Boden. [dryly] Der war die ganze Zeit schon da, aber das hat dem Piloten ja auch vorher keiner gesagt.
 
 # [gasps] Oh dear. [matter of fact] The ship and the scenery have finally met, and I'm afraid they didn't get along at all.
-crashed_3 | [gasps] Oje. [matter of fact] Das Schiff und die Landschaft haben sich endlich kennengelernt, und ich fürchte, sie haben sich überhaupt nicht verstanden.
+crashed_3 | [gasps] Oje. [matter of fact] Das Schiff und die Landschaft haben sich endlich kennengelernt, und ich glaube, die haben sich gar nicht verstanden.
 
 # [startled] Whoa! [cheerfully] A bold approach, the pilot thought, and for about half a second it really was.
-crashed_4 | [startled] Hoppla! [cheerfully] Ein kühner Anflug, dachte der Pilot, und eine halbe Sekunde lang stimmte das sogar.
+crashed_4 | [startled] Hoppla! [cheerfully] Ein mutiger Anflug, dachte sich der Pilot, und eine halbe Sekunde lang hat das auch gestimmt.
 
 # [surprised] Well, that was quick. [politely] The insurance company would like to thank the pilot for making its paperwork so very exciting today.
-crashed_5 | [surprised] Na, das ging schnell. [politely] Die Versicherung bedankt sich herzlich beim Piloten, dass der Papierkram heute so spannend geworden ist.
+crashed_5 | [surprised] Na, das ging schnell. [politely] Die Versicherung bedankt sich herzlich beim Piloten, so spannend war der Papierkram schon lange nicht mehr.
 
 # [confused] Was that... a landing? [curious] I'll write it down as one, because technically the ship did come to a stop.
-crashed_6 | [confused] War das... eine Landung? [curious] Ich schreibe es mal so auf, denn genau genommen ist das Schiff ja zum Stehen gekommen.
+crashed_6 | [confused] War das... eine Landung? [curious] Ich schreib's mal so auf, streng genommen steht das Schiff ja jetzt.
 
 # [gasps] Oh no, the paint! [clears throat] And the wings, and the engines, and, now that I look a little closer, most of the rest.
-crashed_7 | [gasps] Oh nein, der Lack! [clears throat] Und die Flügel, und die Triebwerke, und, wenn ich genauer hinsehe, auch das meiste vom Rest.
+crashed_7 | [gasps] Oh nein, der Lack! [clears throat] Und die Flügel, und die Triebwerke, und, wenn ich mal genauer hinschaue, eigentlich auch der Rest.
 
 # [startled] Oh! [dryly] Something solid was in the way, and the ship, being slightly less solid, gave up first.
-crashed_8 | [startled] Oh! [dryly] Da war etwas Festes im Weg, und das Schiff war ein kleines bisschen weniger fest und hat zuerst aufgegeben.
+crashed_8 | [startled] Oh! [dryly] Da war was Festes im Weg, und das Schiff war nicht ganz so fest und hat zuerst nachgegeben.
 
 # [sighs] Another one. [dryly] By now the ground recognises the pilot, and it has started to wave whenever a ship comes in.
-another_crash_1 | [sighs] Noch einer. [dryly] Inzwischen kennt der Boden den Piloten schon und winkt jedes Mal, wenn ein Schiff angeflogen kommt.
+another_crash_1 | [sighs] Noch einer. [dryly] Der Boden kennt den Piloten inzwischen, der winkt schon, wenn ein Schiff angeflogen kommt.
 
 # [tired] And there goes another ship. [dryly] I've stopped counting, but the insurance people haven't, and they've started sending flowers.
-another_crash_2 | [tired] Und da geht noch ein Schiff dahin. [dryly] Ich habe aufgehört zu zählen, die Versicherung aber nicht, und die schickt inzwischen Blumen.
+another_crash_2 | [tired] Und da geht's hin, das nächste Schiff. [dryly] Ich zähle schon nicht mehr mit, aber die Versicherung, und die schickt inzwischen Blumen.
 
 # [flatly] Again. [sighs] I'm beginning to suspect that the pilot simply likes the noise.
-another_crash_3 | [flatly] Schon wieder. [sighs] Langsam glaube ich, dass dem Piloten einfach das Geräusch gefällt.
+another_crash_3 | [flatly] Schon wieder. [sighs] Langsam glaube ich, dem Piloten gefällt einfach das Geräusch.
 
 # [resigned] The pilot crashed once more, [short pause] and somewhere a shipyard opened a bottle of champagne.
-another_crash_4 | [resigned] Der Pilot ist wieder abgestürzt, [short pause] und irgendwo hat eine Schiffswerft eine Flasche Sekt aufgemacht.
+another_crash_4 | [resigned] Der Pilot ist wieder abgestürzt, [short pause] und irgendwo macht eine Schiffswerft gerade den Sekt auf.
 
 # [politely] I'm told there's a much slower way of reaching the ground. [dryly] It's called landing, and I hear it's very popular.
-another_crash_5 | [politely] Man hat mir erzählt, es gibt einen viel langsameren Weg zum Boden. [dryly] Das nennt sich Landen, und es soll sehr beliebt sein.
+another_crash_5 | [politely] Ich hab gehört, man kommt auch viel langsamer zum Boden. [dryly] Das nennt sich Landen, und das soll sehr beliebt sein.
 
 # [startled] Oh! [nervous] The ship has come apart, and the pilot, being inside it at the time, came along.
-blown_up_1 | [startled] Oh! [nervous] Das Schiff ist auseinandergefallen, und der Pilot saß gerade drin und ist mitgekommen.
+blown_up_1 | [startled] Oh! [nervous] Das Schiff ist auseinandergefallen, und der Pilot saß gerade drin und ist gleich mitgekommen.
 
 # [gasps] Goodness! [dryly] The ship was in one piece a moment ago, and I'm sure it would like that noted.
-blown_up_2 | [gasps] Du meine Güte! [dryly] Eben war das Schiff noch aus einem Stück, und das möchte es sicher zu Protokoll geben.
+blown_up_2 | [gasps] Du meine Güte! [dryly] Eben war das Schiff noch am Stück, und das möchte es bestimmt auch irgendwo festgehalten haben.
 
 # [surprised] Well, that's one way to leave a ship. [matter of fact] All at once, in every direction, and with the pilot still in the seat.
-blown_up_3 | [surprised] Tja, so kann man ein Schiff natürlich auch verlassen. [matter of fact] Alles auf einmal, in alle Richtungen, und mit dem Piloten noch im Sitz.
+blown_up_3 | [surprised] Tja, so kann man natürlich auch aussteigen. [matter of fact] Alles auf einmal, in alle Richtungen, und der Pilot noch im Sitz.
 
 # [startled] Ah! [clears throat] I'm told that ships aren't supposed to do that, [short pause] or at least not with anybody inside them.
-blown_up_4 | [startled] Ah! [clears throat] Soweit ich weiß, sollen Schiffe das nicht tun, [short pause] oder jedenfalls nicht, solange jemand drinsitzt.
+blown_up_4 | [startled] Ah! [clears throat] Also, soweit ich weiß, sollen Schiffe das nicht machen, [short pause] oder wenigstens nicht, wenn noch jemand drinsitzt.
 
 # [confused] Where did the ship go? [cautiously] Oh, I see, it's here, and there, and a little bit over there as well.
-blown_up_5 | [confused] Wo ist denn das Schiff hin? [cautiously] Ach so, es ist hier, und da, und ein kleines bisschen auch noch dort drüben.
+blown_up_5 | [confused] Wo ist denn das Schiff hin? [cautiously] Ach so, hier, und da, und ein kleines bisschen auch noch da drüben.
 
 # [surprised] Oh, that was loud. [politely] The ship has been rearranged into a great many smaller pieces, none of which can fly.
-blown_up_6 | [surprised] Oh, das war laut. [politely] Das Schiff wurde in sehr viele kleinere Teile umgeordnet, und keines davon kann fliegen.
+blown_up_6 | [surprised] Oh, das war laut. [politely] Das Schiff besteht jetzt aus sehr vielen kleinen Teilen, und leider kann keins davon fliegen.
 
 # [gasps] That was the ship! [nervous] That was the whole ship, and the pilot was very much in it.
-blown_up_7 | [gasps] Das war das Schiff! [nervous] Das war das ganze Schiff, und der Pilot war ganz eindeutig mit drin.
+blown_up_7 | [gasps] Das war das Schiff! [nervous] Das war das ganze Schiff, und der Pilot war definitiv mit drin.
 
 # [startled] Oh my. [dryly] And so the ship became a cloud of very expensive confetti, with the pilot somewhere in the middle.
-blown_up_8 | [startled] Ach herrje. [dryly] Und so wurde das Schiff zu einer Wolke aus sehr teurem Konfetti, mit dem Piloten irgendwo mittendrin.
+blown_up_8 | [startled] Ach herrje. [dryly] Und so ist aus dem Schiff eine Wolke aus sehr teurem Konfetti geworden, und der Pilot ist irgendwo mittendrin.
 
 # [surprised] Oh. [dryly] It turns out that breathing was rather important after all, and I did mention that more than once.
-suffocated_1 | [surprised] Oh. [dryly] Wie sich zeigt, war Atmen doch ziemlich wichtig, und das habe ich mehr als einmal erwähnt.
+suffocated_1 | [surprised] Oh. [dryly] Atmen war dann wohl doch ziemlich wichtig, und das hab ich wirklich mehr als einmal gesagt.
 
 # [nervous] Well, this is embarrassing. [clears throat] The pilot has run out of air, in space, where there has always been a shortage of it.
-suffocated_2 | [nervous] Also, das ist jetzt peinlich. [clears throat] Dem Piloten ist die Luft ausgegangen, im Weltraum, wo sie schon immer knapp war.
+suffocated_2 | [nervous] Also, das ist jetzt peinlich. [clears throat] Dem Piloten ist die Luft ausgegangen, im Weltraum, und da war sie ja schon immer knapp.
 
 # [sighs] There it is. [matter of fact] The pilot ran out of air, which, I'd like to point out, I saw coming from quite some distance.
-suffocated_3 | [sighs] Da haben wir es. [matter of fact] Dem Piloten ist die Luft ausgegangen, und das, möchte ich anmerken, habe ich schon von Weitem kommen sehen.
+suffocated_3 | [sighs] Da haben wir's. [matter of fact] Dem Piloten ist die Luft ausgegangen, und ich will ja nichts sagen, aber das hab ich schon von Weitem kommen sehen.
 
 # [surprised] Oh, you weren't holding your breath for effect, then. [politely] I had assumed it was some sort of dramatic pause.
-suffocated_4 | [surprised] Oh, du hast also gar nicht nur für die Wirkung die Luft angehalten. [politely] Ich dachte, das wäre eine Art dramatische Pause.
+suffocated_4 | [surprised] Oh, du hast also gar nicht nur so die Luft angehalten. [politely] Ich dachte, das wäre so eine dramatische Pause.
 
 # [dryly] And so the pilot learned the most important lesson about space, [short pause] just slightly too late to use it.
-suffocated_5 | [dryly] Und so lernte der Pilot die wichtigste Lektion über den Weltraum, [short pause] nur ein klein wenig zu spät, um sie noch zu nutzen.
+suffocated_5 | [dryly] Und so hat der Pilot die wichtigste Lektion über den Weltraum gelernt, [short pause] nur ein ganz kleines bisschen zu spät.
 
 # [gasps] Oh no. [cautiously] I had hoped my warnings would be helpful, but it seems they were more of a countdown.
-suffocated_6 | [gasps] Oh nein. [cautiously] Ich hatte gehofft, meine Warnungen würden helfen, aber anscheinend waren sie eher ein Countdown.
+suffocated_6 | [gasps] Oh nein. [cautiously] Ich dachte, meine Warnungen helfen vielleicht, aber das war dann wohl eher ein Countdown.
 
 # [resigned] The pilot breathed out, [short pause] and that, I'm sorry to say, was the end of the breathing part of the day.
-suffocated_7 | [resigned] Der Pilot atmete aus, [short pause] und damit war, wie ich leider sagen muss, der Teil des Tages mit dem Atmen vorbei.
+suffocated_7 | [resigned] Der Pilot hat noch mal ausgeatmet, [short pause] und damit war der Teil des Tages mit dem Atmen leider vorbei.
 
 # [curious] Was that a protest against oxygen? [dryly] Because if it was, the oxygen didn't notice, and the pilot very much did.
-suffocated_8 | [curious] War das ein Protest gegen Sauerstoff? [dryly] Falls ja, hat der Sauerstoff nichts davon gemerkt, der Pilot dafür umso mehr.
+suffocated_8 | [curious] War das ein Protest gegen Sauerstoff? [dryly] Der Sauerstoff hat davon nämlich nichts gemerkt, der Pilot dafür umso mehr.
 
 # [surprised] Oh, the cold. [warmly] The pilot has frozen solid, which nobody could have planned, and which at least looks very peaceful.
-frozen_1 | [surprised] Oh, die Kälte. [warmly] Der Pilot ist steif gefroren, das konnte niemand ahnen, und immerhin sieht es sehr friedlich aus.
+frozen_1 | [surprised] Oh, die Kälte. [warmly] Der Pilot ist steif gefroren, das konnte ja keiner ahnen, und immerhin sieht's sehr friedlich aus.
 
 # [concerned] The pilot got colder, and colder, [short pause] and then simply stopped. [calmly] It happens to the best of us, out here.
-frozen_2 | [concerned] Dem Piloten wurde kälter und kälter, [short pause] und dann war einfach Schluss. [calmly] Das passiert hier draußen den Besten.
+frozen_2 | [concerned] Dem Piloten wurde immer kälter, [short pause] und dann war einfach Schluss. [calmly] Das passiert hier draußen den Besten.
 
 # [startled] Oh! [matter of fact] The pilot is now a statue, and I must say a rather dignified one.
-frozen_3 | [startled] Oh! [matter of fact] Der Pilot ist jetzt eine Statue, und ich muss sagen, eine recht würdevolle.
+frozen_3 | [startled] Oh! [matter of fact] Der Pilot ist jetzt eine Statue, und zwar eine ziemlich würdevolle, muss ich sagen.
 
 # [surprised] Well, I didn't expect the weather to win. [warmly] Next time a warmer coat, and perhaps a warmer planet.
-frozen_4 | [surprised] Na, dass das Wetter gewinnt, hätte ich nicht gedacht. [warmly] Nächstes Mal eine wärmere Jacke, und vielleicht einen wärmeren Planeten.
+frozen_4 | [surprised] Na, dass das Wetter gewinnt, hätte ich nicht gedacht. [warmly] Nächstes Mal vielleicht eine dickere Jacke, oder gleich einen wärmeren Planeten.
 
 # [calmly] The cold got the pilot in the end. [dryly] There's no shame in it, it got the coffee long before.
-frozen_5 | [calmly] Am Ende hat die Kälte den Piloten erwischt. [dryly] Das ist keine Schande, den Kaffee hat sie schon lange vorher erwischt.
+frozen_5 | [calmly] Am Ende hat die Kälte den Piloten erwischt. [dryly] Das ist keine Schande, den Kaffee hatte sie schon viel früher.
 
 # [surprised] Oh, the heat. [warmly] The pilot has been cooked right through, which nobody could have guessed from the forecast.
-overheated_1 | [surprised] Oh, die Hitze. [warmly] Der Pilot ist durchgegart, und das hätte nach dem Wetterbericht wirklich niemand ahnen können.
+overheated_1 | [surprised] Oh, die Hitze. [warmly] Der Pilot ist komplett durchgegart, und im Wetterbericht stand davon wirklich kein Wort.
 
 # [startled] Oh! [matter of fact] It got hotter and hotter, and in the end the pilot simply stopped arguing with it.
-overheated_2 | [startled] Oh! [matter of fact] Es wurde heißer und heißer, und am Ende hat der Pilot einfach aufgehört, sich dagegen zu wehren.
+overheated_2 | [startled] Oh! [matter of fact] Es wurde immer heißer, und irgendwann hat der Pilot einfach aufgehört, sich zu wehren.
 
 # [concerned] Too hot, much too hot. [calmly] Well, the pilot is out of the heat now, in a manner of speaking.
-overheated_3 | [concerned] Zu heiß, viel zu heiß. [calmly] Nun, aus der Hitze ist der Pilot jetzt raus, sozusagen.
+overheated_3 | [concerned] Zu heiß, viel zu heiß. [calmly] Na ja, aus der Hitze ist der Pilot jetzt raus, sozusagen.
 
 # [surprised] I didn't know it could get that hot. [warmly] Neither did the pilot, and that is nobody's fault.
-overheated_4 | [surprised] Ich wusste gar nicht, dass es so heiß werden kann. [warmly] Der Pilot auch nicht, und das ist niemandes Schuld.
+overheated_4 | [surprised] Ich wusste gar nicht, dass es so heiß werden kann. [warmly] Der Pilot auch nicht, und da kann ja keiner was dafür.
 
 # [calmly] The heat won in the end. [dryly] At least the pilot will never complain about the cold again.
-overheated_5 | [calmly] Am Ende hat die Hitze gewonnen. [dryly] Immerhin wird sich der Pilot nie wieder über die Kälte beschweren.
+overheated_5 | [calmly] Am Ende hat die Hitze gewonnen. [dryly] Immerhin beschwert sich der Pilot jetzt nie wieder über die Kälte.

@@ -55,6 +55,8 @@ lights up for a moment when the program starts. Tick one to install it, untick i
 
 - **German**: the narrator in German, for all alerts that come with the program. Press **V** to change the language.
 - **Arrivals**: the lore of the places you arrive at, in English. **Arrivals in German** adds the German lines.
+- **German legacy**: the first German voice, with the lines it had, for those who like it better. It is one more language
+  for **V**. **Arrivals in German legacy** does the same for Arrivals.
 
 The program asks GitHub for the list of packages when it starts, if it watches for updates (**W**), and whenever
 you open the tab. It downloads a package only when you tick it. Packages are in the folder `packages`, and updates
@@ -319,8 +321,8 @@ Open an issue in this repository. For anything that should not be public, see [S
   [notice](licenses/Star%20Citizen%20SDK%20-%20NOTICE.txt): free, non-commercial use for Star Citizen only.
   That limits what you can do with The Star Parable as a whole, too.
 - **The recordings** are not under MIT. They were generated with [ElevenLabs](https://elevenlabs.io)
-  (elevenlabs.io), voices "Giles - Aristocratic British Narrator" (English) and "Rupert - Your Proper
-  Gentleman" (German), and are meant for use with The Star Parable.
+  (elevenlabs.io), voices "Giles - Aristocratic British Narrator" (English and German) and "Rupert - Your
+  Proper Gentleman" (German legacy), and are meant for use with The Star Parable.
 - **The picture at the top** was generated with Google's Nano Banana for this project.
 - **Finished builds** contain Rust's standard library ([MIT](licenses/Rust%20-%20LICENSE-MIT.txt) or Apache
   2.0).

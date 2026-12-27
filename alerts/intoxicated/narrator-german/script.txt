@@ -1,7 +1,7 @@
-# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Rupert - Your Proper
-# Gentleman"). The English line above each one shows what it is about, but they are written anew and
-# not translated word for word. Words in [brackets] say how to speak, are not spoken, and stay in
-# English. More about that is in docs/narrator-voice.md.
+# The narrator's lines in German. Sent to ElevenLabs (model eleven_v4, voice "Giles - Aristocratic
+# British Narrator", who also speaks English). The English line above each one shows what it is
+# about, but they are written anew and not translated word for word. Words in [brackets] say how
+# to speak, are not spoken, and stay in English. More about that is in docs/narrator-voice.md.
 #
 # He says "du". Anybody can be the pilot, so "der Pilot" is never followed by "er" or "sein".
 # Decoys are "Täuschkörper", and countermeasures "Gegenmaßnahmen".
@@ -13,37 +13,37 @@
 # intoxicated  flying a ship while intoxicated
 
 # [politely] You're slightly intoxicated, so let's keep the ship slightly away from everything.
-mild_1 | [politely] Du bist leicht berauscht, also halten wir das Schiff besser von allem ein wenig fern.
+mild_1 | [politely] Du bist ein bisschen benebelt, also halten wir vielleicht auch ein bisschen Abstand zu allem.
 
 # [dryly] The pilot was only mildly intoxicated, which is how these stories always begin.
-mild_2 | [dryly] Der Pilot war nur leicht berauscht, und genau so fangen solche Geschichten immer an.
+mild_2 | [dryly] Der Pilot war nur ein bisschen benebelt, und genau so fangen solche Geschichten immer an.
 
 # [sighs] A little intoxicated, and already flying, so I'll keep one eye open.
-mild_3 | [sighs] Leicht berauscht, und schon wird geflogen, also behalte ich lieber ein Auge offen.
+mild_3 | [sighs] Nicht ganz nüchtern, aber schon am Fliegen, da lasse ich lieber mal ein Auge offen.
 
 # [curious] Are we a little intoxicated, or does the ship always fly like this?
-mild_4 | [curious] Sind wir ein wenig berauscht, oder fliegt das Schiff immer so?
+mild_4 | [curious] Sind wir ein bisschen benebelt, oder fliegt das Schiff immer so?
 
 # [warmly] You're a bit intoxicated, and I'm sure you feel like an excellent pilot.
-mild_5 | [warmly] Du bist ein bisschen berauscht und findest bestimmt, dass du gerade ausgezeichnet fliegst.
+mild_5 | [warmly] Du bist nicht mehr ganz nüchtern, und bestimmt findest du gerade, dass du großartig fliegst.
 
 # [flatly] Just a little intoxicated, said the pilot, and the narrator wrote it down.
-mild_6 | [flatly] Nur ein klein wenig berauscht, sagte der Pilot, und der Erzähler schrieb es auf.
+mild_6 | [flatly] Nur ein klitzekleines bisschen benebelt, sagte der Pilot, und ich hab's mal so aufgeschrieben.
 
 # [dryly] You're intoxicated, and you're flying, and I'm the one who has to watch.
-intoxicated_1 | [dryly] Du bist berauscht, und du fliegst, und ich muss dabei zusehen.
+intoxicated_1 | [dryly] Du bist völlig benebelt, und du fliegst, und ich darf dabei zusehen.
 
 # [sighs] The pilot is intoxicated, so if the stars look double, that's not my fault.
-intoxicated_2 | [sighs] Der Pilot ist berauscht, und wenn die Sterne doppelt aussehen, ist das nicht meine Schuld.
+intoxicated_2 | [sighs] Der Pilot ist nicht nüchtern, und wenn die Sterne doppelt aussehen, kann ich auch nichts dafür.
 
 # [politely] Intoxicated people shouldn't fly, and I'm saying this to nobody in particular.
-intoxicated_3 | [politely] Berauscht sollte man nicht fliegen, und damit meine ich natürlich niemand Bestimmten.
+intoxicated_3 | [politely] Benebelt sollte man ja nicht fliegen, und damit meine ich natürlich niemand Bestimmtes.
 
 # [flatly] The pilot was intoxicated, and from here on, the story wobbles a little.
-intoxicated_4 | [flatly] Der Pilot war berauscht, und ab hier schwankt die Geschichte ein wenig.
+intoxicated_4 | [flatly] Völlig benebelt, der Pilot, und ab hier schwankt die Geschichte ein bisschen.
 
 # [resigned] We're flying intoxicated, so please aim for the middle one of the three stations.
-intoxicated_5 | [resigned] Wir fliegen berauscht, also ziel bitte auf die mittlere der drei Stationen.
+intoxicated_5 | [resigned] Wir fliegen hier nicht gerade nüchtern, also ziel bitte auf die mittlere von den drei Stationen.
 
 # [annoyed] I wrote a sober pilot into this story, and this one is clearly intoxicated.
-intoxicated_6 | [annoyed] In meiner Geschichte war der Pilot nüchtern, und dieser hier ist eindeutig berauscht.
+intoxicated_6 | [annoyed] In meiner Geschichte war der Pilot nüchtern, und der hier ist es ganz eindeutig nicht.

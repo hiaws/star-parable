@@ -64,17 +64,26 @@ $offers = @(
        about = 'When you arrive at one of 52 places in Stanton, Pyro and Nyx, the narrator tells a little of its lore. In English.' }
     @{ name = 'arrivals-german'; needs = 'arrivals'; title = 'Arrivals in German'
        about = 'The lines of Arrivals in German too. Press V to change the language.' }
+    @{ name = 'german-legacy'; needs = ''; title = 'German legacy'
+       about = 'The first German voice of the narrator, with the lines it had, for those who like it better. Press V to change to it.' }
+    @{ name = 'arrivals-german-legacy'; needs = 'arrivals'; title = 'Arrivals in German legacy'
+       about = 'The lines of Arrivals with the first German voice of the narrator. Press V to change to it.' }
 )
 foreach ($alert in Get-ChildItem "$package\alerts" -Directory) {
-    if (Test-Path "$($alert.FullName)\narrator-german") {
-        New-Item -ItemType Directory "$staged\german\$($alert.Name)" -Force | Out-Null
-        Move-Item "$($alert.FullName)\narrator-german" "$staged\german\$($alert.Name)"
+    foreach ($voice in 'german', 'german-legacy') {
+        if (Test-Path "$($alert.FullName)\narrator-$voice") {
+            New-Item -ItemType Directory "$staged\$voice\$($alert.Name)" -Force | Out-Null
+            Move-Item "$($alert.FullName)\narrator-$voice" "$staged\$voice\$($alert.Name)"
+        }
     }
 }
 if (Test-Path 'addons\arrivals\narrator\*.wav') {
-    New-Item -ItemType Directory "$staged\arrivals", "$staged\arrivals-german\arrivals" | Out-Null
+    New-Item -ItemType Directory "$staged\arrivals" | Out-Null
     Copy-Item 'addons\arrivals' "$staged\arrivals" -Recurse
-    Move-Item "$staged\arrivals\arrivals\narrator-german" "$staged\arrivals-german\arrivals"
+    foreach ($voice in 'german', 'german-legacy') {
+        New-Item -ItemType Directory "$staged\arrivals-$voice\arrivals" | Out-Null
+        Move-Item "$staged\arrivals\arrivals\narrator-$voice" "$staged\arrivals-$voice\arrivals"
+    }
 }
 # The SHA-256 of the list of files at the end of a .zip. With it, the program can tell which files
 # are new, and download only those: see src\patch.rs.

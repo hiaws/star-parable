@@ -231,7 +231,10 @@ and `fed_up` are what make it lose its patience; without them, it repeats `helme
 **Other languages:** Eleven v4 speaks many. Write the lines anew instead of translating them word for
 word, since dry humour rarely survives that. The tags stay in English. Our German lines are an example.
 They are in the repository and the German package, in `script.txt` in the `narrator-german` folder of each
-alert, and are spoken by "Rupert - Your Proper Gentleman" (`89gcX1AeMGgcsN8ypHLu`).
+alert, and are spoken by Giles, too. The first German lines, by "Rupert - Your Proper Gentleman"
+(`89gcX1AeMGgcsN8ypHLu`), are in the folders `narrator-german-legacy` and the package German legacy. They
+sounded stiff next to the English ones, also because they were written like a book. Write as people talk:
+"hab" instead of "habe", "rein" and "raus", and the short word before the proper one.
 
 ## From MP3 to the game
 

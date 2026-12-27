@@ -486,13 +486,13 @@ fn is_narrator(voice: &str) -> bool {
     voice == "narrator" || voice.starts_with("narrator_")
 }
 
-/// What players see instead of the name of the folder: the language of our narrator, or the
-/// name of any other voice.
+/// What players see instead of the name of the folder: the language of our narrator, such as
+/// "German" or "German legacy", or the name of any other voice.
 fn title(voice: &str) -> String {
     match voice.strip_prefix("narrator_") {
         Some(language) => {
             let first = language.chars().next().into_iter().flat_map(char::to_uppercase);
-            first.chain(language.chars().skip(1)).collect()
+            first.chain(language.chars().skip(1)).collect::<String>().replace('_', " ")
         }
         None if voice == "narrator" => "English".into(),
         None => voice.into(),
@@ -749,6 +749,18 @@ mod tests {
         assert_eq!(voice.next_voice(), Some("narrator_german"));
         assert_eq!(voice.chosen(), "German");
         assert!(voice.describe().starts_with("Language: German. Press V for English. 1 sound,"));
+    }
+
+    #[test]
+    fn keeps_the_legacy_voice_apart() {
+        let names = ["narrator/helmet_off_1", "narrator_german/helmet_off_1"];
+        let (mut voice, _) = voice(&[names[0], names[1], "narrator_german_legacy/helmet_off_1"]);
+        assert_eq!(voice.choice(), Some("language"));
+        assert_eq!(voice.next_voice(), Some("narrator_german"));
+        assert!(voice.describe().starts_with("Language: German. Press V for German legacy. 1 sound,"));
+        assert_eq!(voice.next_voice(), Some("narrator_german_legacy"));
+        assert_eq!(voice.chosen(), "German legacy");
+        assert!(voice.describe().starts_with("Language: German legacy. Press V for English. 1 sound,"));
     }
 
     #[test]

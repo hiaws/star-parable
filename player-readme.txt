@@ -193,7 +193,7 @@ YOUR DATA
 CREDITS
 -------
 Voices: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator"
-and, in German, "Rupert - Your Proper Gentleman".
+and, in the package German legacy, "Rupert - Your Proper Gentleman".
 The telemetry field numbers come from the API definitions in CIG's Star Citizen SDK 5.0.4.
 See the licenses folder. Nothing from Star Citizen or The Stanley Parable is included: no
 sounds, no voices and no lines.
