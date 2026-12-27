@@ -451,9 +451,10 @@ mod tests {
     /// Arrivals must not keep "Anyone there?" quiet: both speak, one after the other.
     #[test]
     fn anyone_there_with_arrivals() {
-        let both = |orison: f64| said(&[(30.25, "still_there"), (orison, "orison")]);
-        assert_eq!(jump_to_orison(0.25), both(60.0)); // Orison is told a minute after the game says it
-        assert_eq!(jump_to_orison(10.0), both(50.25));
+        // Orison is told half a minute after the game says it, and the question waits for the end.
+        let both = |orison: f64| said(&[(orison, "orison"), (orison + 16.0, "still_there")]);
+        assert_eq!(jump_to_orison(0.25), both(30.0));
+        assert_eq!(jump_to_orison(10.0), both(20.25));
         // The game said Orison long before the end: Orison right away, then the question.
         assert_eq!(jump_to_orison(70.0), said(&[(0.25, "orison"), (30.25, "still_there")]));
     }

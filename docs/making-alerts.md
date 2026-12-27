@@ -219,11 +219,12 @@ after = 0
 priority = low
 ```
 
-The fact `arrived` names each place once a session: a minute after you got there, not while you
-fight or travel, and never where you spawned or woke up. After it, the next place waits four minutes,
-so that arrivals don't pile up. If you are at several places at once, the deepest comes first: the
-station before the planet. `jump_to` names the system ahead while you are still in a jump tunnel,
-such as `nyx`, as soon as the game knows it.
+The fact `arrived` names each place once a session: half a minute after you got there, and not while
+you fight or travel. It stays unknown until you have made a quantum jump or gone through a jump
+tunnel, so that it never names the place where you spawned or woke up. After it, the next place waits
+four minutes, so that arrivals don't pile up. If you are at several places at once, only the deepest
+is named: the station, and not the planet around it. `jump_to` names the system ahead while you are
+still in a jump tunnel, such as `nyx`, as soon as the game knows it.
 
 `match` looks at each level of `location` and of `location_id`, outermost first: `Nyx System > Nyx >
 Delamar > Levski`. A level fits if it has the words in it: `Levski` fits `Levski`, and `Pyro I` does

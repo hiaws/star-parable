@@ -1,7 +1,8 @@
 //! Where the pilot arrives: a place, once per session, and the system at the end of a jump tunnel.
 //!
-//! A place is told a while after the pilot got there, never during a fight, and never
-//! because the pilot spawned there. The places come from `[place ...]` in the alerts.
+//! A place is told a while after the pilot got there, never during a fight, and only after a quantum
+//! jump or a jump tunnel: the game can take minutes to name the place where the pilot spawned.
+//! The places come from `[place ...]` in the alerts.
 //!
 //! It also knows whether the place is a safe one, see `safe_place`.
 
@@ -9,11 +10,11 @@ use crate::alerts::{Part, Place};
 use crate::facts::{Facts, Value};
 use std::collections::{HashMap, HashSet};
 
-const STAY: f64 = 60.0; // the pilot must be at a place this long before it is told
+const STAY: f64 = 30.0; // the pilot must be at a place this long before it is told
 const CALM: f64 = 90.0; // and this long after the last sign of a fight
 const GAP: f64 = 240.0; // between two arrivals, the jump tunnel included
 const HOLD: f64 = 60.0; // how long the facts stay, so that a line can wait for another one to end
-const GRACE: f64 = 45.0; // after a spawn: places around the pilot count as told
+const GRACE: f64 = 45.0; // after a spawn: nothing counts as travel
 const BACK: f64 = 120.0; // after a death: whoever turns up in another system by then woke up there
 const SAME_JUMP: f64 = 300.0; // signs of a jump to the same system within this time are one jump
 
@@ -26,7 +27,8 @@ pub struct Arrivals {
     playing: bool,
     told: HashSet<String>,      // places told, or where the pilot spawned, this session
     here: HashMap<String, f64>, // places the pilot is at, and since when
-    grace: Option<f64>,         // until when places count as told
+    grace: Option<f64>,         // until when nothing counts as travel
+    traveled: bool,             // since the last spawn; until then, places count as told
     looked: f64,                // the last time we looked at the facts
     fight: Option<f64>,         // the last sign of a fight
     last: Option<f64>,          // when we last told of an arrival or a jump
@@ -198,14 +200,17 @@ impl Arrivals {
         self.here.retain(|name, _| found.iter().any(|(here, ..)| here == name));
         for (name, ..) in &found {
             self.here.entry(name.to_string()).or_insert(now);
-            if self.in_grace(now) {
+            if !self.traveled {
                 self.told.insert(name.to_string());
             }
         }
 
+        // After the places: this one is where the jump starts.
+        let traveling = facts.text("quantum") == "traveling";
+        self.traveled |= traveling && !self.in_grace(now);
+
         let calm = self.fight.map_or(true, |fight| now - fight >= CALM);
         let quiet = self.last.map_or(true, |last| now - last >= GAP);
-        let traveling = facts.text("quantum") == "traveling";
         if !calm || !quiet || traveling || self.arrived.is_some() || self.jump.is_some() {
             return;
         }
@@ -214,7 +219,8 @@ impl Arrivals {
         });
         // The deepest place first: the station before the planet it is on.
         if let Some((name, ..)) = due.max_by_key(|(_, depth, order)| (*depth, std::cmp::Reverse(*order))) {
-            self.told.insert(name.to_string());
+            // The planet around the station, too: minutes later, it would be no arrival any more.
+            self.told.extend(found.iter().map(|(name, ..)| name.to_string()));
             self.arrived = Some((name.to_string(), now));
             self.last = Some(now);
         }
@@ -222,6 +228,7 @@ impl Arrivals {
 
     fn spawned(&mut self, now: f64) {
         self.grace = Some(now + GRACE);
+        self.traveled = false;
         self.arrived = None;
         self.down = None;
         self.woke = true;
@@ -243,6 +250,7 @@ impl Arrivals {
                 return;
             }
         }
+        self.traveled = true;
         self.last_jump = Some((system.clone(), now));
         self.jump = Some((system, now));
         self.arrived = None;
@@ -297,6 +305,8 @@ mod tests {
             "[place delamar]\nmatch = Nyx > =Delamar\n\
              [place levski]\nmatch = Nyx > Levski\n\
              [place keeger_belt]\nmatch = Keeger\n\
+             [place hurston]\nmatch = =Hurston\n\
+             [place lorville]\nmatch = Lorville\n\
              [place stanton_gateway]\nmatch = Pyro > Stanton Gateway\nmatch = RR_JP_PyroStanton\n\
              [levski]\nwhen = arrived is levski\n",
         )
@@ -329,6 +339,15 @@ mod tests {
         fn go(&mut self, ids: &str, names: &str) {
             self.facts.set("location_id", Some(Value::Text(ids.into())));
             self.facts.set("location", Some(Value::Text(names.into())));
+        }
+
+        /// The same with a quantum jump, which takes no time here.
+        fn fly(&mut self, ids: &str, names: &str) {
+            for quantum in ["traveling", "idle"] {
+                self.set("quantum", Value::Text(quantum.into()));
+                self.arrivals.update(&self.facts, &[], self.time);
+            }
+            self.go(ids, names);
         }
 
         fn set(&mut self, name: &str, value: Value) {
@@ -386,17 +405,45 @@ mod tests {
         assert_eq!(pilot.wait(600.0), []);
     }
 
+    /// The program was started while the pilot was in Lorville, and told of Lorville and then of Hurston:
+    /// the game can take its time to name a place, or name only a part of it.
     #[test]
-    fn the_station_comes_first_and_the_planet_later() {
+    fn a_place_that_the_game_names_late_is_no_arrival() {
+        let system = "Stanton System";
+        let hurston = "Stanton System > Stanton > Hurston";
+        let lorville = "Stanton System > Stanton > Hurston > Lorville";
+        let lorville_alone = "Stanton System > Stanton > Lorville";
+        for way in [
+            [system, lorville, lorville], // he told of Lorville, and four minutes later of Hurston
+            [system, hurston, lorville],
+            [hurston, hurston, lorville],
+            [lorville_alone, hurston, lorville],
+            [lorville, system, lorville],
+        ] {
+            let mut pilot = Pilot::new(way[0], way[0]);
+            for place in way {
+                pilot.go(place, place);
+                assert_eq!(pilot.wait(600.0), [], "{way:?}");
+            }
+            // The next journey counts again, but not back to where it began.
+            pilot.fly("NyxSolarSystem > NyxStar > Levski", "Nyx System > Nyx > Levski");
+            assert_eq!(pilot.wait(600.0).len(), 2, "{way:?}"); // the other system, and Levski
+            pilot.fly(lorville, lorville);
+            assert_eq!(pilot.wait(600.0).len(), 1, "{way:?}"); // only the system
+        }
+    }
+
+    #[test]
+    fn the_station_is_told_and_the_planet_with_it_is_not() {
         let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
         pilot.wait(100.0);
-        pilot.go(LEVSKI.0, LEVSKI.1);
+        pilot.fly(LEVSKI.0, LEVSKI.1);
         let told = pilot.wait(600.0);
-        assert_eq!(told, [(160.5, "arrived levski".into()), (400.5, "arrived delamar".into())]);
+        assert_eq!(told, [(130.5, "arrived levski".into())]);
         // Once a session.
-        pilot.go(KEEGER.0, KEEGER.1);
+        pilot.fly(KEEGER.0, KEEGER.1);
         pilot.wait(600.0);
-        pilot.go(LEVSKI.0, LEVSKI.1);
+        pilot.fly(LEVSKI.0, LEVSKI.1);
         assert_eq!(pilot.wait(600.0), []);
     }
 
@@ -404,9 +451,9 @@ mod tests {
     fn a_short_visit_is_not_told() {
         let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
         pilot.wait(100.0);
-        pilot.go(LEVSKI.0, LEVSKI.1);
-        pilot.wait(50.0);
-        pilot.go(KEEGER.0, KEEGER.1);
+        pilot.fly(LEVSKI.0, LEVSKI.1);
+        assert_eq!(pilot.wait(25.0), []);
+        pilot.fly(KEEGER.0, KEEGER.1);
         assert_eq!(pilot.wait(300.0), []);
     }
 
@@ -414,7 +461,7 @@ mod tests {
     fn a_fight_comes_first() {
         let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
         pilot.wait(100.0);
-        pilot.go(LEVSKI.0, LEVSKI.1);
+        pilot.fly(LEVSKI.0, LEVSKI.1);
         pilot.wait(30.0);
         pilot.set("warning.hit", Value::Text("major".into()));
         pilot.wait(20.0);
@@ -491,14 +538,14 @@ mod tests {
     fn a_new_session_starts_over() {
         let mut pilot = Pilot::new(KEEGER.0, KEEGER.1);
         pilot.wait(100.0);
-        pilot.go(LEVSKI.0, LEVSKI.1);
-        assert_eq!(pilot.wait(600.0).len(), 2);
-        for (way, heard) in [("again", 0), ("first", 2)] {
+        pilot.fly(LEVSKI.0, LEVSKI.1);
+        assert_eq!(pilot.wait(600.0).len(), 1);
+        for (way, heard) in [("again", 0), ("first", 1)] {
             pilot.arrivals.entered(None, pilot.time);
             pilot.go(KEEGER.0, KEEGER.1);
             pilot.arrivals.entered(Some(way), pilot.time);
             pilot.wait(100.0);
-            pilot.go(LEVSKI.0, LEVSKI.1);
+            pilot.fly(LEVSKI.0, LEVSKI.1);
             assert_eq!(pilot.wait(600.0).len(), heard, "{way}");
         }
     }

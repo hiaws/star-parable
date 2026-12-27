@@ -88,7 +88,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
 | **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
-| **Arrivals** (package) | You arrive at one of 52 places in Stanton, Pyro and Nyx, a minute after you got there and never in a fight, or a jump tunnel nears its end. A little of the lore of the place, once a session | Narrator |
+| **Arrivals** (package) | You arrive at one of 52 places in Stanton, Pyro and Nyx, half a minute after you got there and never in a fight, or a jump tunnel nears its end. A little of the lore of the place, once a session | Narrator |
 
 "Windows" is the voice of Windows, which reads a text aloud. It steps in wherever there is no recording.
 

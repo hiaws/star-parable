@@ -1,5 +1,12 @@
 # Changes
 
+## 4.5.3
+
+- Arrivals no longer tells you about the place where you already are when the program starts. The game can take minutes to
+  name it, and that looked like an arrival. Now he waits until you have made a quantum jump or gone through a jump tunnel.
+- He tells you about a place half a minute after you got there, and not a whole one. The planet around it no longer follows
+  four minutes later, when you have long been in the city.
+
 ## 4.5.2
 
 - "Out of the blue" notices a death in a hangar, too. The game does not count hangars as armistice zones, so whoever flew

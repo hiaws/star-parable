@@ -99,7 +99,7 @@ something unknown, unless it asks for it: `helmet is unknown`.
 | `helmet` | on, off | Your helmet. Comes from `Game.log`, not from telemetry |
 | `contract_favorite` | first, second, third, no | Whether the contract you accepted last is one of your three favorites: those you took most often in the last 30 days, and at least 5 times. Comes from `Game.log` and needs the game in English |
 | `entered` | first, again, after_crash | How you got into the game: for the first time since the program was started or in 4 hours, again, or after a crash, which comes from `Game.log`. Unknown while you are not in the game |
-| `arrived` | text | The place you just arrived at, as a `[place]` of an alert calls it. Each place comes once a session, a minute after you got there, not in a fight, and not where you spawned. It stays for a minute. Unknown otherwise |
+| `arrived` | text | The place you just arrived at, as a `[place]` of an alert calls it. Each place comes once a session, half a minute after you got there, not in a fight, and only after a quantum jump or a jump tunnel. It stays for a minute. Unknown otherwise |
 | `jump_to` | text | In a jump tunnel: the system it leads to, as soon as the game knows, such as `nyx`. It stays for a minute. Comes from telemetry and `Game.log`. Unknown otherwise |
 | `safe_place` | yes, no | Whether you are in an armistice zone, or still at a place where you were in one or woke up. That includes the hangar of a station, which is no armistice zone itself |
 

@@ -168,6 +168,15 @@ impl World {
         self.set(&[("location", word(&place)), ("location_id", word(&place))]);
     }
 
+    /// The same with a quantum jump, which takes no time here.
+    fn fly(&mut self, system: &str, place: &str) {
+        let before = self.facts.get("quantum").cloned();
+        self.set(&[("quantum", word("traveling"))]);
+        self.run(TICK);
+        self.facts.set("quantum", before);
+        self.go(system, place);
+    }
+
     /// The character is gone for a moment, and then in bed. The game reports no spawn for that.
     fn wake_up(&mut self, system: &str, place: &str) {
         self.forget(&["health", "oxygen", "movement", "breathable", "armistice", "location", "location_id"]);
@@ -680,7 +689,7 @@ fn in_the_hangar() -> World {
 
 /// Arrives at Orison, until he has just begun to talk about it.
 fn begin_arrival(world: &mut World) {
-    world.go("Stanton", "Stanton > Crusader > Orison");
+    world.fly("Stanton", "Stanton > Crusader > Orison");
     let end = world.now + 200.0;
     while world.said.is_empty() && world.now < end {
         world.run(TICK);
@@ -906,7 +915,7 @@ fn arrive(levels: &[String]) -> Vec<String> {
         [] => unreachable!(),
     };
     let mut world = World::new(system, "Nowhere");
-    world.go(system, &place);
+    world.fly(system, &place);
     world.run(90.0);
     world.heard()
 }

@@ -5,8 +5,8 @@ An add-on for The Star Parable. When you arrive somewhere, the narrator tells a 
 the lore knows about the place: 52 places in Stanton, Pyro and Nyx. In a jump tunnel, he tells
 of the system ahead as soon as the game knows where it leads.
 
-Each place comes once a session, a minute after you got there. Never in a fight, and never
-where you spawned or woke up. The lines are in English, and in German too with the package
+Each place comes once a session, half a minute after you got there. Never in a fight, and only
+once you have made a quantum jump or gone through a jump tunnel since you spawned or woke up. The lines are in English, and in German too with the package
 "Arrivals in German": press V in the window to change the language.
 
 HOW TO ADD IT

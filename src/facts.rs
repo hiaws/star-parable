@@ -106,8 +106,8 @@ pub fn built_in() -> Vec<(&'static str, Kind, &'static str)> {
                  or after a crash, which comes from `Game.log`. Unknown while you are not in the game";
     all.push(("entered", Kind::Words(ways), about));
     let about = "The place you just arrived at, as a `[place]` of an alert calls it. Each place comes once a \
-                 session, a minute after you got there, not in a fight, and not where you spawned. It stays for \
-                 a minute. Unknown otherwise";
+                 session, half a minute after you got there, not in a fight, and only after a quantum jump or a jump \
+                 tunnel. It stays for a minute. Unknown otherwise";
     all.push(("arrived", Kind::Text, about));
     let about =
         "In a jump tunnel: the system it leads to, as soon as the game knows, such as `nyx`. It stays \
