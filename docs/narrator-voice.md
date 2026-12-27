@@ -81,8 +81,8 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | | `thrust_back` | There is thrust again, and the fall is over | 10 to 13 | 3.5 to 4.8 |
 | landing-gear | `gear_up` | About to land without it | 10 to 14 | 3.5 to 4.8 |
 | | `gear_down` | It comes out at last | 8 to 11 | 3.0 to 4.6 |
-| | `still_out` | Climbing away with it still out | 13 to 18 | 3.9 to 6.1 |
-| | `gear_in` | It goes in at last | 12 | 4.0 to 4.3 |
+| | `still_out` | Climbing away with it still out (switched off for now) | 13 to 18 | 3.9 to 6.1 |
+| | `gear_in` | It goes in at last (switched off for now) | 12 | 4.0 to 4.3 |
 | take-off | `left_fuel` | Took off with less than 35 percent fuel | 11 to 14 | 3.7 to 5.0 |
 | | `left_unstocked` | Took off without replacing used decoys or noise | 12 to 15 | 4.4 to 5.9 |
 | | `left_decoys` | Took off with fewer than 5 decoys | 11 to 14 | 3.9 to 5.8 |

@@ -20,7 +20,6 @@ ignore him, he takes it personally. Once the danger is over, he is relieved, and
 | Still off | "I said the pilot put the helmet ON." |
 | A missile in NAV mode | "Switch to SCM, or your decoys won't work against that missile!" |
 | No landing gear | "The landing gear, please, I really shouldn't have to ask." |
-| Climbing with the landing gear still out | "I see the landing gear is still out, in case the sky turns out to have a floor." |
 | Leaving without refuelling | "We took off without refuelling, because planning is for other people." |
 | Fuel runs low | "We're running low on fuel, and I suppose I'm the only one who looks at the gauge." |
 | You are dying of thirst | "You can cross half the galaxy, but you can't remember to drink some water." |
@@ -74,7 +73,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Suffocation** | The air is not breathable and your helmet is off, or your oxygen runs low | Narrator |
 | **Ship damage** | A missile is coming while you are in NAV mode, the shields stay down, or the hull is badly damaged | Narrator |
 | **Falling** | Your ship falls towards the ground without thrust. High up he wonders, close to the ground he shouts | Narrator |
-| **Landing gear** | You are about to land without it, or climb away with it still out and wonder why you are so slow. Only in ships, not on hoverbikes | Narrator |
+| **Landing gear** | You are about to land without it. Only in ships, not on hoverbikes | Narrator |
 | **Take-off** | You leave with open doors, little fuel, a damaged ship, or without restocking your countermeasures. If you turn around at once to fix that, he notices | Narrator |
 | **Fuel** | Hydrogen or quantum fuel runs low | Narrator |
 | **Food and water** | You are about to starve or die of thirst | Narrator |

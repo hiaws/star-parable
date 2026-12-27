@@ -616,44 +616,7 @@ mod tests {
             }
             game.word("gear", "retracted");
             assert_eq!(game.run(5.0).len(), calls, "{vehicle}");
-            game.word("gear", "deployed");
-            game.run(1.0);
-            game.number("speed", 30.0);
-            game.number("climb", 5.0);
-            assert_eq!(game.run(15.0).len(), calls, "{vehicle}");
         }
-    }
-
-    /// The landing gear holds the ship at about 30 m/s.
-    #[test]
-    fn climbing_with_the_landing_gear_out_is_mocked_once() {
-        let mut game = ship();
-        game.word("gear", "deployed");
-        let fly = |game: &mut Game, speed: f64, climb: f64, seconds: f64| {
-            game.number("speed", speed);
-            game.number("climb", climb);
-            game.run(seconds)
-        };
-        // A hop as in a recording of the game, a slow climb, level flight, landing, and no limit.
-        for (speed, climb, seconds) in
-            [(22.0, 22.0, 2.0), (30.0, 30.0, 4.0), (10.0, 10.0, 60.0), (30.0, 0.0, 60.0), (30.0, -30.0, 60.0)]
-        {
-            assert_eq!(fly(&mut game, speed, climb, seconds), [], "{speed} {climb}");
-        }
-        assert_eq!(fly(&mut game, 120.0, 80.0, 60.0), []);
-        assert_eq!(fly(&mut game, 29.8, 20.0, 60.0), said(&[(5.25, "still_out")]));
-        assert_eq!(fly(&mut game, 0.0, 0.0, 10.0), []); // a short stop is the same climb
-        assert_eq!(fly(&mut game, 29.8, 20.0, 10.0), []);
-        game.word("gear", "retracting");
-        assert_eq!(game.run(1.0), said(&[(0.5, "gear_in")]));
-        game.word("gear", "retracted");
-        assert_eq!(fly(&mut game, 30.0, 20.0, 60.0), []);
-        game.word("gear", "deployed"); // the next take-off
-        assert_eq!(game.run(10.0), said(&[(5.25, "still_out")]));
-        game.number("speed", 0.0);
-        game.run(60.0);
-        game.word("gear", "retracting"); // too late to be about the climb
-        assert_eq!(game.run(5.0), []);
     }
 
     /// Stands on the ground for a while, and then flies for this long.

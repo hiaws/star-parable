@@ -381,7 +381,6 @@ const SCENARIOS: &[Scenario] = &[
     ("little fuel", little_fuel, &["fuel/very_low", "fuel/quantum_low", "fuel/refuelled"]),
     ("flying drunk", drunk, &["intoxicated/mild", "intoxicated/intoxicated"]),
     ("landing without the gear", no_gear, &["landing-gear/gear_up", "landing-gear/gear_down"]),
-    ("leaving with the gear out", gear_out, &["landing-gear/still_out", "landing-gear/gear_in"]),
     (
         "four crashes",
         crashes,
@@ -564,16 +563,6 @@ fn no_gear() -> World {
     world.run(3.0);
     world.set(&[("climb", is(0.0))]);
     world.land();
-    world.run(10.0);
-    world
-}
-
-fn gear_out() -> World {
-    let mut world = World::landed();
-    world.take_off();
-    world.set(&[("gear", word("deployed")), ("climb", is(5.0)), ("speed", is(30.0))]);
-    world.run(7.0);
-    world.set(&[("gear", word("retracting"))]);
     world.run(10.0);
     world
 }

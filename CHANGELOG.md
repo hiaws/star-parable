@@ -4,6 +4,8 @@
 
 - He mentions the missing landing gear only twice per landing, and hovering no longer starts it all over. He also waits for
   3 seconds instead of 1, since you may be about to do it anyway.
+- He no longer makes fun of you for climbing away with the landing gear out. It did not work well, so it is switched off for
+  now.
 - Without a helmet, he leaves you a second more between his warnings. The first one comes as fast as before.
 
 ## 4.5.3
