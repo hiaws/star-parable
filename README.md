@@ -175,14 +175,15 @@ get German with **P**.
 
 ## Change the alerts
 
-Is food at 20 percent too early for you, or does he nag too often? Choose an alert, press **E**, and set:
+Is food at 20 percent too early for you, or does he nag too often? Click the cog next to an alert, or choose it
+and press **E**, and set:
 
 - the limits, such as **Food below**
 - how long something must last before he speaks, and how long it must be gone before he can start over
 - the pauses between repeats, such as `10, 60`: once after 10 seconds, then every minute. `never` for no repeats
 - the priority: `low`, `normal` or `high`. Higher ones cut lower ones off
 
-It counts at once, without a restart. **Default** puts one value back, and **All back to default** the whole alert.
+Each setting explains what it does, next to an example of what he says. It counts at once, without a restart. **Default** puts one value back, and **All back to default** the whole alert.
 
 Only what you changed is saved, in `changes.txt` in `%LOCALAPPDATA%\StarParable`. So an update still improves everything
 else, and leaves your values alone, even if a default changes. One is only removed if it no longer means the same,

@@ -96,6 +96,8 @@ While something else is playing, the news waits up to 10 seconds. After that it 
 | `within` | With `follows`: how many seconds after the other rule was last true this one may still speak | The `ends` of the other rule |
 | `silent` | `yes` if it says nothing itself, and is only there for rules that follow it | It speaks |
 | `anew` | Names of other rules. Once one of them has spoken, this one counts as over, so that it can speak anew. They can be `silent` | Only `ends` decides |
+| `title`, `about` | A name for the rule and what it is for, in the editor. See [What players change](#what-players-change) | `very_low` becomes "Very low", and nothing explains it |
+| `note` | What a setting is for, in the editor: `note = food <: He speaks below this.` Several lines are fine | A general text |
 | `behavior` | A number that goes up when the rule works differently: see [What players change](#what-players-change) | 1 |
 | `cancel` | Something that happens, written like `on`. It ends the wait of a rule with `follows`. Several lines are fine | Nothing does |
 
@@ -173,6 +175,7 @@ Before the first rule, the file can have:
 |---|---|
 | `title` | The name that you see in the window |
 | `about` | One sentence on what it is for |
+| `note` | What a setting is for, in all rules: see [What players change](#what-players-change) |
 | `enabled` | `no` if it starts switched off. Press **A** to switch it on |
 | `show` | Facts to show in the window when they change, with commas |
 
@@ -201,6 +204,21 @@ food < = 30
 
 You can edit that file, too: it is read again at once. If a condition has the same comparison twice, the second one is
 `food < #2`.
+
+The editor explains each of them, so tell players what they need to know:
+
+```ini
+[hungry]
+title = Hungry
+about = You need to eat. At 0 percent, you start to lose health.
+note = food <: He speaks once food drops below this. Raise it to be reminded earlier.
+when = food < 20
+say = You are starving.
+```
+
+Each limit needs a `note`: without one, there is only what the fact means. The other settings have a text
+that usually fits, and a `note = after: ...` replaces it. A `note` before the first rule is for all rules. What
+the rule says is added on its own. A test makes sure that our own alerts explain everything.
 
 A new version of an alert can have other defaults and other conditions, and all of this stays. It is only removed if
 its rule or its limit is gone, or if the rule has a higher `behavior` now. So **raise `behavior`** if a value that somebody

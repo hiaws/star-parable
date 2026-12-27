@@ -111,7 +111,7 @@ something goes wrong, everything goes back to how it was, and the bar says why.
 
 CHANGE THE ALERTS
 -----------------
-Click an alert, then Edit alerts below it. A change counts at once. "Default" puts one value
+Click the cog next to an alert. A change counts at once. "Default" puts one value
 back, and "All back to default" the whole alert.
 
 Only what you changed is saved, in %LOCALAPPDATA%\StarParable\changes.txt, and updates keep it.

@@ -1,5 +1,13 @@
 # Changes
 
+## 4.6.1
+
+- Each alert has a cog at its right end. Click it to edit the alert.
+- **Edit alerts** explains itself. Each part of an alert has a proper name instead of one such as [very_low], and says when it
+  speaks and what you hear then. Each setting says what it does, and which way to turn it. Values have units, such as
+  900 s (15 min).
+- The field to type in is next to the list, if the window is wide enough, and what only works behind the scenes comes last.
+
 ## 4.6.0
 
 - You can edit the alerts. Choose one and press **E**, or click **Edit alerts**: you see its limits, how long he waits and how

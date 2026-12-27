@@ -8,6 +8,7 @@
 
 use crate::alerts::{self, Alert, Rule};
 use crate::engine::Name;
+use crate::facts;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -25,7 +26,10 @@ const LARGEST: f64 = 1e9; // limit
 pub struct Setting {
     pub rule: String,
     pub key: String,   // as in the alert file, or a limit such as "fuel <"
-    pub label: String, // the same for people
+    pub title: String, // of the rule
+    pub about: String, // what the rule is for
+    pub label: String, // the key for people
+    pub note: String,  // what this one is for
     pub value: String,
     pub default: String,
 }
@@ -187,44 +191,93 @@ impl Changes {
 }
 
 /// Everything in these rules that the player can change and that makes a difference, as it is now.
+/// What only prepares something comes last.
 pub fn settings(rules: &[Rule]) -> Vec<Setting> {
     let mut all = Vec::new();
-    for rule in rules {
-        let mut add = |key: &str, label: String, value: String| {
-            let default = value.clone();
-            all.push(Setting { rule: rule.name.clone(), key: key.into(), label, value, default });
+    let (silent, loud): (Vec<&Rule>, Vec<&Rule>) = rules.iter().partition(|rule| rule.silent);
+    for rule in loud.into_iter().chain(silent) {
+        let about = about(rule);
+        let mut add = |key: &str, label: String, value: String, usual: String| {
+            let note = rule.notes.iter().find(|(known, _)| known == key).map(|(_, note)| note.clone());
+            all.push(Setting {
+                rule: rule.name.clone(),
+                key: key.into(),
+                title: rule.title.clone(),
+                about: about.clone(),
+                label,
+                note: note.unwrap_or(usual),
+                default: value.clone(),
+                value,
+            });
         };
         let mut when = rule.when.clone();
         for (key, limit) in when.iter_mut().flat_map(|when| when.limits()) {
-            add(&key, label(&key), limit.to_string());
+            add(&key, label(&key), limit.to_string(), meaning(&key));
         }
         // See docs/making-alerts.md for what counts together with what.
         let (moment, answer) = (!rule.on.is_empty(), !rule.follows.is_empty());
+        let first: Vec<String> = rule.follows.iter().map(|&at| format!("\"{}\"", rules[at].title)).collect();
+        let first = first.join(" or ");
         if !moment {
-            add("after", "Waits, in seconds".into(), rule.after.to_string());
+            let then = if rule.silent { "it counts" } else { "he speaks" };
+            let usual = if answer {
+                format!("In seconds. After {first}, this must be so for so long before {then}. 0 is at once.")
+            } else {
+                format!("In seconds. This must be so for so long before {then}. Longer means fewer false alarms, and 0 is at once.")
+            };
+            add("after", "Waits".into(), rule.after.to_string(), usual);
         }
         if !rule.silent {
-            let what =
-                if moment || answer { "At most once in, seconds" } else { "Repeats after, in seconds" };
-            add("repeat", what.into(), pauses(&rule.repeat));
+            let (what, usual) = if moment || answer {
+                ("At most once in", "In seconds. What happens again sooner than this, he lets go. never means that he speaks each time.")
+            } else {
+                ("Repeats after", "In seconds. If nothing changes, he says it again after this. 10, 60 is once after 10 seconds and then every minute, and never is only once.")
+            };
+            add("repeat", what.into(), pauses(&rule.repeat), usual.into());
         }
         if !moment && !answer {
-            add("ends", "Must be gone for, in seconds".into(), rule.ends.to_string());
+            let usual = "In seconds. It must be over for so long before it can start anew. Raise it if he starts all over too soon.";
+            add("ends", "Over after".into(), rule.ends.to_string(), usual.into());
         }
         if let Some(within) = rule.within {
-            add("within", "No later than, in seconds".into(), within.to_string());
+            let usual = format!("In seconds. If it takes longer than this after {first}, he lets it go.");
+            add("within", "No later than".into(), within.to_string(), usual);
         }
         if !rule.fed_up.is_empty() {
-            add("patience", "Fed up after, times".into(), rule.patience.to_string());
+            let usual = "After so many times in a session, he is fed up with it, and says so.";
+            add("patience", "Fed up after".into(), rule.patience.to_string(), usual.into());
         }
         if !rule.silent {
-            add("priority", "Priority".into(), rule.priority.name().into());
+            let usual = "low, normal or high. If he is already talking, a higher one cuts a lower one off. Otherwise it waits until he is done.";
+            add("priority", "Priority".into(), rule.priority.name().into(), usual.into());
         }
     }
     all
 }
 
-/// "ground_distance < #2" becomes "ground distance below (2)".
+/// What a rule is for, and what he says then.
+fn about(rule: &Rule) -> String {
+    let says = match &rule.say {
+        _ if rule.silent => "He says nothing here. Other parts of this alert build on it.".into(),
+        Some(say) => {
+            let mut parts = say.split('{');
+            let first = parts.next().unwrap_or_default().to_string();
+            let rest = parts.map(|part| part.split_once('}').map_or("", |(_, after)| after));
+            format!("He says something like: \"{}\"", rest.fold(first, |text, after| text + "..." + after))
+        }
+        None => String::new(),
+    };
+    [rule.about.as_str(), &says].join(" ").trim().into()
+}
+
+/// What a limit is about, if the alert does not say it: what the fact in it means.
+fn meaning(key: &str) -> String {
+    let fact = key.split(' ').next().unwrap_or_default();
+    let known = facts::built_in().into_iter().find(|(name, ..)| *name == fact);
+    known.map_or(String::new(), |(_, _, about)| format!("{}.", about.trim_end_matches('.')))
+}
+
+/// "ground_distance < #2" becomes "Ground distance below (2)".
 fn label(key: &str) -> String {
     let mut parts = key.split(' ');
     let fact = parts.next().unwrap_or_default().replace(&['_', '.'][..], " ");
@@ -235,9 +288,45 @@ fn label(key: &str) -> String {
         _ => "at least",
     };
     let which = parts.next().map_or(String::new(), |which| format!(" ({})", which.trim_start_matches('#')));
-    let mut letters = fact.chars();
+    format!("{} {sign}{which}", capital(&fact))
+}
+
+/// The same text with a capital at the start.
+pub fn capital(text: &str) -> String {
+    let mut letters = text.chars();
     let first = letters.next().map(|first| first.to_uppercase().to_string()).unwrap_or_default();
-    format!("{first}{} {sign}{which}", letters.as_str())
+    first + letters.as_str()
+}
+
+/// A value for people: "20 %", or "900 s (15 min)". A line never ends between the number and its unit.
+pub fn shown(key: &str, value: &str) -> String {
+    let time = |value: &str| {
+        let seconds: f64 = value.trim().parse().unwrap_or(0.0);
+        match seconds {
+            _ if seconds >= 7200.0 && seconds % 3600.0 == 0.0 => {
+                format!("{value}\u{a0}s ({}\u{a0}h)", seconds / 3600.0)
+            }
+            _ if seconds >= 120.0 && seconds % 60.0 == 0.0 => {
+                format!("{value}\u{a0}s ({}\u{a0}min)", seconds / 60.0)
+            }
+            _ => format!("{value}\u{a0}s"),
+        }
+    };
+    let unit = match key.split(' ').next().unwrap_or_default() {
+        "after" | "ends" | "within" => return time(value),
+        "repeat" if value == NEVER => "",
+        "repeat" => return value.split(", ").map(time).collect::<Vec<_>>().join(", "),
+        "patience" => "\u{a0}times",
+        "health" | "oxygen" | "food" | "water" | "hull" | "shields" | "fuel" | "quantum_fuel" | "boost" => {
+            "\u{a0}%"
+        }
+        "body_temperature" | "outside_temperature" => "\u{a0}\u{b0}C",
+        "speed" | "climb" => "\u{a0}m/s",
+        "altitude" | "ground_distance" | "quantum_distance" => "\u{a0}m",
+        "quantum_eta" => "\u{a0}s",
+        _ => "",
+    };
+    format!("{value}{unit}")
 }
 
 fn pauses(pauses: &[f64]) -> String {
@@ -464,6 +553,63 @@ mod tests {
                 put(rule, key, default).unwrap();
             }
             assert_eq!(settings(&alert.rules), *alert.settings, "{}", alert.id);
+        }
+    }
+
+    /// Nobody can edit what they do not understand. Whatever our alerts let players change says what it is.
+    #[test]
+    fn everything_is_explained() {
+        let (alerts, _) = alerts::load(&["alerts".into()]);
+        for alert in &alerts {
+            for rule in &alert.rules {
+                assert!(!rule.about.is_empty(), "{} [{}] needs \"about\"", alert.id, rule.name);
+            }
+            for setting in alert.settings.iter() {
+                let Setting { rule, key, note, .. } = setting;
+                assert!(
+                    !note.is_empty() && *note != meaning(key),
+                    "{} [{rule}] needs \"note = {key}: ...\"",
+                    alert.id
+                );
+            }
+            for (key, _) in alert.rules.iter().flat_map(|rule| &rule.notes) {
+                assert!(
+                    alert.settings.iter().any(|setting| setting.key == *key),
+                    "{}: note for {key}",
+                    alert.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn explains_a_rule() {
+        let alert = from_text(
+            "a",
+            "note = fuel <: All.\n[low_fuel]\ntitle = Low\nabout = Little left.\nnote = fuel <: Mine.\n\
+             when = fuel < 5\nsay = Only {fuel} left.\n[quiet_one]\nwhen = hull > 5\nsilent = yes\n\
+             [next]\nfollows = low_fuel\nwhen = fuel < 9\nwithin = 900",
+        );
+        let find = |rule: &str, key: &str| {
+            alert.settings.iter().find(|setting| setting.rule == rule && setting.key == key).unwrap()
+        };
+        let low = find("low_fuel", "fuel <");
+        assert_eq!((low.title.as_str(), low.note.as_str()), ("Low", "Mine."));
+        assert_eq!(low.about, "Little left. He says something like: \"Only ... left.\"");
+        assert_eq!(find("next", "fuel <").note, "All.");
+        assert!(find("next", "within").note.contains("after \"Low\""));
+        assert_eq!(find("quiet_one", "hull >").title, "Quiet one");
+        assert_eq!(find("quiet_one", "hull >").note, "Health of the vehicle and its parts in percent.");
+        assert_eq!(alert.settings.last().unwrap().rule, "quiet_one");
+        for (key, value, text) in [
+            ("food <", "20", "20 %"),
+            ("ends", "900", "900 s (15 min)"),
+            ("repeat", "15, 86400", "15 s, 86400 s (24 h)"),
+            ("repeat", "never", "never"),
+            ("climb < #2", "-200", "-200 m/s"),
+            ("priority", "low", "low"),
+        ] {
+            assert_eq!(shown(key, value).replace('\u{a0}', " "), text);
         }
     }
 }

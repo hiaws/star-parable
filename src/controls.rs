@@ -42,6 +42,7 @@ pub enum Event {
     Caret(Control),              // the player clicked into a text or moved in it
     Check(Control, usize, bool), // a row of a list was switched
     Row(Control),                // another row of a list was chosen
+    Icon(Control, usize),        // the icon in a row of a list was clicked
     Menu(Control, (i32, i32)),   // a right-click, or the key for it, and where the menu goes
     Key(char),                   // a letter outside of a field
     Enter(Control),              // in a field or a list
@@ -78,7 +79,8 @@ pub struct Area {
 #[derive(Clone, Copy, Debug)]
 pub struct Column {
     pub faint: bool,
-    pub right: bool, // at the right edge of the column
+    pub right: bool,                // at the right edge of the column
+    pub icon: Option<&'static str>, // shown instead of the text, and works like a button
 }
 
 /// How a part of a text looks.
@@ -549,6 +551,7 @@ thread_local! {
     static MOVED: Cell<isize> = Cell::new(0);
     static FOCUS: Cell<isize> = Cell::new(0);
     static KEY_FONT: Cell<isize> = Cell::new(0);
+    static ICON_FONT: Cell<isize> = Cell::new(0); // for the icons in lists
 }
 
 fn wide(text: &str) -> Vec<u16> {
@@ -750,6 +753,7 @@ unsafe fn notified(notice: *mut Notice) -> isize {
     const FOCUS_IN: i32 = -7;
     const FOCUS_OUT: i32 = -8;
     const ITEM_CHANGED: i32 = -101;
+    const CLICKED: i32 = -2;
     const CARET_MOVED: i32 = 0x702;
     const BEFORE_ALL: u32 = 0x1;
     const AFTER_ALL: u32 = 0x2;
@@ -795,6 +799,18 @@ unsafe fn notified(notice: *mut Notice) -> isize {
             }
             if change.new & 2 != 0 && change.old & 2 == 0 {
                 emit(Event::Row(Control(from as isize)));
+            }
+            0
+        }
+        (Some(Kind::List), CLICKED) => {
+            let ListNotice { item, column, .. } = *(notice as *const ListNotice);
+            let icon = LISTS.with(|lists| {
+                let lists = lists.borrow();
+                let columns = lists.get(&(from as isize)).map(|list| &list.columns);
+                columns.and_then(|columns| columns.get(column as usize)).map_or(false, |c| c.icon.is_some())
+            });
+            if item >= 0 && icon {
+                emit(Event::Icon(Control(from as isize), item as usize));
             }
             0
         }
@@ -1062,6 +1078,21 @@ unsafe fn draw_row(list: Control, row: usize, canvas: Handle, under_mouse: bool)
     let mut end = area.left;
     for (number, column) in columns.iter().enumerate() {
         end += list.send(0x101d, number, 0) as i32;
+        if let Some(icon) = column.icon {
+            let (middle, half) = ((left + end) / 2, (area.bottom - area.top) / 2 - scaled(3));
+            let center = (area.top + area.bottom) / 2;
+            let mut place =
+                Rect { left: middle - half, top: center - half, right: middle + half, bottom: center + half };
+            if under_mouse {
+                rounded(canvas, &place, 5, paper, (look.faint, 1)); // it can be clicked
+            }
+            SetTextColor(canvas, native(if chosen || under_mouse { look.ink } else { look.faint }));
+            let text = SelectObject(canvas, handle(ICON_FONT.with(Cell::get)));
+            DrawTextW(canvas, wide(icon).as_ptr(), -1, &mut place, 0x800 | 0x20 | 0x4 | 0x1);
+            SelectObject(canvas, text);
+            left = end;
+            continue;
+        }
         let mut text = [0u16; 512];
         let size = text.len() as i32;
         let item = ListItem { column: number as i32, text: text.as_mut_ptr(), text_size: size, ..no_item() };
@@ -1429,6 +1460,10 @@ impl Font {
 /// The font for the keys in labels.
 pub fn set_key_font(font: Font) {
     KEY_FONT.with(|cell| cell.set(font.0));
+}
+
+pub fn set_icon_font(font: Font) {
+    ICON_FONT.with(|cell| cell.set(font.0));
 }
 
 /// How many pixels an inch has on the screen with our window. 96 is the normal size.

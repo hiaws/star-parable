@@ -426,6 +426,7 @@ impl App {
         self.apply_changes();
         self.save_changes();
         if let Some((title, changes::Setting { label, value, default, .. })) = find(self) {
+            let (value, default) = (changes::shown(key, &value), changes::shown(key, &default));
             let instead = if value == default { " again".into() } else { format!(" instead of {default}") };
             log(Style::Plain, &format!("{title} [{rule}], {label}: {value}{instead}."));
         }

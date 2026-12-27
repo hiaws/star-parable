@@ -39,6 +39,7 @@ players. Never post your telemetry passphrase.
 - Players can change the limits and times of every rule, and updates must keep that. If you change a rule so that their values
   would be wrong for it, raise its `behavior`, and only then: see
   [What players change](docs/making-alerts.md#what-players-change). Renaming a rule loses them, too.
+- Every rule needs `title` and `about`, and every limit a `note`, because players see them in the editor.
 - It must work with Rust 1.64. Run `cargo fmt` before you commit.
 - The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off
   the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for. The only

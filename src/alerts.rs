@@ -47,6 +47,9 @@ impl Priority {
 /// When to speak, and what to say. Times are in seconds.
 pub struct Rule {
     pub name: String,
+    pub title: String, // the same for people, and what it is about. Only the editor shows these
+    pub about: String,
+    pub notes: Vec<(String, String)>, // what a setting is for, by its key. See changes.rs
     pub when: Option<Condition>,
     pub on: Vec<Trigger>,       // moments. Without any, it speaks while `when` holds
     pub follows: Vec<usize>,    // speaks once after one of these has spoken, when `when` holds
@@ -349,10 +352,12 @@ pub fn parse(id: &str, text: &str) -> Result<Alert, String> {
         own: false,
         settings: Arc::default(),
     };
+    let mut notes = Vec::new();
     for (line, key, value) in head.keys {
         match key {
             "title" => alert.title = value.into(),
             "about" => alert.about = value.into(),
+            "note" => notes.push(note(value).map_err(|e| format!(":{line}: {e}"))?),
             "enabled" => alert.on = yes_no(value).ok_or(format!(":{line}: expected yes or no"))?,
             "show" => {
                 for name in list(value) {
@@ -366,7 +371,9 @@ pub fn parse(id: &str, text: &str) -> Result<Alert, String> {
     }
     let names: Vec<&str> = rules.iter().map(|section| section.name).collect();
     for section in &rules {
-        alert.rules.push(parse_rule(section, &names, &lookup)?);
+        let mut rule = parse_rule(section, &names, &lookup)?;
+        rule.notes.extend(notes.iter().cloned()); // the first one for a setting counts
+        alert.rules.push(rule);
     }
     if alert.rules.is_empty() {
         return Err(": there is no [rule] in it".into());
@@ -428,6 +435,9 @@ fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule,
     let name = check_name(section, section.name)?;
     let mut rule = Rule {
         name: name.into(),
+        title: changes::capital(&name.replace('_', " ")),
+        about: String::new(),
+        notes: Vec::new(),
         when: None,
         on: Vec::new(),
         follows: Vec::new(),
@@ -468,6 +478,9 @@ fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule,
 /// Gives a rule one of its keys.
 pub fn set(rule: &mut Rule, key: &str, value: &str, names: &[&str], lookup: Lookup) -> Result<(), String> {
     match key {
+        "title" => rule.title = value.into(),
+        "about" => rule.about = value.into(),
+        "note" => rule.notes.push(note(value)?),
         "when" => rule.when = Some(Condition::parse(value, lookup)?),
         "on" => rule.on.push(Trigger::parse(value)?),
         "cancel" => rule.cancel.push(Trigger::parse(value)?),
@@ -534,6 +547,13 @@ pub fn fill_in(text: &str, facts: &Facts, found: &[String]) -> String {
         filled += after;
     }
     filled
+}
+
+/// "food <: What this limit is for."
+fn note(value: &str) -> Result<(String, String), String> {
+    let (key, text) =
+        value.split_once(':').ok_or("expected a setting and what it is for, such as food <: ...")?;
+    Ok((key.trim().into(), text.trim().into()))
 }
 
 fn list(value: &str) -> Vec<String> {
@@ -627,6 +647,7 @@ mod tests {
             ("[a]\nwhen = helmet is on\nsay = {x}", ":3: there is no fact"),
             ("[a]\nwhen = helmet is on\nsay = {x", ":3: a \"{\""),
             ("[a]\nwhen = helmet is on\ncolour = red", ":3: \"colour\" is not"),
+            ("[a]\nwhen = oxygen < 5\nnote = oxygen", ":3: expected a setting"),
             ("[a]\nwhen = helmet is on\nafter = soon", ":3: expected seconds"),
             ("[a]\nwhen = helmet is on\nfollows = a", ":3: there is no other rule"),
             ("[a]\nwhen = helmet is on\nanew = b", ":3: there is no other rule"),

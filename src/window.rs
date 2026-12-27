@@ -23,6 +23,7 @@ const FONT_SIZE: f64 = 10.0;
 const ICONS: &str = "Segoe MDL2 Assets"; // part of Windows 10 and 11
 const SUN: &str = "\u{E706} (D)"; // light mode, and the moon dark mode
 const MOON: &str = "\u{E708} (D)";
+const COG: &str = "\u{E713}"; // edits an alert
 const ZOOMS: [i32; 9] = [80, 90, 100, 110, 125, 150, 175, 200, 250]; // percent
 const REPORT: &str = "Record a problem (R)";
 const HINT: Duration = Duration::from_secs(60); // so long, the packages stand out at the start
@@ -41,7 +42,7 @@ const RELEASE: &str = concat!(env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_
 const WHATS_NEW: (&str, &str, &str) = (
     "4.6",
     "New: tell the narrator when to speak",
-    "You can now edit every alert. Choose one on the right, and Edit alerts below shows its limits, how long he \
+    "You can now edit every alert. Click the cog next to one, and you see its limits, how long he \
      waits and how often he repeats himself. A change counts at once, and updates keep it.",
 );
 
@@ -351,7 +352,8 @@ struct Ui {
     facts: Control,
     store: Control, // what it is doing with packages
     packages: Control,
-    settings: Control, // of the chosen alert
+    settings: Control,   // of the chosen alert
+    edit_title: Control, // of the chosen setting, and all about it
     edit_text: Control,
     edit_field: Control,
     edit_save: Control,
@@ -374,8 +376,10 @@ impl Ui {
     /// The order is the one of the Tab key. Each text names what comes after it.
     fn new(name: &'static str, window: Control, news: Receiver<News>, orders: Sender<Order>) -> Ui {
         use controls::{button, card, field, label, list, page, slider, text};
-        let name_of = Column { faint: false, right: false };
-        let (more, time) = (Column { faint: true, ..name_of }, Column { faint: true, right: true });
+        let name_of = Column { faint: false, right: false, icon: None };
+        let cog = Column { icon: Some(COG), ..name_of };
+        let (more, time) =
+            (Column { faint: true, ..name_of }, Column { faint: true, right: true, ..name_of });
         Ui {
             name,
             window,
@@ -417,7 +421,7 @@ impl Ui {
             close_detail: button("Close"),
             alerts_title: label("Alerts (A)"),
             unblock_all: button("Unblock all (U)"),
-            alerts: list(&[name_of, more, time], true),
+            alerts: list(&[name_of, more, time, cog], true),
             about: text(""),
             unblock: button("Let it speak again"),
             console_tab: button("Console"),
@@ -433,7 +437,8 @@ impl Ui {
             facts: list(&[name_of, name_of, more], false),
             store: text(""),
             packages: list(&[name_of, more, more], true),
-            settings: list(&[more, name_of, name_of, more], false),
+            settings: list(&[name_of, name_of, name_of, more], false),
+            edit_title: text(""),
             edit_text: text(""),
             edit_field: field(false),
             edit_save: button("Save"),
@@ -492,6 +497,12 @@ impl Ui {
                     self.show_settings();
                     self.lay_out();
                 }
+            }
+            Event::Icon(list, row) => {
+                list.choose_row(row);
+                self.show_about();
+                self.show_settings();
+                self.show_tab(Tab::Edit);
             }
             Event::Menu(control, place) => self.open_menu(control, place),
             Event::Key(key) => self.key(key),
@@ -900,6 +911,7 @@ impl Ui {
                 self.alerts.set_cell(number, 0, &row.title);
                 self.alerts.set_cell(number, 1, &state_of(row));
                 self.alerts.set_cell(number, 2, row.last.as_ref().map_or("", |last| &last.time));
+                self.alerts.set_cell(number, 3, "Edit"); // read out instead of the cog
             }
             self.alerts.set_checked(number, row.on);
         }
@@ -981,8 +993,13 @@ impl Ui {
             self.settings.set_rows(all.len());
             for (number, setting) in all.iter().enumerate() {
                 let changed = setting.value != setting.default;
-                let default = if changed { format!("instead of {}", setting.default) } else { String::new() };
-                let cells = [&format!("[{}]", setting.rule), &setting.label, &setting.value, &default];
+                let shown = |value: &str| changes::shown(&setting.key, value);
+                let default =
+                    if changed { format!("instead of {}", shown(&setting.default)) } else { String::new() };
+                // The name of a rule is only in its first line.
+                let first = number == 0 || all[number - 1].rule != setting.rule;
+                let title = if first { setting.title.as_str() } else { "" };
+                let cells = [title, &setting.label, &shown(&setting.value), &default];
                 cells.iter().enumerate().for_each(|(at, text)| self.settings.set_cell(number, at, text));
             }
             if !same && !all.is_empty() {
@@ -1004,16 +1021,24 @@ impl Ui {
 
     /// What the field is for, or why it does not take what is in it.
     fn show_edited(&self) {
-        let text = match (&self.edited, &self.mistake) {
-            (Some(_), Some(mistake)) => mistake.clone(),
-            (Some((_, Setting { rule, label, default, .. })), None) => {
-                format!("[{rule}]  {label}. Default: {default}")
-            }
-            (None, _) => "Choose an alert above to edit it.".into(),
-        };
+        let title = self.edited.as_ref().map(|(_, setting)| format!("{}: {}", setting.title, setting.label));
         let color = if self.mistake.is_some() { self.colors.warn } else { self.colors.ink };
         self.edit_text.set_look(Look { ink: color, ..self.look_on(self.colors.paper) });
-        self.edit_text.set_text(&text);
+        self.edit_title.set_look(self.look_on(self.colors.paper));
+        self.edit_title.set_text(&title.unwrap_or_default());
+        self.edit_text.set_text(&self.explanation(true));
+    }
+
+    /// All about the chosen setting. If there is little room, without what its rule is for.
+    fn explanation(&self, all: bool) -> String {
+        match (&self.edited, &self.mistake) {
+            (Some(_), Some(mistake)) => mistake.clone(),
+            (Some((_, Setting { key, about, note, default, .. })), None) => {
+                let about = if all && !about.is_empty() { format!("{about}\n\n") } else { String::new() };
+                format!("{about}{note} Default: {}.", changes::shown(key, default)).trim_start().into()
+            }
+            (None, _) => "Choose an alert above to edit it.".into(),
+        }
     }
 
     /// What the player changed stands out. The last column says it in words.
@@ -1206,6 +1231,7 @@ impl Ui {
             }
         }
         self.status.set_font(fonts.bold);
+        self.edit_title.set_font(fonts.bold);
         self.theme.set_font(fonts.icons);
         self.story_title.set_font(fonts.story);
         self.alerts_title.set_font(fonts.story);
@@ -1214,6 +1240,7 @@ impl Ui {
             bar.text.set_font(fonts.bold);
         }
         controls::set_key_font(fonts.normal);
+        controls::set_icon_font(fonts.icons);
         let high = fonts.normal.measure("X", 1000).1 + 9 * self.dpi / 96;
         [self.alerts, self.facts, self.packages, self.settings]
             .iter()
@@ -1384,6 +1411,7 @@ impl Ui {
             self.store,
             self.packages,
             self.settings,
+            self.edit_title,
             self.edit_text,
             self.edit_field,
             self.edit_save,
@@ -1533,10 +1561,25 @@ impl Ui {
         // Two cards next to each other, each with its name and what can be done with all of it.
         let folded = high + 2 * gap;
         let mut below = if self.folded { folded } else { ((height - y) * 30 / 100).max(folded + unit(80)) };
+        // An alert to edit has all about the chosen setting next to the list, or below it if there is
+        // not enough room. That needs more height, but some of the alerts always stay.
+        let slim = unit(5); // between a card and what fills it
+        let columns = self.setting_widths(fonts, width);
+        let list = columns.iter().sum::<i32>() + 2 * slim + unit(18); // with its scroll bar
+        let beside = inside - list - 2 * pad >= 19 * line;
+        let note = if beside { inside - list - 2 * pad } else { inside - 2 * pad };
         if self.tab == Tab::Edit && !self.folded {
-            // Three rows and the field, as long as the alerts keep half of the space.
-            let rows = 3 * (line + unit(9));
-            below = below.max((folded + rows + high + 3 * gap).min((height - y) / 2));
+            let row = line + unit(9);
+            let most = height - y - (3 * high + 4 * gap + if beside { 2 * row } else { row });
+            let tall = |text: &str| fonts.normal.measure(text, note).1;
+            let (all, title) = (self.explanation(true), fonts.bold.measure(&self.edit_title.text(), note).1);
+            let needed = |text: &str| match beside {
+                true => folded + title + tall(text) + high + 4 * gap,
+                false => folded + 3 * row + tall(text) + high + 4 * gap,
+            };
+            let text = if needed(&all) <= most { all } else { self.explanation(false) };
+            self.edit_text.set_text(&text);
+            below = below.max(needed(&text)).min(most.max(folded + unit(80)));
         }
         let end = height - edge - below - gap;
         let left = (inside - gap) * 57 / 100;
@@ -1590,7 +1633,6 @@ impl Ui {
             }
             story_end -= gap;
         }
-        let slim = unit(5); // between a card and what fills it
         places.push((self.story, at(edge + slim, story_top, left - 2 * slim, story_end - story_top)));
 
         let row = self.alerts.row().and_then(|row| self.panel.rows.get(row));
@@ -1658,28 +1700,40 @@ impl Ui {
                 top += high + gap;
             }
             let mut end = y + below - unit(6);
+            let mut wide = inside - 2 * slim;
             if self.tab == Tab::Edit {
-                // Below the list, the field for the row that is chosen in it.
                 let (save, default) = (button(self.edit_save), button(self.edit_default));
-                let wide = unit(150);
-                let mut x = width - edge - pad - save - default - wide - 2 * gap;
-                let space = x - gap - edge - pad;
-                let text = fonts.normal.measure(&self.edit_text.text(), space).1.max(line);
-                let tall = text.max(high);
-                end -= tall + gap;
-                places.push((self.edit_text, at(edge + pad, end + (tall - text) / 2, space, text)));
+                let text = fonts.normal.measure(&self.edit_text.text(), note).1.max(line);
+                let mut x = edge + inside - pad - note;
+                let mut row = end - high - gap;
+                if beside {
+                    wide = list;
+                    let title = fonts.bold.measure(&self.edit_title.text(), note).1;
+                    places.push((self.edit_title, at(x, top, note, title)));
+                    let start = top + title + gap;
+                    places.push((self.edit_text, at(x, start, note, text.min(row - gap - start))));
+                    row = row.min(start + text + gap);
+                } else {
+                    end = row - 2 * gap - text;
+                    places.push((self.edit_text, at(x, end + gap, note, text)));
+                }
                 if self.edited.is_some() {
-                    let row = end + (tall - high) / 2;
-                    let (area, inner) = framed(self.edit_field, at(x, row, wide, high), false);
+                    let mut field = unit(150);
+                    if !beside {
+                        let last = x + note - save - default - field - 2 * gap;
+                        places.push((self.edit_title, at(x, row + (high - line) / 2, last - gap - x, line)));
+                        x = last;
+                    }
+                    field = field.min(note - save - default - 2 * gap);
+                    let (area, inner) = framed(self.edit_field, at(x, row, field, high), false);
                     areas.push(area);
                     places.push((self.edit_field, inner));
-                    x += wide + gap;
+                    x += field + gap;
                     places.push((self.edit_save, at(x, row, save, high)));
                     places.push((self.edit_default, at(x + save + gap, row, default, high)));
                 }
-                end -= gap;
             }
-            places.push((self.shown_tab(), at(edge + slim, top, inside - 2 * slim, end - top)));
+            places.push((self.shown_tab(), at(edge + slim, top, wide, end - top)));
         }
 
         // Above everything else, in the middle.
@@ -1725,9 +1779,11 @@ impl Ui {
         let titles = self.panel.rows.iter().map(|row| fonts.normal.measure(&row.title, width).0);
         let first = titles.max().unwrap_or(0) + self.alerts.switch_width() + unit(34);
         let time = fonts.normal.measure("00:00:00", width).0 + unit(18);
-        let space = self.alerts.size().0 - first;
+        let cog = fonts.normal.measure("X", width).1 + unit(22);
+        let first = first.min(self.alerts.size().0 - cog);
+        let space = self.alerts.size().0 - first - cog;
         let time = if space > time + unit(80) { time } else { 0 }; // the text matters more
-        self.alerts.set_widths(&[first, (space - time).max(0), time]);
+        self.alerts.set_widths(&[first, (space - time).max(0), time, cog]);
         let name = fonts.normal.measure("power.countermeasures", width).0 + unit(30);
         let value = fonts.normal.measure("breathable atmosphere", width).0 + unit(14);
         self.facts.set_widths(&[name, value, (self.facts.size().0 - name - value).max(unit(200))]);
@@ -1735,15 +1791,27 @@ impl Ui {
         let title = titles.max().unwrap_or(0) + self.packages.switch_width() + unit(34);
         let state = fonts.normal.measure("installed, update ready: 888 MB", width).0 + unit(14);
         self.packages.set_widths(&[title, state, (self.packages.size().0 - title - state).max(unit(200))]);
-        let widest = |text: fn(&Setting) -> String, least: i32| {
+        let rest: i32 = columns[..3].iter().sum();
+        let [title, label, value, _] = columns;
+        self.settings.set_widths(&[title, label, value, (self.settings.size().0 - rest).max(columns[3])]);
+    }
+
+    /// The columns of the settings, as wide as what is in them. The last one says what was changed.
+    fn setting_widths(&self, fonts: &Fonts, width: i32) -> [i32; 4] {
+        let unit = |size: i32| size * controls::dpi() / 96;
+        let widest = |text: &dyn Fn(&Setting) -> String| {
             let all = self.listed.iter().flat_map(|(_, all)| all.iter());
-            all.map(|setting| fonts.normal.measure(&text(setting), width).0).max().unwrap_or(0).max(least)
+            all.map(|setting| fonts.normal.measure(&text(setting), width).0).max().unwrap_or(0) + unit(26)
         };
-        let rule = widest(|setting| format!("[{}]", setting.rule), 0) + unit(34);
-        let label = widest(|setting| setting.label.clone(), 0) + unit(34);
-        let value = widest(|setting| setting.value.clone(), unit(60)) + unit(34);
-        let rest = (self.settings.size().0 - rule - label - value).max(unit(150));
-        self.settings.set_widths(&[rule, label, value, rest]);
+        [
+            widest(&|setting| setting.title.clone()),
+            widest(&|setting| setting.label.clone()),
+            widest(&|setting| changes::shown(&setting.key, &setting.value)),
+            widest(&|setting| match setting.value == setting.default {
+                true => String::new(),
+                false => format!("instead of {}", changes::shown(&setting.key, &setting.default)),
+            }),
+        ]
     }
 }
 
