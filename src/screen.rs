@@ -24,10 +24,10 @@ const MAX_TITLE: usize = 24;
 const MIN_TEXT: usize = 8; // what each alert says needs this much space for two columns
 const BETWEEN: &str = " │ "; // the columns
 
-/// The keys that do something. V only does if there is a choice of languages or voices.
+/// The keys that do something in a console. V only does if there is a choice of languages or voices.
 pub fn keys(choice: Option<&str>) -> String {
     let choice = choice.map_or(String::new(), |choice| format!("V {choice}  "));
-    format!("A alerts  +- volume  {choice}F filter  T test  B/U block  I facts  L log  P packages  R report")
+    format!("A alerts  +- volume  {choice}T test  B/U block  I facts  L log  P packages  R report")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -71,19 +71,19 @@ pub enum News {
 /// What the player wants.
 #[derive(Debug, PartialEq)]
 pub enum Order {
-    Key(char),
+    Key(char),             // of the console. Many buttons of the window stand for one
     Instead,               // the other button of the notice about an update
     Install(PathBuf),      // the .zip of another version
     Package(String, bool), // to install, or to remove
     UpdatePackages,
+    SeenPackages,
     Volume(u8),
-    Switch(String, bool),               // an alert
+    Language(String),                   // or a voice, by its title
+    Switch(String, bool),               // a group of alerts
+    SwitchRule(Name, bool),             // one of them
     Edit(Name, String, Option<String>), // a rule, what of it, and the new value or the default
     Defaults(String),                   // for all of an alert
-    Block(Name),
-    Unblock(Name),
-    Again(String, String), // a file, and what it says
-    Filter(String),
+    Again(String, String),              // a file, and what it says
     Passphrase(String),
 }
 
@@ -94,7 +94,7 @@ pub struct Told {
     pub words: String,
     pub style: Style,
     pub file: String,
-    pub by: Option<(Name, String)>, // which rule, and the title of its alert. None for a test
+    pub by: Option<(Name, String)>, // which rule, and its title with the one of its group. None for a test
 }
 
 /// What an alert can use, and what it is right now.
@@ -127,17 +127,42 @@ pub struct Trigger {
     pub style: Style,
 }
 
-/// What the panel shows about one alert.
+/// What the panel shows about one rule. Players know it as an alert.
+#[derive(Clone, Default, PartialEq)]
+pub struct RuleRow {
+    pub name: String,
+    pub title: String,
+    pub on: bool,
+}
+
+/// What the panel shows about an alert folder. Players know it as a group of alerts.
 #[derive(Clone, Default, PartialEq)]
 pub struct Row {
     pub id: String,
     pub title: String,
     pub about: String,
     pub on: bool,
-    pub blocked: Vec<String>, // its blocked rules
+    pub rules: Vec<RuleRow>, // those that can speak
     pub last: Option<Trigger>,
     pub settings: Arc<Vec<Setting>>, // what the player can change in it
     pub speaking: bool,
+}
+
+impl Row {
+    /// The rules that the player switched off.
+    pub fn off(&self) -> impl Iterator<Item = &RuleRow> {
+        self.rules.iter().filter(|rule| !rule.on)
+    }
+
+    /// Which ones are off, in short. Empty if all are on.
+    pub fn off_text(&self) -> String {
+        let mut off = self.off();
+        match (off.next(), off.count()) {
+            (None, _) => String::new(),
+            (Some(rule), 0) => format!("Off: {}", rule.title),
+            (Some(_), more) => format!("{} of {} alerts off", more + 1, self.rules.len()),
+        }
+    }
 }
 
 /// Something about an update, with the names of up to two buttons.
@@ -156,12 +181,13 @@ pub struct Panel {
     pub recording: bool, // a report of a problem
     pub volume: u8,
     pub choice: Option<&'static str>, // what V changes, if it does
+    pub voices: Vec<String>,          // what there is to choose
     pub voice: String,                // the chosen one
-    pub filter: String,               // for sounds
     pub updates: bool,                // whether it watches for new releases
     pub new_version: Option<String>,  // for a console
     pub update: Option<Notice>,       // for the window, which can also install it
     pub packages: Vec<crate::store::Row>,
+    pub unseen: bool,               // whether there are new ones that the player has not seen
     pub store: String,              // what it is doing with packages, in a line
     pub problem: Option<String>,    // something that the player should do something about
     pub passphrase: Option<String>, // why we need one, if we do
@@ -172,12 +198,8 @@ impl Panel {
     /// What the player has set, in short.
     fn settings(&self) -> String {
         let voice = self.choice.map_or(String::new(), |choice| format!("  {choice} {}", self.voice));
-        let filter = match self.filter.as_str() {
-            "" => String::new(),
-            filter => format!("  filter \"{filter}\""),
-        };
         let report = if self.recording { "RECORDING A PROBLEM, R to finish  " } else { "" };
-        format!("{report}volume {}%{voice}{filter}", self.volume)
+        format!("{report}volume {}%{voice}", self.volume)
     }
 }
 
@@ -201,6 +223,15 @@ pub fn use_window(link: Link) {
 
 pub fn has_window() -> bool {
     SCREEN.with(|screen| screen.borrow().window.is_some())
+}
+
+/// How to do something: in the window, or with a key of the console.
+pub fn way(window: &'static str, console: &'static str) -> &'static str {
+    if has_window() {
+        window
+    } else {
+        console
+    }
 }
 
 /// Switches the panel on, if the console can show one.
@@ -515,13 +546,12 @@ fn lay_out_row(row: &Row, title: usize, width: usize) -> Line {
     let time = row.last.as_ref().map_or("-", |last| &last.time);
     line.push((Style::Dim, format!("{time:8}  ")));
     let left = width - length(&line);
-    if row.on && !row.blocked.is_empty() {
-        let names = format!("[{}] blocked", row.blocked.join("], ["));
-        let fits = names.chars().map(columns).sum::<usize>() <= left;
-        line.push((Style::Warn, cut(if fits { &names } else { "blocked" }, left)));
-    } else if let Some(last) = &row.last {
+    if let Some(last) = &row.last {
         let style = if row.speaking { last.style } else { Style::Dim };
         line.push((style, cut(&last.text, left)));
+    } else if row.on {
+        let off = row.off_text();
+        line.extend((!off.is_empty()).then(|| (Style::Dim, cut(&off, left))));
     }
     line
 }
@@ -532,6 +562,11 @@ mod tests {
 
     fn row(title: &str, on: bool) -> Row {
         Row { title: title.into(), on, ..Row::default() }
+    }
+
+    fn off(names: &[&str]) -> Vec<RuleRow> {
+        let rule = |title: &&str| RuleRow { title: title.to_string(), ..RuleRow::default() };
+        names.iter().map(rule).chain([RuleRow { on: true, ..RuleRow::default() }]).collect()
     }
 
     fn panel(rows: Vec<Row>) -> Panel {
@@ -555,18 +590,17 @@ mod tests {
         assert_eq!(lines[3], "● connected  volume 50%");
         assert!(lines[4].starts_with("A alerts  +- volume") && lines[4].ends_with('…'), "{}", lines[4]); // cut to fit
         (panel.choice, panel.voice) = (Some("language"), "German".into());
-        panel.rows[0].blocked = vec!["very_low".into()];
+        panel.rows[0].last = None;
+        panel.rows[0].rules = off(&["Very low"]);
         panel.typing = Some("Number: 4".into());
         let lines = texts(&panel, (70, 30));
-        assert_eq!(lines[1], "● on   Fuel       21:43:10  [very_low] blocked");
+        assert_eq!(lines[1], "● on   Fuel       -         Off: Very low");
         assert_eq!(lines[4], "Number: 4");
         panel.typing = None;
         panel.new_version = Some("3.2.0".into());
         let lines = texts(&panel, (100, 30));
         let settings = "● connected  volume 50%  language German";
         assert_eq!(lines[2..], [settings.to_string(), keys(Some("language"))]);
-        panel.filter = "sigh".into();
-        assert_eq!(texts(&panel, (100, 30))[2], format!("{settings}  filter \"sigh\""));
     }
 
     #[test]
@@ -589,11 +623,11 @@ mod tests {
             ["Falling", "Fuel", "Law", "Suffocation", "Take-off"].map(|t| row(t, true)).into();
         let text = "No thrust. You are falling.";
         rows[0].last = Some(Trigger { time: "21:43:10".into(), text: text.into(), style: Style::Urgent });
-        rows[1].blocked = vec!["very_low".into(), "quantum_low".into()];
+        rows[1].rules = off(&["Very low", "Quantum fuel low"]);
         let panel = panel(rows);
         let expected = [
             "● on   Falling      21:43:10  No thrust. You ar… │ ● on   Suffocation  -",
-            "● on   Fuel         -         blocked            │ ● on   Take-off     -",
+            "● on   Fuel         -         2 of 3 alerts off  │ ● on   Take-off     -",
             "● on   Law          -",
         ];
         assert_eq!(texts(&panel, (100, 30))[1..4], expected);
@@ -601,7 +635,7 @@ mod tests {
         assert_eq!(
             texts(&panel, (100, 10))[1..3],
             [
-                expected[0].replace("Suffocation  -", "Fuel         -         blocked"),
+                expected[0].replace("Suffocation  -", "Fuel         -         2 of 3 alerts off"),
                 "  3 more, press A to see all".into()
             ]
         );
@@ -622,9 +656,10 @@ mod tests {
             (0..30).map(|n| row(&format!("外星人 alert number {n}"), n % 2 == 1)).collect();
         rows[1].last =
             Some(Trigger { time: "21:43:10".into(), text: "很长 ".repeat(80), style: Style::Warn });
-        rows[3].blocked = vec!["a_rule".into(); 30];
+        rows[3].rules = off(&["A rule 外 with a long name".repeat(9).as_str()]);
         let mut panel = panel(rows);
-        panel.filter = "long ".repeat(50);
+        panel.voice = "long ".repeat(50);
+        panel.choice = Some("voice");
         panel.new_version = Some("3.2.0".into());
         for typing in [None, Some("外 question? ".repeat(30) + "answer")] {
             panel.typing = typing;

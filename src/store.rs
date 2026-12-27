@@ -8,10 +8,10 @@
 
 use crate::install::{self, patiently, remove};
 use crate::patch::{self, megabytes, Patch, Progress};
-use crate::screen::{log, Style};
+use crate::screen::{log, way, Style};
 use crate::sha256::Sha256;
 use crate::update::{self, in_words, numbers};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 pub const FOLDER: &str = "packages";
 const LIST: &str = "packages.txt";
-const STAMP: &str = "version.txt"; // in the folder of a package: its version, then its title
+const STAMP: &str = "version.txt"; // in the folder of a package: its version, its title and its language, a line each
 const WORKPLACE: &str = "package-in-progress.tmp";
 const LONGEST: u32 = 1 << 20; // for the list
 const AGAIN: Duration = Duration::from_secs(10 * 60); // before it asks GitHub for the list again
@@ -33,6 +33,7 @@ pub struct Offer {
     pub name: String, // also its folder
     pub title: String,
     pub about: String,
+    pub language: String,     // which one it speaks: packages are in groups by that
     pub version: String,      // changes with what is in it
     pub size: u64,            // of the .zip
     pub sha256: String,       // of the .zip
@@ -47,6 +48,7 @@ pub struct Row {
     pub name: String,
     pub title: String,
     pub about: String,
+    pub language: String,
     pub installed: bool,
     pub state: String, // in a few words
     pub update: bool,  // whether a newer version is there
@@ -66,16 +68,23 @@ pub fn roots(home: &Path) -> Vec<PathBuf> {
 /// The packages in this folder, and their versions.
 pub fn installed(home: &Path) -> BTreeMap<String, String> {
     let folders = crate::alerts::entries(&home.join(FOLDER)).into_iter().filter(|path| path.is_dir());
-    let version = |folder: &Path| stamp(folder).0;
+    let version = |folder: &Path| stamp(folder).version;
     folders.map(|folder| (name_of(&folder), version(&folder))).collect()
 }
 
-/// The version and the title of the package in this folder, as far as it says.
-fn stamp(folder: &Path) -> (String, Option<String>) {
+/// What the package in this folder says about itself. Older ones only have a version, or no language.
+#[derive(Default)]
+struct Stamp {
+    version: String,
+    title: Option<String>,
+    language: String,
+}
+
+fn stamp(folder: &Path) -> Stamp {
     let text = fs::read_to_string(folder.join(STAMP)).unwrap_or_default();
-    let mut lines = text.lines().map(str::trim);
-    let version = lines.next().unwrap_or_default().to_string();
-    (version, lines.next().filter(|title| !title.is_empty()).map(String::from))
+    let mut lines = text.lines().map(|line| line.trim().to_string());
+    let mut next = || lines.next().unwrap_or_default();
+    Stamp { version: next(), title: Some(next()).filter(|title| !title.is_empty()), language: next() }
 }
 
 fn name_of(folder: &Path) -> String {
@@ -87,7 +96,8 @@ fn name_of(folder: &Path) -> String {
 /// ```text
 /// [german]
 /// title = German
-/// about = The narrator in German, for all alerts. Press V to change the language.
+/// about = The narrator in German, for all alerts.
+/// language = German
 /// version = 1f0c3a9e2b7d
 /// size = 83412345
 /// sha256 = 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
@@ -117,6 +127,7 @@ pub fn parse(text: &str) -> Vec<Offer> {
         Some(Offer {
             title: take("title")?,
             about: take("about").unwrap_or_default(),
+            language: take("language").unwrap_or_default(),
             version: take("version")?,
             size: take("size")?.parse().ok()?,
             sha256: take("sha256").filter(|hash| hash.len() == 64)?.to_ascii_lowercase(),
@@ -152,13 +163,16 @@ pub struct Store {
     problem: Option<String>, // why there is no list
     queue: Vec<String>,      // what to install after the job
     job: Option<Job>,
-    update_all: bool,      // once the list is there: the program was just updated
-    told: HashSet<String>, // of new versions, "name version"
+    update_all: bool,        // once the list is there: the program was just updated
+    told: HashSet<String>,   // of new versions, "name version"
+    seen: BTreeSet<String>,  // what the player has seen in the window: "name", or "name version" of an update
+    fresh: BTreeSet<String>, // what they saw for the first time since the program started
 }
 
 impl Store {
     /// `update_all` is whether the player just updated the program: then the packages too.
-    pub fn new(home: PathBuf, update_all: bool) -> Store {
+    /// `seen` is what `see` returned the last time.
+    pub fn new(home: PathBuf, update_all: bool, seen: Vec<String>) -> Store {
         let _ = patiently(|| remove(&home.join(WORKPLACE))); // from a program that was closed
         Store {
             home,
@@ -170,6 +184,8 @@ impl Store {
             job: None,
             update_all,
             told: HashSet::new(),
+            seen: seen.into_iter().collect(),
+            fresh: BTreeSet::new(),
         }
     }
 
@@ -208,11 +224,12 @@ impl Store {
             return format!("{}: {}", self.title(&job.name), job.doing);
         }
         match (&self.offers, &self.problem) {
-            (_, Some(problem)) => format!("{problem} Press P to try again."),
+            (_, Some(problem)) => format!("{problem} {} to try again.", way("Click Packages", "Press P")),
             (None, None) if self.asking.is_some() => "Asking GitHub what there is.".into(),
-            (None, None) => "Press P to see what there is.".into(),
+            (None, None) => format!("{} to see what there is.", way("Click Packages", "Press P")),
             (Some(_), None) => {
-                "Tick a package to install it, untick it to remove it. Right-click for more.".into()
+                way("Switch a package on to install it, and off to remove it. Right-click for more.", "")
+                    .into()
             }
         }
     }
@@ -225,7 +242,37 @@ impl Store {
         self.offer(name).map_or_else(|| name.to_string(), |offer| offer.title.clone())
     }
 
-    /// The packages, as the panel shows them: those that GitHub has, then those that it no longer has.
+    /// What the player could notice about this package: that it is there, or that it has an update.
+    fn novelty(&self, offer: &Offer, installed: &BTreeMap<String, String>) -> Option<String> {
+        match installed.get(&offer.name) {
+            None => Some(offer.name.clone()),
+            Some(version) if *version != offer.version => Some(format!("{} {}", offer.name, offer.version)),
+            Some(_) => None,
+        }
+    }
+
+    fn novelties(&self) -> Vec<String> {
+        let installed = installed(&self.home);
+        self.offers.iter().flatten().filter_map(|offer| self.novelty(offer, &installed)).collect()
+    }
+
+    /// Whether there is something that the player has not seen in the window yet.
+    pub fn unseen(&self) -> bool {
+        self.novelties().iter().any(|novelty| !self.seen.contains(novelty))
+    }
+
+    /// The player sees all of them now. Returns what to remember.
+    pub fn see(&mut self) -> Vec<String> {
+        for novelty in self.novelties() {
+            if self.seen.insert(novelty.clone()) {
+                self.fresh.insert(novelty);
+            }
+        }
+        self.seen.iter().cloned().collect()
+    }
+
+    /// The packages, as the panel shows them, in groups by their language: English first, and last those
+    /// that do not say which one they speak.
     pub fn rows(&self) -> Vec<Row> {
         let installed = installed(&self.home);
         let mine = numbers(env!("CARGO_PKG_VERSION")).unwrap_or_default();
@@ -244,10 +291,14 @@ impl Store {
                 None if update => format!("installed, update ready: {megabytes}"),
                 None if here.is_some() => "installed".into(),
                 None if !can_get => format!("needs version {}", in_words(offer.program)),
+                None if !self.seen.contains(&offer.name) || self.fresh.contains(&offer.name) => {
+                    format!("new, {megabytes}")
+                }
                 None => megabytes,
             };
-            let (name, title, about) = (offer.name.clone(), offer.title.clone(), offer.about.clone());
-            rows.push(Row { name, title, about, installed: here.is_some(), state, update, can_get, busy });
+            let Offer { name, title, about, language, .. } = offer.clone();
+            let installed = here.is_some();
+            rows.push(Row { name, title, about, language, installed, state, update, can_get, busy });
         }
         for name in installed.keys().filter(|name| self.offer(name).is_none()) {
             let busy = self.state(name).is_some();
@@ -256,10 +307,11 @@ impl Store {
                 Some(_) => "GitHub no longer has it. You can remove it.".into(),
                 None => String::new(),
             };
-            let title = stamp(&self.home.join(FOLDER).join(name)).1.unwrap_or_else(|| name.clone());
+            let Stamp { title, language, .. } = stamp(&self.home.join(FOLDER).join(name));
             rows.push(Row {
                 name: name.clone(),
-                title,
+                title: title.unwrap_or_else(|| name.clone()),
+                language,
                 about,
                 installed: true,
                 state,
@@ -267,6 +319,7 @@ impl Store {
                 ..Row::default()
             });
         }
+        rows.sort_by_key(|row| (row.language.is_empty(), row.language != "English", row.language.clone()));
         rows
     }
 
@@ -282,7 +335,7 @@ impl Store {
     pub fn install(&mut self, name: &str) {
         let offer = match self.offer(name).cloned() {
             Some(offer) => offer,
-            None => return log(Style::Plain, "GitHub does not have this package. Press P to look again."),
+            None => return log(Style::Plain, "GitHub does not have this package right now."),
         };
         let mine = numbers(env!("CARGO_PKG_VERSION")).unwrap_or_default();
         if offer.program > mine {
@@ -424,7 +477,11 @@ impl Store {
             news.into_iter().filter(|row| self.told.insert(format!("{} {}", row.name, row.state))).collect();
         if !news.is_empty() {
             let titles: Vec<&str> = news.iter().map(|row| row.title.as_str()).collect();
-            let text = format!("A new version of {} is out. Press P to see the packages.", titles.join(", "));
+            let text = format!(
+                "A new version of {} is out. {} to see the packages.",
+                titles.join(", "),
+                way("Click Packages", "Press P")
+            );
             log(Style::Notice, &text);
         }
     }
@@ -527,7 +584,7 @@ fn patch(home: &Path, offer: &Offer, say: &dyn Fn(String), stop: &AtomicBool) ->
 fn change_places(home: &Path, offer: &Offer, stop: &AtomicBool) -> Result<(), String> {
     let work = home.join(WORKPLACE);
     let new = work.join(&offer.name);
-    fs::write(new.join(STAMP), format!("{}\n{}\n", offer.version, offer.title))
+    fs::write(new.join(STAMP), format!("{}\n{}\n{}\n", offer.version, offer.title, offer.language))
         .map_err(|e| format!("The package cannot be saved: {e}"))?;
     if stop.load(Ordering::Relaxed) {
         return Err("Cancelled.".into());
@@ -555,9 +612,9 @@ mod tests {
     use super::*;
 
     const LIST_TEXT: &str = "# The packages\n\
-        [german]\ntitle = German\nabout = The narrator in German.\nversion = a1\nsize = 2000000\n\
+        [german]\ntitle = German\nabout = The narrator in German.\nlanguage = German\nversion = a1\nsize = 2000000\n\
         sha256 = 9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08\nprogram = 1.0.0\n\n\
-        [arrivals-german]\ntitle = Arrivals in German\nversion = b2\nsize = 10\nneeds = arrivals\n\
+        [arrivals-german]\ntitle = Arrivals in German\nlanguage = German\nversion = b2\nsize = 10\nneeds = arrivals\n\
         sha256 = 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nprogram = 99.0.0\n\
         [../evil]\ntitle = x\nversion = 1\nsize = 1\nsha256 = 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nprogram = 1.0.0\n\
         [lacking]\ntitle = no size\nversion = 1\nsha256 = 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\nprogram = 1.0.0\n";
@@ -600,11 +657,11 @@ mod tests {
     #[test]
     fn shows_what_is_here_and_what_is_new() {
         let home = folder("rows");
-        let mut store = Store::new(home.clone(), false);
+        let mut store = Store::new(home.clone(), false, Vec::new());
         fs::create_dir_all(home.join("packages/german")).unwrap();
         fs::write(home.join("packages/german/version.txt"), "old").unwrap();
         fs::create_dir_all(home.join("packages/gone")).unwrap();
-        fs::write(home.join("packages/gone/version.txt"), "x\nGone for good\n").unwrap();
+        fs::write(home.join("packages/gone/version.txt"), "x\nGone for good\nGerman Legacy\n").unwrap();
         assert_eq!(store.rows().len(), 2); // nothing known from GitHub yet
         store.offers = Some(parse(LIST_TEXT));
         let rows = store.rows();
@@ -626,6 +683,41 @@ mod tests {
         assert!(store.queue.is_empty() && home.join("packages/german").exists());
         store.remove("german");
         assert!(!home.join("packages/german").exists());
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn packages_are_in_groups_and_new_until_seen() {
+        let home = folder("groups");
+        let mut store = Store::new(home.clone(), false, Vec::new());
+        assert!(!store.unseen(), "nothing is known yet");
+        let package = |name: &str, language: &str, version: &str| {
+            let hash = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+            format!("[{name}]\ntitle = {name}\nlanguage = {language}\nversion = {version}\nsize = 2000000\nsha256 = {hash}\nprogram = 1.0.0\n")
+        };
+        let old = package("legacy", "German Legacy", "1")
+            + &package("german", "German", "1")
+            + &package("arrivals", "English", "1");
+        store.offers = Some(parse(&(old.clone() + &package("odd", "", "1"))));
+        let names = |store: &Store| store.rows().into_iter().map(|row| row.name).collect::<Vec<_>>();
+        assert_eq!(names(&store), ["arrivals", "german", "legacy", "odd"]);
+        assert!(store.unseen() && store.rows()[0].state == "new, 2 MB");
+        let seen = store.see();
+        assert!(!store.unseen() && store.rows()[0].state == "new, 2 MB", "it says so until the program ends");
+        // The next start, with one more package, and an update of one that is here.
+        fs::create_dir_all(home.join("packages/german")).unwrap();
+        fs::write(home.join("packages/german/version.txt"), "1\nGerman\nGerman\n").unwrap();
+        let mut store = Store::new(home.clone(), false, seen);
+        store.offers = Some(parse(&old));
+        assert!(!store.unseen() && store.rows()[0].state == "2 MB");
+        store.offers = Some(parse(&(old.clone() + &package("french", "French", "1"))));
+        assert!(store.unseen());
+        store.see();
+        store.offers =
+            Some(parse(&old.replace("language = German\nversion = 1", "language = German\nversion = 2")));
+        assert!(store.unseen(), "an update");
+        store.see();
+        assert!(!store.unseen());
         fs::remove_dir_all(&home).unwrap();
     }
 
@@ -657,6 +749,7 @@ mod tests {
         );
         assert!(!home.join("packages/german/gone").exists());
         assert_eq!(installed(&home)["german"], "b7");
+        assert_eq!(stamp(&home.join("packages/german")).language, "German");
         // A package with files outside its folder never gets that far.
         offer.name = "arrivals".into();
         let problem = put_in_place(&home, &offer, &zip, &|_| {}, &stop).err().unwrap();
@@ -667,7 +760,7 @@ mod tests {
     #[test]
     fn a_download_stays_in_view_until_it_ends() {
         let home = folder("job");
-        let mut store = Store::new(home.clone(), false);
+        let mut store = Store::new(home.clone(), false, Vec::new());
         store.offers = Some(parse(LIST_TEXT));
         fs::create_dir_all(home.join("packages/german")).unwrap();
         fs::write(home.join("packages/german/version.txt"), "old").unwrap();
@@ -700,7 +793,7 @@ mod tests {
     #[ignore]
     fn real_download() {
         let home = folder("real");
-        let mut store = Store::new(home.clone(), false);
+        let mut store = Store::new(home.clone(), false, Vec::new());
         store.look();
         let start = Instant::now();
         while store.offers.is_none() && start.elapsed() < Duration::from_secs(30) {

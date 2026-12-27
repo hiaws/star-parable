@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Continue'
 gh release view $tag --json tagName 2>$null | Out-Null
 $ErrorActionPreference = 'Stop'
 if ($LASTEXITCODE -ne 0) {
-    $notes = 'Packages for The Star Parable, which it installs from here: press P in its window. ' +
+    $notes = 'Packages for The Star Parable, which it installs from here: click Packages in its window. ' +
         'Not a version of the program: that is in the latest release.'
     gh release create $tag --prerelease --title 'Packages' --notes $notes
     if ($LASTEXITCODE -ne 0) { throw "The release $tag cannot be made." }

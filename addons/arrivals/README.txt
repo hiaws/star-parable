@@ -7,12 +7,13 @@ of the system ahead as soon as the game knows where it leads.
 
 Each place comes once a session, half a minute after you got there. Never in a fight, and only
 once you have made a quantum jump or gone through a jump tunnel since you spawned or woke up. The lines are in English, and in German too with the package
-"Arrivals in German": press V in the window to change the language.
+"Arrivals in German": choose the language at the top of the window.
 
 HOW TO ADD IT
 -------------
-Press P in the window of The Star Parable and tick "Arrivals". It works within two seconds,
-also while the program runs. Updates of the program leave it alone. To switch it off, select
-"Arrivals" in the window and press A. To remove it, untick it under Packages.
+Click Packages in the window of The Star Parable and switch on "Arrivals". It works within two seconds,
+also while the program runs. Updates of the program leave it alone. To keep it but
+switch it off, use its switch in the list of alert groups. To remove it, switch it off under
+Packages.
 
 If a place stays silent, alert.ini says how to teach it a name.

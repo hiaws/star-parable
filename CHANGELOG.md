@@ -1,11 +1,25 @@
 # Changes
 
-## Not released yet
+## 4.7.0
 
 - German has a new voice: the English narrator now speaks it himself. All 590 German lines are recorded anew, and nearly
   all of them reworded, so that he talks to you instead of reading to you.
-- The first German voice is still there, with its lines: get the package **German legacy**, and **Arrivals in German legacy**
-  for Arrivals, and press **V** to change to it.
+- The first German voice is still there, with its lines: get the package **German Legacy**, and **Arrivals in German
+  Legacy** for Arrivals.
+- **Language** at the top is a list of all languages and voices that you have. Packages are in groups by their language.
+- Alerts have a switch each. What was called an alert until now is an **alert group**, and under **Edit alerts**, you can
+  switch off a single alert in it.
+- **Block last alert** switches off just that alert, and it stays off until you switch it on again. Until now, it was only
+  blocked until you closed the program.
+- The console and what is known right now are together in the tab **Troubleshooting**, with **Open log** and **Record a
+  problem**.
+- **Info** tells what the program is and links to GitHub. Whether it watches for updates is there, too. That is on unless
+  you switched it off.
+- Press the left **Alt** key to see the key of every button, and press it with **Alt**, such as **Alt+B**. The letters alone
+  no longer do anything in the window. With `--console`, they still do.
+- **Packages** has a dot when there is a package or an update that you have not seen yet.
+- **Only sounds named** is gone, and so is its key **F**. If you had saved a text there, all sounds play again. Whoever
+  records a voice can still use `--test --filter TEXT`.
 
 ## 4.6.1
 

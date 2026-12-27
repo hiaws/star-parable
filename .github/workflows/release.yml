@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = 'Download **StarParable.zip**. German (Deutsch) and add-ons are in the window: press P.', '',
+          $notes = 'Download **StarParable.zip**. German (Deutsch) and add-ons are in the window, under Packages.', '',
             'See CHANGELOG.md for what is new.', '',
             "SHA-256 of StarParable.zip: $((Get-FileHash dist\StarParable.zip).Hash)"
           gh release create $env:GITHUB_REF_NAME dist/StarParable.zip --draft --verify-tag --title "The Star Parable $env:GITHUB_REF_NAME" --notes ($notes -join "`n")

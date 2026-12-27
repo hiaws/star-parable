@@ -14,7 +14,7 @@ body:
     id: report
     attributes:
       label: Report
-      description: If you can make it happen again, press R in the window of The Star Parable, let it happen, and press R once more. Read through the file, then drop it in here. It lets us play back what happened.
+      description: If you can make it happen again, click Record a problem under Troubleshooting in the window of The Star Parable, let it happen, and click Finish recording. Read through the file, then drop it in here. It lets us play back what happened.
   - type: textarea
     id: window
     attributes:

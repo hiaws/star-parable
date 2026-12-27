@@ -49,12 +49,23 @@ Left, the story: what he says, word for word. Urgent lines are red, with a bar i
 Click a line to see which alert and file it was, to play it again, or to block it. A
 right-click offers the same.
 
-Right, the alerts: the switch turns one on or off, and next to it you see what it did last.
-Click a name to see what the alert is for.
+Right, the groups of alerts: the switch turns all alerts of one on or off, and next to it you
+see what it did last. Click a name to see what it is for.
 
-Below, the console: the same in the words of a log. "Known right now" shows everything that
-alerts can use. "Copy all" copies both, for a bug report. "Hide console" leaves more room
-for the story.
+Below, "Edit alerts": the alerts of the group that you chose, each with a switch of its own,
+its limits, waits and repeats.
+"Packages": German, and add-ons such as Arrivals. Switch one on to install it, and off to
+remove it. It downloads only what you switch on. A dot says that there is something new.
+"Troubleshooting": the console, which says the same in the words of a log, and everything
+that alerts know right now. "Copy all" copies both, for a bug report. "Open log" shows why an
+alert spoke or stayed quiet.
+"Hide" leaves more room for the story.
+
+At the top, choose the language: each one that you have a package for, and voices of your own.
+"Info" is about the program, and switches off that it looks for new versions.
+
+"Block last alert" switches off what spoke last, if it has gone wild. The rest of its group
+still works. It stays off until you switch it on again under "Edit alerts".
 
 The window is dark. The sun at the top changes that, and the moon back. It remembers its look, size and
 place. If you prefer a console, start it like this:
@@ -64,35 +75,14 @@ place. If you prefer a console, start it like this:
 
 KEYS
 ----
-Everything also works with the mouse. Click the window, then:
+Press the left Alt key once, and every button shows its key. Alt with that key clicks it, such
+as Alt+B to block the last alert. Tab and the arrow keys go through everything, and Space
+switches the chosen alert on or off. Ctrl with + or - makes the text larger or smaller, and
+with 0 normal again.
 
-  A      go to the alerts. The arrow keys choose one, and Space switches it on or off
-  E      edit the chosen alert: its limits, how long he waits and how often he repeats
-         himself. Choose a line, press Enter, type a value and press Enter again
-  + -    louder and quieter. It starts at 50% of the recordings' full volume
-  V      change the language: English or German. Only there if you have the package
-         German (press P), or have added a voice of your own
-  T      play a random sound. Each one comes once before any comes again
-  F      only play sounds with a certain text in their name: type it and press Enter.
-         Empty the field and press Enter to play all again
-  B      block what spoke last, if it has gone wild. The rest of the alert still works.
-         It stays quiet until you close this program, even if the game crashes
-  U      let everything that you blocked speak again
-  I      show everything that is known right now, or the console again
-  L      open the log, which tells why an alert spoke or stayed quiet
-  N      update. Only there if a new version is out
-  P      packages: German, and add-ons such as Arrivals. Tick one to install it,
-         untick it to remove it. It downloads only what you tick
-  W      watch for updates, or stop. You can still drop a new version on
-         the window when it is off
-  D      switch between dark and light
-  Ctrl   with + or - makes the text larger or smaller, and with 0 normal again
+It remembers what you change. To set something for one run only:
 
-It remembers what you change, except for B. To set something for one run only:
-
-  .\StarParable.exe --volume 40 --filter helmet
-
-The filter never silences an alert. If it leaves no sound that fits, another one plays.
+  .\StarParable.exe --volume 40
 
 
 UPDATES
@@ -111,8 +101,9 @@ something goes wrong, everything goes back to how it was, and the bar says why.
 
 CHANGE THE ALERTS
 -----------------
-Click the cog next to an alert. A change counts at once. "Default" puts one value
-back, and "All back to default" the whole alert.
+Click the cog next to a group. The switch in front of an alert turns only that one off. Below
+it are its settings: choose one, type a value and press Enter. A change counts at once.
+"Default" puts one value back, and "All back to default" the whole group.
 
 Only what you changed is saved, in %LOCALAPPDATA%\StarParable\changes.txt, and updates keep it.
 A value is only removed if its alert works differently now, and the console tells you so.
@@ -129,14 +120,15 @@ These guides are in the docs folder and open in any text editor:
   narrator-voice.md   how to record lines with ElevenLabs that sound like the narrator, or
                       with a voice of your own
 
-Coming from Helmet Alert? Your passphrase, volume and filter carry over. Copy your sounds
+Coming from Helmet Alert? Your passphrase and volume carry over. Copy your sounds
 from my-sounds to my-alerts\suffocation.
 
 
 IF IT DOES NOT WORK
 -------------------
 An alert spoke when it should not have, or stayed quiet? If you can make it happen again,
-press R, let it happen, and press R once more. The folder with the report opens, and the page
+click "Record a problem" under Troubleshooting, let it happen, and click "Finish recording".
+The folder with the report opens, and the page
 where you can open an issue. Read through the report, then drop it into the issue and say what
 you expected to hear. If it goes wrong right at the start, start the program with --debug.
 
@@ -165,20 +157,20 @@ YOUR DATA
   of the last 30 days, which the game keeps in the logbackups folder.
 - None of that is sent anywhere.
 - It keeps a log of its own, so that you can find out why an alert spoke or stayed quiet:
-  press L. The log has what changed in the game, such as your health, ship and location,
+  click "Open log" under Troubleshooting. The log has what changed in the game, such as your health, ship and location,
   but not your name, your balance or lines of Game.log. It also has what the narrator
   said, such as what a contract paid. It is log.txt in
   %LOCALAPPDATA%\StarParable, and never grows beyond 5 MB, plus the one before,
   log-older.txt. Look through it before you give it to somebody.
-- If you press R, it records the problem in a report: what the game told about you and your
+- If you click "Record a problem", it records the problem in a report: what the game told about you and your
   ship, your alerts, the end of the log, and what the narrator said. Not your player name,
   your balance or lines of Game.log. It is in the folder reports next to the log until you
   delete it, and the program never sends it anywhere.
 - At every start and then every 15 minutes, it asks GitHub for the number of the latest
   version, and tells you if yours is older. It downloads the latest one only if you click
-  "Update now" or press N, after asking once more which one that is, and only from GitHub.
+  "Update now", after asking once more which one that is, and only from GitHub.
   GitHub sees your IP address, as with any website, and nothing about you or your game. To
-  switch the question off, click "Updates" at the top of the window, or start it once like this:
+  switch the question off, click "Info" and then "Watch for updates", or start it once like this:
     .\StarParable.exe --updates off
 - It reads the telemetry passphrase from the settings of the game, in this file next to
   Game.log, takes nothing else from it and changes nothing in it:
@@ -193,7 +185,7 @@ YOUR DATA
 CREDITS
 -------
 Voices: generated with ElevenLabs (elevenlabs.io), "Giles - Aristocratic British Narrator"
-and, in the package German legacy, "Rupert - Your Proper Gentleman".
+and, in the package German Legacy, "Rupert - Your Proper Gentleman".
 The telemetry field numbers come from the API definitions in CIG's Star Citizen SDK 5.0.4.
 See the licenses folder. Nothing from Star Citizen or The Stanley Parable is included: no
 sounds, no voices and no lines.

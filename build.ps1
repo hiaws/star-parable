@@ -53,21 +53,22 @@ Copy-Item LICENSE "$package\licenses\The Star Parable - LICENSE.txt"
 # Packages: more languages and add-ons, which not everybody wants. Each is a folder with alerts
 # in it, which the program reads along with its own. Its version changes with what is in it, and
 # its .zip has the folder at the top.
+# The language of each is the one that the window calls the voice in it: narrator-german-legacy is German Legacy.
 $staged = 'target\packages'
 if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
 New-Item -ItemType Directory $staged, 'dist\packages' -Force | Out-Null
 Remove-Item 'dist\packages\*' -Recurse -Force
 $offers = @(
-    @{ name = 'german'; needs = ''; title = 'German'
-       about = 'The narrator in German (Deutsch), for all alerts that come with the program. Press V to change the language.' }
-    @{ name = 'arrivals'; needs = ''; title = 'Arrivals'
-       about = 'When you arrive at one of 52 places in Stanton, Pyro and Nyx, the narrator tells a little of its lore. In English.' }
-    @{ name = 'arrivals-german'; needs = 'arrivals'; title = 'Arrivals in German'
-       about = 'The lines of Arrivals in German too. Press V to change the language.' }
-    @{ name = 'german-legacy'; needs = ''; title = 'German legacy'
-       about = 'The first German voice of the narrator, with the lines it had, for those who like it better. Press V to change to it.' }
-    @{ name = 'arrivals-german-legacy'; needs = 'arrivals'; title = 'Arrivals in German legacy'
-       about = 'The lines of Arrivals with the first German voice of the narrator. Press V to change to it.' }
+    @{ name = 'arrivals'; needs = ''; language = 'English'; title = 'Arrivals'
+       about = 'When you arrive at one of 52 places in Stanton, Pyro and Nyx, the narrator tells a little of its lore.' }
+    @{ name = 'german'; needs = ''; language = 'German'; title = 'German'
+       about = 'The narrator in German (Deutsch), for all alerts that come with the program. Choose German as the language.' }
+    @{ name = 'arrivals-german'; needs = 'arrivals'; language = 'German'; title = 'Arrivals in German'
+       about = 'The lines of Arrivals in German too. Choose German as the language.' }
+    @{ name = 'german-legacy'; needs = ''; language = 'German Legacy'; title = 'German Legacy'
+       about = 'The first German voice of the narrator, with the lines it had, for those who like it better. Choose German Legacy as the language.' }
+    @{ name = 'arrivals-german-legacy'; needs = 'arrivals'; language = 'German Legacy'; title = 'Arrivals in German Legacy'
+       about = 'The lines of Arrivals with the first German voice of the narrator. Choose German Legacy as the language.' }
 )
 foreach ($alert in Get-ChildItem "$package\alerts" -Directory) {
     foreach ($voice in 'german', 'german-legacy') {
@@ -110,8 +111,8 @@ foreach ($offer in $offers) {
     Move-Item $folder "$staged\zip-$($offer.name)\$($offer.name)"
     Compress-Archive "$staged\zip-$($offer.name)\$($offer.name)" $zip -Force
     Move-Item "$staged\zip-$($offer.name)\$($offer.name)" $folder
-    [IO.File]::WriteAllText("$PSScriptRoot\$folder\version.txt", "$($offer.version)`n$($offer.title)`n") # as the program writes it
-    $list += '', "[$($offer.name)]", "title = $($offer.title)", "about = $($offer.about)",
+    [IO.File]::WriteAllText("$PSScriptRoot\$folder\version.txt", "$($offer.version)`n$($offer.title)`n$($offer.language)`n") # as the program writes it
+    $list += '', "[$($offer.name)]", "title = $($offer.title)", "about = $($offer.about)", "language = $($offer.language)",
         "version = $($offer.version)", "size = $((Get-Item $zip).Length)",
         "sha256 = $((Get-FileHash $zip).Hash.ToLower())", "list = $(Get-ListHash $zip)", "program = $version"
     if ($offer.needs) { $list += "needs = $($offer.needs)" }

@@ -1,11 +1,14 @@
-//! The window: the story as the narrator tells it, the alerts next to it, and below them the
-//! console, which says the same in the words of a log.
+//! The window: the story as the narrator tells it, the groups of alerts next to it, and below them what
+//! can be done with these: edit them, get packages, and find out what is wrong.
+//!
+//! What players know as a group of alerts is an `Alert` in the code, a folder with an alert.ini, and what they
+//! know as an alert is one `Rule` in it.
 //!
 //! It runs in the first thread, and the rest of the program in another one, so that neither
 //! waits for the other. See `Link` in screen.rs for how they talk.
 
 use crate::changes::{self, Setting};
-use crate::controls::{self, Area, Color, Column, Control, Event, Font, Ink, Look, Rect};
+use crate::controls::{self, plain, Area, Color, Column, Control, Event, Font, Ink, Look, Rect, DOT};
 use crate::engine::Name;
 use crate::screen::{Known, Link, News, Order, Panel, Row, Style, Told};
 use crate::{settings, win};
@@ -21,11 +24,13 @@ const CONSOLE_SIZE: f64 = 10.0;
 const FONT: &str = "Segoe UI";
 const FONT_SIZE: f64 = 10.0;
 const ICONS: &str = "Segoe MDL2 Assets"; // part of Windows 10 and 11
-const SUN: &str = "\u{E706} (D)"; // light mode, and the moon dark mode
-const MOON: &str = "\u{E708} (D)";
+const SUN: &str = "\u{E706}(&D)"; // light mode, and the moon dark mode
+const MOON: &str = "\u{E708}(&D)";
 const COG: &str = "\u{E713}"; // edits an alert
 const ZOOMS: [i32; 9] = [80, 90, 100, 110, 125, 150, 175, 200, 250]; // percent
-const REPORT: &str = "Record a problem (R)";
+const REPORT: &str = "&Record a problem";
+const MORE: &str = "More languages..."; // the last one in the list of languages
+const PROJECT: &str = "https://github.com/hiaws/star-parable";
 const HINT: Duration = Duration::from_secs(60); // so long, the packages stand out at the start
 const NORMAL: usize = 2;
 const SIZE: (i32, i32) = (1200, 880); // at first, on a screen of normal resolution
@@ -40,11 +45,24 @@ const RELEASE: &str = concat!(env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_
 /// What is new in which release. The player sees it once, at the first start of that one or a hotfix
 /// for it. A test checks that it is about this release.
 const WHATS_NEW: (&str, &str, &str) = (
-    "4.6",
-    "New: tell the narrator when to speak",
-    "You can now edit every alert. Click the cog next to one, and you see its limits, how long he \
-     waits and how often he repeats himself. A change counts at once, and updates keep it.",
+    "4.7",
+    "New: a German voice you may recognize",
+    "The narrator now speaks German himself, and his first German voice is still there as German Legacy. Both \
+     are packages, and once you have one, you choose it at the top. The window is tidier, too: you can switch \
+     off single alerts under Edit alerts, and the left Alt key shows the key of every button.",
 );
+
+/// About the program, for everybody who wonders what this is.
+const ABOUT: &str = "\
+A narrator for Star Citizen, who tells your story while you play, and speaks up before it ends early. He only reads \
+what the game tells this PC, and never presses a key.
+
+This is a free fan project with open source code (MIT license). It has nothing to do with the makers of the game. \
+Ideas, problems and new alerts are welcome on GitHub.
+
+Press the left Alt key to see the key of every button.
+
+If it watches for updates, it asks GitHub for a new version every 15 minutes. It never installs one by itself.";
 
 /// Opens the window, and starts `work` in another thread. Returns when the program ends.
 pub fn open(name: &'static str, work: impl FnOnce(Link) + Send + 'static) {
@@ -73,7 +91,7 @@ pub fn open(name: &'static str, work: impl FnOnce(Link) + Send + 'static) {
     });
     let dpi = controls::dpi();
     controls::set_smallest(SMALLEST.0 * dpi / 96, SMALLEST.1 * dpi / 96);
-    let first = if ui.whats_new.shown { ui.whats_new.edit } else { ui.story };
+    let first = if ui.whats_new.shown { ui.show_new } else { ui.story };
     controls::on_event(move |event| ui.handle(event));
     controls::show(saved.place, (SIZE.0 * dpi / 96, SIZE.1 * dpi / 96));
     first.focus();
@@ -90,7 +108,7 @@ struct Saved {
     place: Option<(Rect, bool)>, // and whether it filled the screen
     zoom: usize,
     light: bool,
-    folded: bool, // the console
+    folded: bool, // what is below the tabs
 }
 
 impl Default for Saved {
@@ -266,10 +284,9 @@ enum Part {
 /// What is shown below the alerts.
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
-    Console,
-    Facts,
-    Packages,
     Edit,
+    Packages,
+    Trouble,
 }
 
 struct Fonts {
@@ -288,18 +305,48 @@ struct Bar {
     other: Option<Control>,
 }
 
-/// What is new in this release, on top of everything else.
-struct WhatsNew {
+/// A text with buttons, on top of everything else.
+struct Overlay {
     title: Control,
     text: Control,
-    edit: Control,
-    close: Control,
+    buttons: Vec<Control>,
     card: Control, // behind them
     shown: bool,
 }
 
-/// One setting of one alert, and its value: what the field is for.
-type Edited = (String, Setting);
+/// A row in the editor: one alert, by its place in the group, or one of its settings.
+#[derive(Clone, Debug, PartialEq)]
+enum Line {
+    Alert(Setting), // the first one of it, for what it says about the alert
+    Setting(Setting),
+}
+
+impl Line {
+    fn of(settings: &[Setting]) -> Vec<Line> {
+        let mut lines = Vec::new();
+        for (number, setting) in settings.iter().enumerate() {
+            if number == 0 || settings[number - 1].rule != setting.rule {
+                lines.push(Line::Alert(setting.clone()));
+            }
+            lines.push(Line::Setting(setting.clone()));
+        }
+        lines
+    }
+
+    fn setting(&self) -> &Setting {
+        match self {
+            Line::Alert(setting) | Line::Setting(setting) => setting,
+        }
+    }
+}
+
+/// The settings of a group of alerts, by its id.
+#[derive(Default)]
+struct Listed {
+    id: String,
+    settings: Arc<Vec<Setting>>,
+    lines: Vec<Line>,
+}
 
 struct Ui {
     name: &'static str,
@@ -312,20 +359,23 @@ struct Ui {
     dpi: i32,     // of the screen that the fonts are for
     zoomed: bool, // the pages, too
     light: bool,
-    folded: bool, // only the tabs of the console can be seen
+    folded: bool, // only the tabs can be seen
 
-    whats_new: WhatsNew,
+    whats_new: Overlay,
+    show_new: Control,
+    close_new: Control,
+    about_us: Overlay,
+    github: Control,
+    updates: Control, // whether it watches for new releases
+    close_about: Control,
     status: Control,
     volume_text: Control,
     volume: Control,
-    filter_label: Control,
-    filter: Control,
     language: Control,
-    updates: Control, // whether it watches for new releases
+    info: Control,
     theme: Control,
     test: Control,
     block_last: Control,
-    unblock_all: Control,
     version: Bar,
     problem: Bar,
     question: Bar,
@@ -338,22 +388,24 @@ struct Ui {
     alerts_title: Control,
     alerts: Control,
     about: Control,
-    unblock: Control,
-    console_tab: Control,
-    facts_tab: Control,
-    packages_tab: Control,
+    all_on: Control, // every alert in this group
     edit_tab: Control,
+    packages_tab: Control,
+    trouble_tab: Control,
     copy: Control,
+    open_log: Control,
     report: Control, // records what goes wrong
     update_packages: Control,
-    all_default: Control, // everything in this alert
+    all_default: Control, // everything in this group
     fold: Control,
+    console_title: Control,
     console: Control,
+    facts_title: Control,
     facts: Control,
     store: Control, // what it is doing with packages
     packages: Control,
-    settings: Control,   // of the chosen alert
-    edit_title: Control, // of the chosen setting, and all about it
+    settings: Control,   // of the chosen group
+    edit_title: Control, // of the chosen alert or setting, and all about it
     edit_text: Control,
     edit_field: Control,
     edit_save: Control,
@@ -365,11 +417,12 @@ struct Ui {
     log: Vec<(Style, String, String, Range)>,
     chosen: Option<usize>, // a line of the story
     tab: Tab,
-    dismissed: Option<String>,                   // a problem that the player has seen
-    hint: Option<Instant>,                       // since when the packages stand out
-    listed: Option<(String, Arc<Vec<Setting>>)>, // the settings in the list, and of which alert
-    edited: Option<Edited>,
-    mistake: Option<String>, // in what the player typed there
+    dismissed: Option<String>, // a problem that the player has seen
+    hint: Option<Instant>,     // since when the packages stand out
+    warned: bool,              // whether the console has a warning that the player has not seen
+    listed: Listed,
+    edited: Option<(String, Line)>, // the chosen line, and of which group
+    mistake: Option<String>,        // in what the player typed there
 }
 
 impl Ui {
@@ -380,6 +433,25 @@ impl Ui {
         let cog = Column { icon: Some(COG), ..name_of };
         let (more, time) =
             (Column { faint: true, ..name_of }, Column { faint: true, right: true, ..name_of });
+        // What is on top of the others comes first.
+        let (new_title, new_text) = (text(WHATS_NEW.1), text(WHATS_NEW.2));
+        let (show_new, close_new) = (button("Sho&w me"), button("&Got it"));
+        let whats_new = Overlay {
+            title: new_title,
+            text: new_text,
+            buttons: vec![show_new, close_new],
+            card: card(),
+            shown: false,
+        };
+        let (about_title, about_text) = (text(name), text(ABOUT));
+        let (github, updates, close_about) = (button("Open &GitHub"), button(""), button("&Close"));
+        let about_us = Overlay {
+            title: about_title,
+            text: about_text,
+            buttons: vec![github, updates, close_about],
+            card: card(),
+            shown: false,
+        };
         Ui {
             name,
             window,
@@ -392,66 +464,65 @@ impl Ui {
             zoomed: false,
             light: false,
             folded: false,
-            whats_new: WhatsNew {
-                title: text(WHATS_NEW.1),
-                text: text(WHATS_NEW.2),
-                edit: button("Show me"),
-                close: button("Got it"),
-                card: card(),
-                shown: false,
-            },
+            whats_new,
+            show_new,
+            close_new,
+            about_us,
+            github,
+            updates,
+            close_about,
             status: text(""),
-            volume_text: text("Volume"),
+            volume_text: label("&Volume"),
             volume: slider(5),
-            filter_label: label("Only sounds named (F)"),
-            filter: field(false),
             language: button(""),
-            updates: button(""),
+            info: button("&Info"),
             theme: button(""),
             version: Bar { text: text(""), field: None, button: button(""), other: Some(button("")) },
-            problem: Bar { text: text(""), field: None, button: button("Dismiss"), other: None },
+            problem: Bar { text: text(""), field: None, button: button("Dis&miss"), other: None },
             question: Bar { text: text(""), field: Some(field(true)), button: button("Save"), other: None },
             story_title: label("The story so far"),
-            test: button("Test a line (T)"),
-            block_last: button("Block last alert (B)"),
+            test: button("&Test a line"),
+            block_last: button("&Block last alert"),
             story: page(),
             detail: text(""),
-            again: button("Play again"),
-            block: button("Block this"),
+            again: button("Pla&y again"),
+            block: button(""),
             close_detail: button("Close"),
-            alerts_title: label("Alerts (A)"),
-            unblock_all: button("Unblock all (U)"),
+            alerts_title: label("&Alert groups"),
             alerts: list(&[name_of, more, time, cog], true),
             about: text(""),
-            unblock: button("Let it speak again"),
-            console_tab: button("Console"),
-            facts_tab: button("Known right now (I)"),
-            packages_tab: button("Packages (P)"),
-            edit_tab: button("Edit alerts (E)"),
-            copy: button("Copy all"),
+            all_on: button("S&witch all on"),
+            edit_tab: button("&Edit alerts"),
+            packages_tab: button("&Packages"),
+            trouble_tab: button("Tr&oubleshooting"),
+            copy: button("&Copy all"),
+            open_log: button("Open lo&g"),
             report: button(REPORT),
-            update_packages: button("Update all"),
-            all_default: button("All back to default"),
+            update_packages: button("&Update all"),
+            all_default: button("All back to defa&ult"),
             fold: button(""),
+            console_title: label("Console"),
             console: page(),
+            facts_title: label("Known right now"),
             facts: list(&[name_of, name_of, more], false),
             store: text(""),
-            packages: list(&[name_of, more, more], true),
-            settings: list(&[name_of, name_of, name_of, more], false),
+            packages: list(&[name_of, more, more, more], true),
+            settings: list(&[name_of, name_of, more], true),
             edit_title: text(""),
             edit_text: text(""),
             edit_field: field(false),
-            edit_save: button("Save"),
-            edit_default: button("Default"),
+            edit_save: button("&Save"),
+            edit_default: button("De&fault"),
             panel: Panel::default(),
             known: Vec::new(),
             parts: Vec::new(),
             log: Vec::new(),
             chosen: None,
-            tab: Tab::Console,
+            tab: Tab::Edit,
             dismissed: None,
             hint: Some(Instant::now()),
-            listed: None,
+            warned: false,
+            listed: Listed::default(),
             edited: None,
             mistake: None,
         }
@@ -484,6 +555,11 @@ impl Ui {
                     self.order(Order::Package(row.name.clone(), on));
                 }
             }
+            Event::Check(list, row, on) if list == self.settings => {
+                if let Some(Line::Alert(Setting { rule, .. })) = self.listed.lines.get(row) {
+                    self.order(Order::SwitchRule((self.listed.id.clone(), rule.clone()), on));
+                }
+            }
             Event::Check(_, row, on) => {
                 if let Some(row) = self.panel.rows.get(row) {
                     self.order(Order::Switch(row.id.clone(), on));
@@ -505,14 +581,10 @@ impl Ui {
                 self.show_tab(Tab::Edit);
             }
             Event::Menu(control, place) => self.open_menu(control, place),
-            Event::Key(key) => self.key(key),
             Event::Enter(field) => {
-                if field == self.filter {
-                    self.order(Order::Filter(self.filter.text()));
-                    self.story.focus();
-                } else if field == self.edit_field {
+                if field == self.edit_field {
                     self.save_setting();
-                } else if field == self.settings {
+                } else if field == self.settings && self.setting().is_some() {
                     self.edit_field.focus();
                     self.edit_field.select_all();
                 } else if self.question.field == Some(field) {
@@ -520,11 +592,10 @@ impl Ui {
                 }
             }
             Event::Escape => {
-                if self.whats_new.shown {
+                if self.about_us.shown {
+                    self.close_about_us();
+                } else if self.whats_new.shown {
                     self.close_whats_new();
-                } else if self.filter.has_focus() {
-                    self.filter.set_text(&self.panel.filter);
-                    self.story.focus();
                 } else if self.edit_field.has_focus() {
                     self.edited = None; // so that the value comes back
                     self.show_settings();
@@ -575,39 +646,25 @@ impl Ui {
         let _ = self.orders.send(order);
     }
 
-    /// The same keys as in the console. Those that only show something are done here.
-    fn key(&mut self, key: char) {
-        match key.to_ascii_lowercase() {
-            'a' => {
-                self.choose_alert();
-                self.alerts.focus();
-            }
-            'f' => {
-                self.filter.focus();
-                self.filter.select_all();
-            }
-            'i' => self.show_tab(if self.tab == Tab::Facts { Tab::Console } else { Tab::Facts }),
-            'e' => self.show_tab(if self.tab == Tab::Edit { Tab::Console } else { Tab::Edit }),
-            'p' => {
-                self.show_tab(if self.tab == Tab::Packages { Tab::Console } else { Tab::Packages });
-                self.order(Order::Key('p')); // to ask GitHub what there is
-            }
-            'd' if !controls::high_contrast() => self.change_theme(),
-            key => self.order(Order::Key(key)),
-        }
-    }
-
     fn click(&mut self, button: Control) {
         if button == self.language {
-            self.order(Order::Key('v'));
+            self.choose_language();
+        } else if button == self.info {
+            self.about_us.shown = true;
+            self.lay_out();
+            self.close_about.focus();
+        } else if button == self.github {
+            if !win::open_page(PROJECT) {
+                self.add_log(Style::Warn, "Windows could not open GitHub in a browser.", "");
+            }
+        } else if button == self.close_about {
+            self.close_about_us();
         } else if button == self.updates {
             self.order(Order::Key('w'));
         } else if button == self.test {
             self.order(Order::Key('t'));
         } else if button == self.block_last {
             self.order(Order::Key('b'));
-        } else if button == self.unblock_all {
-            self.order(Order::Key('u'));
         } else if button == self.version.button {
             self.order(Order::Key('n'));
         } else if self.version.other == Some(button) {
@@ -623,24 +680,22 @@ impl Ui {
             self.block_chosen();
         } else if button == self.close_detail {
             self.choose(None, self.story);
-        } else if button == self.unblock {
-            let row = self.alerts.row().and_then(|row| self.panel.rows.get(row));
-            for rule in row.map_or(&[][..], |row| &row.blocked) {
-                self.order(Order::Unblock((row.map_or(String::new(), |row| row.id.clone()), rule.clone())));
+        } else if button == self.all_on {
+            if let Some(row) = self.alerts.row().and_then(|row| self.panel.rows.get(row)) {
+                row.off().for_each(|rule| {
+                    self.order(Order::SwitchRule((row.id.clone(), rule.name.clone()), true));
+                });
             }
-        } else if button == self.console_tab {
-            self.show_tab(Tab::Console);
-        } else if button == self.facts_tab {
-            self.show_tab(Tab::Facts);
+        } else if button == self.trouble_tab {
+            self.show_tab(Tab::Trouble);
         } else if button == self.packages_tab {
-            self.show_tab(Tab::Packages);
-            self.order(Order::Key('p'));
+            self.show_packages_tab();
         } else if button == self.edit_tab {
             self.show_tab(Tab::Edit);
-        } else if button == self.whats_new.edit {
+        } else if button == self.show_new {
             self.close_whats_new();
-            self.show_tab(Tab::Edit);
-        } else if button == self.whats_new.close {
+            self.show_packages_tab();
+        } else if button == self.close_new {
             self.close_whats_new();
         } else if button == self.edit_save {
             self.save_setting();
@@ -652,6 +707,8 @@ impl Ui {
             self.order(Order::UpdatePackages);
         } else if button == self.copy {
             self.copy_all();
+        } else if button == self.open_log {
+            self.order(Order::Key('l'));
         } else if button == self.report {
             self.order(Order::Key('r'));
         } else if button == self.theme {
@@ -669,19 +726,40 @@ impl Ui {
         self.lay_out();
     }
 
-    /// There is always something to see once the player goes to the alerts.
-    fn choose_alert(&mut self) {
-        if self.alerts.row().is_none() {
-            self.alerts.choose_row(0);
-            self.show_about();
-            self.show_settings();
-            self.lay_out();
+    fn close_about_us(&mut self) {
+        self.about_us.shown = false;
+        self.lay_out();
+        self.info.focus();
+    }
+
+    /// The languages that are here, and the way to more of them.
+    fn choose_language(&mut self) {
+        let voices = self.panel.voices.clone();
+        let items: Vec<&str> = voices.iter().map(String::as_str).chain([MORE]).collect();
+        let now = voices.iter().position(|voice| *voice == self.panel.voice);
+        match controls::menu(&items, now, self.language.below()) {
+            Some(item) if item < voices.len() => self.order(Order::Language(voices[item].clone())),
+            Some(_) => self.show_packages_tab(),
+            None => {}
+        }
+    }
+
+    fn show_packages_tab(&mut self) {
+        self.show_tab(Tab::Packages);
+        self.order(Order::Key('p')); // to ask GitHub what there is
+    }
+
+    /// The chosen setting in the editor, and of which group. None if it is an alert.
+    fn setting(&self) -> Option<(&String, &Setting)> {
+        match &self.edited {
+            Some((id, Line::Setting(setting))) => Some((id, setting)),
+            _ => None,
         }
     }
 
     /// Takes over what the player typed for a setting, or says what is wrong with it.
     fn save_setting(&mut self) {
-        if let Some((id, Setting { rule, key, .. })) = &self.edited {
+        if let Some((id, Setting { rule, key, .. })) = self.setting() {
             match changes::check(key, &self.edit_field.text()) {
                 Ok(value) => {
                     self.order(Order::Edit((id.clone(), rule.clone()), key.clone(), Some(value.clone())));
@@ -698,7 +776,7 @@ impl Ui {
 
     /// The default for the setting in the field.
     fn put_back(&mut self) {
-        if let Some((id, Setting { rule, key, default, .. })) = &self.edited {
+        if let Some((id, Setting { rule, key, default, .. })) = self.setting() {
             self.order(Order::Edit((id.clone(), rule.clone()), key.clone(), None));
             self.edit_field.set_text(default);
             self.mistake = None;
@@ -708,9 +786,7 @@ impl Ui {
     }
 
     fn put_all_back(&self) {
-        if let Some((id, _)) = &self.listed {
-            self.order(Order::Defaults(id.clone()));
-        }
+        self.order(Order::Defaults(self.listed.id.clone()));
     }
 
     fn save_passphrase(&mut self) {
@@ -733,28 +809,43 @@ impl Ui {
                     (false, false) => items.push(("Install", true)),
                 }
                 let names: Vec<&str> = items.iter().map(|(name, _)| *name).collect();
-                if let Some(item) = controls::menu(&names, place) {
+                if let Some(item) = controls::menu(&names, None, place) {
                     self.order(Order::Package(row.name.clone(), items[item].1));
                 }
             }
         } else if control == self.settings {
-            if self.edited.is_some() {
-                match controls::menu(&["Back to default", "All back to default"], place) {
-                    Some(0) => self.put_back(),
-                    Some(_) => self.put_all_back(),
-                    None => {}
+            let chosen = self.edited.as_ref().map(|(id, line)| (id, line, self.is_on(id, line)));
+            match chosen {
+                Some((id, Line::Alert(Setting { rule, .. }), Some(on))) => {
+                    let switch = if on { "Switch it off" } else { "Switch it on" };
+                    match controls::menu(&[switch, "All back to default"], None, place) {
+                        Some(0) => self.order(Order::SwitchRule((id.clone(), rule.clone()), !on)),
+                        Some(_) => self.put_all_back(),
+                        None => {}
+                    }
                 }
+                Some((_, Line::Setting(_), _)) => {
+                    match controls::menu(&["Back to default", "All back to default"], None, place) {
+                        Some(0) => self.put_back(),
+                        Some(_) => self.put_all_back(),
+                        None => {}
+                    }
+                }
+                _ => {}
             }
         } else if control == self.alerts {
             if let Some(row) = self.alerts.row().and_then(|row| self.panel.rows.get(row)) {
                 let mut items = vec![format!("Switch {} {}", row.title, if row.on { "off" } else { "on" })];
                 items.push("Edit".into());
-                items.extend(row.blocked.iter().map(|rule| format!("Let [{rule}] speak again")));
+                let off: Vec<_> = row.off().collect();
+                items.extend(off.iter().map(|rule| format!("Switch \"{}\" on", rule.title)));
                 let items: Vec<&str> = items.iter().map(String::as_str).collect();
-                match controls::menu(&items, place) {
+                match controls::menu(&items, None, place) {
                     Some(0) => self.order(Order::Switch(row.id.clone(), !row.on)),
                     Some(1) => self.show_tab(Tab::Edit),
-                    Some(item) => self.order(Order::Unblock((row.id.clone(), row.blocked[item - 2].clone()))),
+                    Some(item) => {
+                        self.order(Order::SwitchRule((row.id.clone(), off[item - 2].name.clone()), true));
+                    }
                     None => {}
                 }
             }
@@ -768,10 +859,10 @@ impl Ui {
             if let Some(Part::Told(told, ..)) = self.chosen.map(|chosen| &self.parts[chosen]) {
                 items.push("Play again");
                 if let Some((name, _)) = &told.by {
-                    items.push(if self.is_blocked(name) { "Let it speak again" } else { "Block this" });
+                    items.push(if self.is_off(name) { "Unblock this alert" } else { "Block this alert" });
                 }
             }
-            match controls::menu(&items, place) {
+            match controls::menu(&items, None, place) {
                 Some(0) if start != end => control.copy_selection(),
                 Some(0) => match self.chosen.map(|chosen| &self.parts[chosen]) {
                     Some(Part::Told(told, ..)) => {
@@ -837,6 +928,12 @@ impl Ui {
     }
 
     fn add_log(&mut self, style: Style, text: &str, detail: &str) {
+        // An alert has its file as a detail, and is in the story.
+        if style == Style::Warn && detail.is_empty() && !self.warned && !self.is_shown(Tab::Trouble) {
+            self.warned = true;
+            self.name_tabs();
+            self.lay_out();
+        }
         let (text, detail) = (clean(text), clean(detail));
         let range = self.write_log(style, &text, &detail);
         self.log.push((style, text, detail, range));
@@ -884,19 +981,20 @@ impl Ui {
         let panel = &self.panel;
         let status = if panel.connected { "● Connected" } else { "○ Waiting for the game" };
         self.status
-            .set_text(&format!("{status}{}", if panel.recording { ", recording a problem (R)" } else { "" }));
-        self.report.set_text(if panel.recording { "Finish recording (R)" } else { REPORT });
+            .set_text(&format!("{status}{}", if panel.recording { ", recording a problem" } else { "" }));
+        self.report.set_text(if panel.recording { "Finish &recording" } else { REPORT });
         let volume = match panel.volume {
-            0 => "Silent".into(),
-            volume => format!("Volume {volume}%"),
+            0 => "&Volume off".into(),
+            volume => format!("&Volume {volume}%"),
         };
         self.volume_text.set_text(&volume);
         self.volume.set_position(panel.volume.into());
-        let choice = if panel.choice == Some("voice") { "Voice" } else { "Language" };
-        self.language.set_text(&format!("{choice}: {} (V)", panel.voice));
-        if !self.filter.has_focus() {
-            self.filter.set_text(&panel.filter);
-        }
+        self.language.set_text(&format!("&Language: {} \u{25be}", plain(&panel.voice)));
+        self.updates.set_text(if panel.updates {
+            "&Watch for updates: On"
+        } else {
+            "&Watch for updates: Off"
+        });
         if let Some(update) = &panel.update {
             self.version.text.set_text(&update.text);
             self.version.button.set_text(update.press.unwrap_or_default());
@@ -913,9 +1011,17 @@ impl Ui {
                 self.alerts.set_cell(number, 2, row.last.as_ref().map_or("", |last| &last.time));
                 self.alerts.set_cell(number, 3, "Edit"); // read out instead of the cog
             }
-            self.alerts.set_checked(number, row.on);
+            self.alerts.set_checked(number, Some(row.on));
+        }
+        if self.alerts.row().is_none() && !panel.rows.is_empty() {
+            self.alerts.choose_row(0); // so that there is something to edit
         }
         self.show_packages(&before.packages);
+        if self.panel.unseen && self.is_shown(Tab::Packages) {
+            self.panel.unseen = false;
+            self.order(Order::SeenPackages);
+        }
+        self.name_tabs();
         self.show_settings();
         let panel = &self.panel;
         let asks = before.passphrase.is_none() && panel.passphrase.is_some();
@@ -925,7 +1031,7 @@ impl Ui {
         self.show_detail();
         self.lay_out();
         // Not while the player is typing something else: that would end up in here.
-        if let Some(field) = self.question.field.filter(|_| asks && !self.filter.has_focus()) {
+        if let Some(field) = self.question.field.filter(|_| asks && !self.edit_field.has_focus()) {
             field.focus();
         }
     }
@@ -943,7 +1049,6 @@ impl Ui {
         for (number, row) in self.panel.rows.iter().enumerate() {
             let color = match &row.last {
                 _ if !row.on => Some(self.colors.faint),
-                _ if !row.blocked.is_empty() => Some(self.colors.warn),
                 Some(last) if row.speaking => Some(self.colors.on_paper(last.style)),
                 _ => None,
             };
@@ -951,13 +1056,16 @@ impl Ui {
         }
     }
 
-    /// What the chosen alert is for, below the list.
+    /// What the chosen group is for, below the list.
     fn show_about(&self) {
         let row = self.alerts.row().and_then(|row| self.panel.rows.get(row));
         let text = match row {
-            Some(row) if row.blocked.is_empty() => row.about.clone(),
-            Some(row) => format!("{} Blocked: [{}].", row.about, row.blocked.join("], [")),
-            None => "Click an alert to see what it is for.".into(),
+            Some(row) => {
+                let off: Vec<&str> = row.off().map(|rule| rule.title.as_str()).collect();
+                let off = if off.is_empty() { String::new() } else { format!(" Off: {}.", off.join(", ")) };
+                format!("{}{off}", row.about)
+            }
+            None => "Click a group of alerts to see what it is for.".into(),
         };
         self.about.set_text(&text);
     }
@@ -981,47 +1089,60 @@ impl Ui {
         }
     }
 
-    /// The settings of the chosen alert, and the chosen one of them in the field. What the player is
-    /// typing there stays, unless it is for something else now.
+    /// The alerts of the chosen group with their settings, and the chosen one of them next to that. What the
+    /// player is typing there stays, unless it is for something else now.
     fn show_settings(&mut self) {
         let row = self.alerts.row().and_then(|row| self.panel.rows.get(row));
-        let new = row.map(|row| (row.id.clone(), row.settings.clone()));
-        if new != self.listed {
-            let (id, all) = new.clone().unwrap_or_default();
-            let same = |(old, before): &(String, Arc<Vec<Setting>>)| *old == id && before.len() == all.len();
-            let same = self.listed.as_ref().map_or(false, same);
-            self.settings.set_rows(all.len());
-            for (number, setting) in all.iter().enumerate() {
-                let changed = setting.value != setting.default;
-                let shown = |value: &str| changes::shown(&setting.key, value);
-                let default =
-                    if changed { format!("instead of {}", shown(&setting.default)) } else { String::new() };
-                // The name of a rule is only in its first line.
-                let first = number == 0 || all[number - 1].rule != setting.rule;
-                let title = if first { setting.title.as_str() } else { "" };
-                let cells = [title, &setting.label, &shown(&setting.value), &default];
+        let (id, settings) = row.map(|row| (row.id.clone(), row.settings.clone())).unwrap_or_default();
+        if (&id, &settings) != (&self.listed.id, &self.listed.settings) {
+            let lines = Line::of(&settings);
+            let same = self.listed.id == id && self.listed.lines.len() == lines.len();
+            self.settings.set_rows(lines.len());
+            for (number, line) in lines.iter().enumerate() {
+                let cells = match line {
+                    Line::Alert(setting) => [setting.title.clone(), String::new(), String::new()],
+                    Line::Setting(Setting { key, label, value, default, .. }) => {
+                        let shown = |value: &str| changes::shown(key, value);
+                        let changed = value != default;
+                        let before = changed.then(|| format!("instead of {}", shown(default)));
+                        [label.clone(), shown(value), before.unwrap_or_default()]
+                    }
+                };
                 cells.iter().enumerate().for_each(|(at, text)| self.settings.set_cell(number, at, text));
             }
-            if !same && !all.is_empty() {
+            if !same && !lines.is_empty() {
                 self.settings.choose_row(0);
             }
-            self.listed = new;
-            self.color_settings();
+            self.listed = Listed { id, settings, lines };
         }
-        let chosen = self.listed.as_ref().and_then(|(id, all)| Some((id, all.get(self.settings.row()?)?)));
-        let edited = chosen.map(|(id, setting)| (id.clone(), setting.clone()));
+        for (number, line) in self.listed.lines.iter().enumerate() {
+            let switch = if let Line::Alert(_) = line { self.is_on(&self.listed.id, line) } else { None };
+            self.settings.set_checked(number, switch);
+        }
+        self.color_settings();
+        let line = self.settings.row().and_then(|row| self.listed.lines.get(row));
+        let edited = line.map(|line| (self.listed.id.clone(), line.clone()));
         if edited != self.edited {
-            let value = edited.as_ref().map_or("", |(_, setting)| &setting.value);
+            self.edited = edited;
+            let value = self.setting().map_or("", |(_, setting)| &setting.value);
             self.edit_field.set_text(value);
             self.mistake = None;
-            self.edited = edited;
         }
         self.show_edited();
     }
 
+    /// Whether the alert of this line is switched on. None if it only prepares something for others.
+    fn is_on(&self, id: &str, line: &Line) -> Option<bool> {
+        let row = self.panel.rows.iter().find(|row| row.id == id)?;
+        row.rules.iter().find(|rule| rule.name == line.setting().rule).map(|rule| rule.on)
+    }
+
     /// What the field is for, or why it does not take what is in it.
     fn show_edited(&self) {
-        let title = self.edited.as_ref().map(|(_, setting)| format!("{}: {}", setting.title, setting.label));
+        let title = self.edited.as_ref().map(|(_, line)| match line {
+            Line::Alert(setting) => setting.title.clone(),
+            Line::Setting(setting) => format!("{}: {}", setting.title, setting.label),
+        });
         let color = if self.mistake.is_some() { self.colors.warn } else { self.colors.ink };
         self.edit_text.set_look(Look { ink: color, ..self.look_on(self.colors.paper) });
         self.edit_title.set_look(self.look_on(self.colors.paper));
@@ -1033,44 +1154,64 @@ impl Ui {
     fn explanation(&self, all: bool) -> String {
         match (&self.edited, &self.mistake) {
             (Some(_), Some(mistake)) => mistake.clone(),
-            (Some((_, Setting { key, about, note, default, .. })), None) => {
+            (Some((_, Line::Alert(Setting { about, .. }))), None) => about.clone(),
+            (Some((_, Line::Setting(Setting { key, about, note, default, .. }))), None) => {
                 let about = if all && !about.is_empty() { format!("{about}\n\n") } else { String::new() };
                 format!("{about}{note} Default: {}.", changes::shown(key, default)).trim_start().into()
             }
-            (None, _) => "Choose an alert above to edit it.".into(),
+            (None, _) => "Choose a group of alerts above to edit them.".into(),
         }
     }
 
-    /// What the player changed stands out. The last column says it in words.
+    /// What the player changed stands out. The last column says it in words. What is off is faint.
     fn color_settings(&self) {
-        for (number, setting) in self.listed.iter().flat_map(|(_, all)| all.iter()).enumerate() {
-            let changed = setting.value != setting.default;
-            self.settings.set_row_color(number, changed.then_some(self.colors.good));
+        for (number, line) in self.listed.lines.iter().enumerate() {
+            let color = match line {
+                _ if self.is_on(&self.listed.id, line) == Some(false) => Some(self.colors.faint),
+                Line::Setting(setting) if setting.value != setting.default => Some(self.colors.good),
+                _ => None,
+            };
+            self.settings.set_row_color(number, color);
         }
     }
 
     fn show_tab(&mut self, tab: Tab) {
         self.tab = tab;
-        if tab == Tab::Edit {
-            self.choose_alert();
-        }
-        if tab == Tab::Packages {
-            self.hint = None; // found
+        match tab {
+            Tab::Edit => {}
+            Tab::Packages => {
+                self.hint = None; // found
+                if std::mem::take(&mut self.panel.unseen) {
+                    self.order(Order::SeenPackages);
+                }
+            }
+            Tab::Trouble => self.warned = false,
         }
         self.folded = false;
+        self.name_tabs();
         self.change_tabs();
         self.lay_out();
         self.shown_tab().focus();
     }
 
+    fn is_shown(&self, tab: Tab) -> bool {
+        self.tab == tab && !self.folded
+    }
+
     /// What is below the tabs.
     fn shown_tab(&self) -> Control {
         match self.tab {
-            Tab::Console => self.console,
-            Tab::Facts => self.facts,
-            Tab::Packages => self.packages,
             Tab::Edit => self.settings,
+            Tab::Packages => self.packages,
+            Tab::Trouble => self.console,
         }
+    }
+
+    /// The tabs with something new have a dot. `lay_out` makes long names shorter if it has to.
+    fn name_tabs(&self) {
+        let dot = |new: bool| if new { DOT } else { "" };
+        self.packages_tab.set_text(&format!("&Packages{}", dot(self.panel.unseen)));
+        self.trouble_tab.set_text(&format!("Tr&oubleshooting{}", dot(self.warned)));
     }
 
     fn show_packages(&self, before: &[crate::store::Row]) {
@@ -1079,10 +1220,11 @@ impl Ui {
         for (number, row) in rows.iter().enumerate() {
             if before.get(number) != Some(row) {
                 self.packages.set_cell(number, 0, &row.title);
-                self.packages.set_cell(number, 1, &row.state);
-                self.packages.set_cell(number, 2, &row.about);
+                self.packages.set_cell(number, 1, &row.language);
+                self.packages.set_cell(number, 2, &row.state);
+                self.packages.set_cell(number, 3, &row.about);
             }
-            self.packages.set_checked(number, row.installed || row.busy);
+            self.packages.set_checked(number, Some(row.installed || row.busy));
         }
         self.store.set_text(&self.panel.store);
         self.color_packages();
@@ -1098,43 +1240,39 @@ impl Ui {
         }
     }
 
-    /// The one that is shown is bold and raised. All buttons in there go with what is below them.
+    /// The one that is shown is bold and raised.
     fn change_tabs(&self) {
         let colors = &self.colors;
-        let (paper, usual) = match self.tab != Tab::Console {
-            true => (colors.paper, self.look_on(colors.paper)),
-            false => {
-                let (ink, faint, chosen) = (colors.console_ink, colors.console_faint, colors.console_chosen);
-                let look = self.look_on(colors.console);
-                (colors.console, Look { ink, faint, chosen, border: chosen, ..look })
-            }
-        };
+        let (paper, usual) = (colors.paper, self.look_on(colors.paper));
         let flat = Look { paper, border: paper, ink: usual.faint, ..usual };
         // In the few colors of high contrast, only a border can show it.
         let chosen = Look { paper: usual.chosen, border: usual.border, ..usual };
         let (back, front) = colors.version; // as the bar that offers a new version
         let tabs = [
-            (self.console_tab, Tab::Console),
-            (self.facts_tab, Tab::Facts),
-            (self.packages_tab, Tab::Packages),
             (self.edit_tab, Tab::Edit),
+            (self.packages_tab, Tab::Packages),
+            (self.trouble_tab, Tab::Trouble),
         ];
         for (tab, which) in tabs {
-            let shown = which == self.tab && !self.folded;
+            let shown = self.is_shown(which);
             let hint = which == Tab::Packages && self.hint.is_some() && !shown;
             tab.set_look(match (shown, hint) {
                 (true, _) => chosen,
-                (_, true) => Look { paper: back, ink: front, faint: front, border: front, ..usual },
+                (_, true) => Look { paper: back, ink: front, accent: front, border: front, ..usual },
                 _ => flat,
             });
             if let Some(fonts) = &self.fonts {
                 tab.set_font(if shown || hint { fonts.bold } else { fonts.normal });
             }
         }
-        for button in [self.copy, self.report, self.update_packages, self.all_default, self.fold] {
-            button.set_look(Look { paper, ..usual });
+        for button in
+            [self.copy, self.open_log, self.report, self.update_packages, self.all_default, self.fold]
+        {
+            button.set_look(Look { paper: colors.button, ..usual });
         }
-        self.store.set_look(Look { paper, ink: usual.faint, ..usual });
+        for text in [self.store, self.console_title, self.facts_title] {
+            text.set_look(Look { paper, ink: usual.faint, ..usual });
+        }
     }
 
     // ------------------------------------------------------------ the chosen line
@@ -1182,17 +1320,18 @@ impl Ui {
     fn show_detail(&self) {
         if let Some(Part::Told(told, ..)) = self.chosen.map(|chosen| &self.parts[chosen]) {
             let what = match &told.by {
-                Some(((_, rule), title)) => format!("{title}  [{rule}]"),
+                Some((_, title)) => title.clone(),
                 None => "A test".into(),
             };
             self.detail.set_text(&format!("{what}  {}\n{}", told.time, told.file));
-            let blocked = told.by.as_ref().map_or(false, |(name, _)| self.is_blocked(name));
-            self.block.set_text(if blocked { "Let it speak again" } else { "Block this" });
+            let off = told.by.as_ref().map_or(false, |(name, _)| self.is_off(name));
+            self.block.set_text(if off { "Unbloc&k this alert" } else { "Bloc&k this alert" });
         }
     }
 
-    fn is_blocked(&self, (alert, rule): &Name) -> bool {
-        self.panel.rows.iter().any(|row| row.id == *alert && row.blocked.contains(rule))
+    fn is_off(&self, (alert, rule): &Name) -> bool {
+        let row = self.panel.rows.iter().find(|row| row.id == *alert);
+        row.map_or(false, |row| row.off().any(|off| off.name == *rule))
     }
 
     fn play_again(&self) {
@@ -1205,10 +1344,7 @@ impl Ui {
         if let Some(Part::Told(Told { by: Some((name, _)), .. }, ..)) =
             self.chosen.map(|chosen| &self.parts[chosen])
         {
-            self.order(match self.is_blocked(name) {
-                true => Order::Unblock(name.clone()),
-                false => Order::Block(name.clone()),
-            });
+            self.order(Order::SwitchRule(name.clone(), self.is_off(name)));
         }
     }
 
@@ -1236,6 +1372,7 @@ impl Ui {
         self.story_title.set_font(fonts.story);
         self.alerts_title.set_font(fonts.story);
         self.whats_new.title.set_font(fonts.story);
+        self.about_us.title.set_font(fonts.story);
         for bar in [&self.version, &self.problem] {
             bar.text.set_font(fonts.bold);
         }
@@ -1287,28 +1424,25 @@ impl Ui {
         }
         self.window.set_look(on_desk);
         self.window.color_title((!controls::high_contrast()).then_some((desk, ink)));
-        for control in [self.volume, self.filter_label] {
-            control.set_look(on_desk);
-        }
-        for control in [self.language, self.updates, self.theme] {
+        self.volume.set_look(on_desk);
+        for control in [self.language, self.info, self.theme] {
             control.set_look(Look { paper: button, ..on_desk });
         }
-        for control in
-            [self.test, self.block_last, self.unblock_all, self.unblock, self.edit_save, self.edit_default]
-        {
+        for control in [self.test, self.block_last, self.all_on, self.edit_save, self.edit_default] {
             control.set_look(Look { paper: button, ..on_paper });
         }
         for control in [self.again, self.block, self.close_detail] {
             control.set_look(Look { paper: button, ..on_chosen });
         }
-        for control in [self.whats_new.title, self.whats_new.text, self.whats_new.edit, self.whats_new.close]
-        {
-            control.set_look(Look { paper: button, ..self.look_on(button) });
+        for overlay in [&self.whats_new, &self.about_us] {
+            for control in [overlay.title, overlay.text] {
+                control.set_look(self.look_on(button));
+            }
+            for control in &overlay.buttons {
+                control.set_look(Look { paper, ..self.look_on(button) });
+            }
+            overlay.card.set_look(Look { behind: paper, border: accent, ..self.look_on(button) });
         }
-        for control in [self.whats_new.edit, self.whats_new.close] {
-            control.set_look(Look { paper, ..self.look_on(button) });
-        }
-        self.whats_new.card.set_look(Look { behind: paper, border: accent, ..self.look_on(button) });
         self.detail.set_look(on_chosen);
         self.about.set_look(Look { ink: faint, ..on_paper });
         for (bar, (back, front)) in [
@@ -1371,22 +1505,14 @@ impl Ui {
     /// Everything in the window, so that nothing is forgotten.
     fn controls(&self) -> Vec<Control> {
         let mut all = vec![
-            self.whats_new.title,
-            self.whats_new.text,
-            self.whats_new.edit,
-            self.whats_new.close,
-            self.whats_new.card,
             self.status,
             self.volume_text,
             self.volume,
-            self.filter_label,
-            self.filter,
             self.language,
-            self.updates,
+            self.info,
             self.theme,
             self.test,
             self.block_last,
-            self.unblock_all,
             self.story_title,
             self.story,
             self.detail,
@@ -1396,17 +1522,19 @@ impl Ui {
             self.alerts_title,
             self.alerts,
             self.about,
-            self.unblock,
-            self.console_tab,
-            self.facts_tab,
-            self.packages_tab,
+            self.all_on,
             self.edit_tab,
+            self.packages_tab,
+            self.trouble_tab,
             self.report,
+            self.open_log,
             self.copy,
             self.update_packages,
             self.all_default,
             self.fold,
+            self.console_title,
             self.console,
+            self.facts_title,
             self.facts,
             self.store,
             self.packages,
@@ -1421,6 +1549,10 @@ impl Ui {
             all.extend([bar.text, bar.button]);
             all.extend(bar.field);
             all.extend(bar.other);
+        }
+        for overlay in [&self.whats_new, &self.about_us] {
+            all.extend([overlay.title, overlay.text, overlay.card]);
+            all.extend(&overlay.buttons);
         }
         all
     }
@@ -1463,39 +1595,18 @@ impl Ui {
         // continues in the next row.
         let (mut x, mut y) = (edge, unit(12));
         let volume = fonts.normal.measure("Volume 100%", width).0 + unit(4);
-        let wide_field = unit(130);
         let mut groups = vec![
             vec![(self.status, label(self.status, fonts.bold) + gap, line)],
             vec![(self.volume_text, volume, line), (self.volume, unit(110), high)],
-            vec![
-                (self.filter_label, label(self.filter_label, fonts.normal) + gap, high),
-                (self.filter, wide_field, high),
-            ],
+            vec![(self.language, button(self.language), high)],
+            vec![(self.info, button(self.info), high)],
         ];
-        let sounds = groups.len();
-        if self.panel.choice.is_some() {
-            groups.push(vec![(self.language, button(self.language), high)]);
-        }
-        let on = if self.panel.updates { "On" } else { "Off" };
-        let long = format!("Watch for updates: {on} (W)");
-        groups.push(vec![(self.updates, fonts.bold.label(&long) + unit(24), high)]);
+        let sounds = 2;
         if !controls::high_contrast() {
             groups.push(vec![(self.theme, fonts.icons.label(&self.theme.text()) + unit(24), high)]);
         }
         let size_of = |group: &[(Control, i32, i32)]| group.iter().map(|(_, wide, _)| wide).sum::<i32>();
-        let total_of = |groups: &[Vec<(Control, i32, i32)>]| {
-            groups.iter().map(|group| size_of(group) + 2 * gap).sum::<i32>() - 2 * gap
-        };
-        let mut text = long;
-        if total_of(&groups) > inside {
-            text = format!("Updates: {on} (W)");
-            let updates = groups.iter_mut().flatten().find(|(control, ..)| *control == self.updates);
-            updates.into_iter().for_each(|entry| entry.1 = fonts.bold.label(&text) + unit(24));
-        }
-        if self.updates.text() != text {
-            self.updates.set_text(&text);
-        }
-        let total = total_of(&groups);
+        let total = groups.iter().map(|group| size_of(group) + 2 * gap).sum::<i32>() - 2 * gap;
         for (number, group) in groups.iter().enumerate() {
             if number == sounds && total <= inside {
                 x = width - edge - groups[sounds..].iter().map(|group| size_of(group) + gap).sum::<i32>()
@@ -1506,14 +1617,7 @@ impl Ui {
                 y += high + gap;
             }
             for &(control, wide, tall) in group {
-                let place = at(x, y + (high - tall) / 2, wide, tall);
-                if control == self.filter {
-                    let (area, inner) = framed(control, place, !self.panel.filter.is_empty());
-                    areas.push(area);
-                    places.push((control, inner));
-                } else {
-                    places.push((control, place));
-                }
+                places.push((control, at(x, y + (high - tall) / 2, wide, tall)));
                 x += wide;
             }
             x += if number < sounds { 2 * gap } else { gap };
@@ -1560,7 +1664,9 @@ impl Ui {
 
         // Two cards next to each other, each with its name and what can be done with all of it.
         let folded = high + 2 * gap;
-        let mut below = if self.folded { folded } else { ((height - y) * 30 / 100).max(folded + unit(80)) };
+        let share = if self.tab == Tab::Trouble { 40 } else { 30 }; // of the height, in percent
+        let mut below =
+            if self.folded { folded } else { ((height - y) * share / 100).max(folded + unit(80)) };
         // An alert to edit has all about the chosen setting next to the list, or below it if there is
         // not enough room. That needs more height, but some of the alerts always stay.
         let slim = unit(5); // between a card and what fills it
@@ -1585,7 +1691,6 @@ impl Ui {
         let left = (inside - gap) * 57 / 100;
         let right = inside - gap - left;
         let second = edge + left + gap;
-        let blocked = self.panel.rows.iter().any(|row| !row.blocked.is_empty());
         areas.push(card(at(edge, y, left, end - y), paper));
         areas.push(card(at(second, y, right, end - y), paper));
         let mut head = |title: Control, buttons: &[Control], from: i32, wide: i32| {
@@ -1603,8 +1708,7 @@ impl Ui {
             under + high + unit(6)
         };
         let story_top = head(self.story_title, &[self.test, self.block_last], edge, left);
-        let unblock_all = [self.unblock_all];
-        let list_top = head(self.alerts_title, &unblock_all[..blocked as usize], second, right);
+        let list_top = head(self.alerts_title, &[], second, right);
 
         let mut story_end = end - unit(6);
         if let Some(Part::Told(told, ..)) = self.chosen.map(|chosen| &self.parts[chosen]) {
@@ -1636,36 +1740,37 @@ impl Ui {
         places.push((self.story, at(edge + slim, story_top, left - 2 * slim, story_end - story_top)));
 
         let row = self.alerts.row().and_then(|row| self.panel.rows.get(row));
-        let can_unblock = row.map_or(false, |row| !row.blocked.is_empty());
-        let press = if can_unblock { button(self.unblock) + gap } else { 0 };
+        let some_off = row.map_or(false, |row| row.off().next().is_some());
+        let press = if some_off { button(self.all_on) + gap } else { 0 };
         let space = right - 2 * pad - press;
         let about = fonts.normal.measure(&self.about.text(), space).1.max(2 * line);
         let about_top = end - gap - about;
         places.push((self.alerts, at(second + slim, list_top, right - 2 * slim, about_top - gap - list_top)));
         places.push((self.about, at(second + pad, about_top, space, about)));
-        if can_unblock {
-            places.push((self.unblock, at(second + pad + space + gap, about_top, press - gap, high)));
+        if some_off {
+            places.push((self.all_on, at(second + pad + space + gap, about_top, press - gap, high)));
         }
 
-        // The console, or only its tabs.
+        // What is below the tabs, or only these.
         y = end + gap;
-        let color = if self.tab != Tab::Console { paper } else { self.colors.console };
-        areas.push(card(at(edge, y, inside, below), color));
+        areas.push(card(at(edge, y, inside, below), paper));
         // Shorter names if there is not enough room for all of them.
+        let fold = if self.folded { "S&how" } else { "&Hide" };
+        self.fold.set_text(fold);
+        let dot = if self.warned { DOT } else { "" };
         let long = [
-            (self.facts_tab, "Known right now (I)"),
-            (self.edit_tab, "Edit alerts (E)"),
-            (self.fold, if self.folded { "Show console" } else { "Hide console" }),
+            (self.edit_tab, "&Edit alerts".to_string()),
+            (self.trouble_tab, format!("Tr&oubleshooting{dot}")),
         ];
-        let short = ["Known (I)", "Edit (E)", if self.folded { "Show" } else { "Hide" }];
-        let others = button(self.console_tab) + button(self.packages_tab);
+        let short = ["&Edit".to_string(), format!("Tr&ouble{dot}")];
+        let others = button(self.packages_tab) + button(self.fold);
         let needed = long.iter().map(|(_, text)| fonts.bold.label(text) + unit(24)).sum::<i32>() + others;
-        let fits = needed + 3 * unit(4) + 3 * gap <= inside;
-        for ((control, long), short) in long.into_iter().zip(short) {
+        let fits = needed + 2 * unit(4) + 3 * gap <= inside;
+        for ((control, long), short) in long.iter().zip(&short) {
             control.set_text(if fits { long } else { short });
         }
         let mut x = edge + gap;
-        for tab in [self.console_tab, self.facts_tab, self.packages_tab, self.edit_tab] {
+        for tab in [self.edit_tab, self.packages_tab, self.trouble_tab] {
             places.push((tab, at(x, y + gap, button(tab), high)));
             x += button(tab) + unit(4);
         }
@@ -1675,26 +1780,25 @@ impl Ui {
             places.push((self.fold, at(last, y + gap, fold, high))); // or a click on a tab
         }
         let updates = self.panel.packages.iter().any(|row| row.update && row.can_get);
-        let changed = self.listed.iter().flat_map(|(_, all)| all.iter()).any(|s| s.value != s.default);
+        let changed = self.listed.settings.iter().any(|setting| setting.value != setting.default);
         let buttons = match self.tab {
-            Tab::Console | Tab::Facts => vec![self.copy, self.report],
-            Tab::Edit if changed => vec![self.all_default],
-            Tab::Packages if updates && last - gap - button(self.update_packages) >= x => {
-                vec![self.update_packages]
-            }
+            _ if self.folded => Vec::new(),
+            Tab::Trouble => vec![self.report, self.open_log, self.copy],
+            Tab::Edit if changed || some_off => vec![self.all_default],
+            Tab::Packages if updates => vec![self.update_packages],
             Tab::Packages | Tab::Edit => Vec::new(),
         };
-        // From the right, as far as there is room. There are other ways to do the same.
-        let mut left = last;
+        // Next to the tabs from the right, or in a row of their own.
+        let taken: i32 = buttons.iter().map(|&control| button(control) + gap).sum();
+        let beside_tabs = last - taken >= x;
+        let mut left_end = if beside_tabs { last } else { width - edge };
+        let row = if beside_tabs { y + gap } else { y + 2 * gap + high };
         for control in buttons {
-            left -= gap + button(control);
-            if left < x {
-                break;
-            }
-            places.push((control, at(left, y + gap, button(control), high)));
+            left_end -= gap + button(control);
+            places.push((control, at(left_end.max(edge + gap), row, button(control), high)));
         }
         if !self.folded {
-            let mut top = y + 2 * gap + high;
+            let mut top = if beside_tabs { y } else { y + high + gap } + 2 * gap + high;
             if self.tab == Tab::Packages {
                 places.push((self.store, at(edge + pad, top, inside - 2 * pad, high)));
                 top += high + gap;
@@ -1717,7 +1821,7 @@ impl Ui {
                     end = row - 2 * gap - text;
                     places.push((self.edit_text, at(x, end + gap, note, text)));
                 }
-                if self.edited.is_some() {
+                if self.setting().is_some() {
                     let mut field = unit(150);
                     if !beside {
                         let last = x + note - save - default - field - 2 * gap;
@@ -1733,27 +1837,53 @@ impl Ui {
                     places.push((self.edit_default, at(x + save + gap, row, default, high)));
                 }
             }
-            places.push((self.shown_tab(), at(edge + slim, top, wide, end - top)));
+            if self.tab == Tab::Trouble {
+                // In line with the two cards above. The console keeps its dark paper.
+                places.push((self.console_title, at(edge + pad, top, left - pad, line)));
+                places.push((self.facts_title, at(second + pad, top, right - 2 * pad, line)));
+                top += line + unit(6);
+                let place = at(edge + gap, top, left - gap, end - top);
+                areas.push(card(place, self.colors.console));
+                places.push((self.facts, at(second + slim, top, right - 2 * slim, end - top)));
+                top += slim;
+                end -= slim;
+                wide = left - gap - 2 * slim;
+                places.push((self.console, at(edge + gap + slim, top, wide, end - top)));
+            } else {
+                places.push((self.shown_tab(), at(edge + slim, top, wide, end - top)));
+            }
         }
 
         // Above everything else, in the middle.
-        if self.whats_new.shown {
-            let WhatsNew { title, text, edit, close, card, .. } = self.whats_new;
+        let overlays = [&self.about_us, &self.whats_new];
+        if let Some(Overlay { title, text, buttons, card, .. }) =
+            overlays.iter().find(|overlay| overlay.shown)
+        {
             let pad = unit(20);
-            let wide = (28 * line).min(inside - 2 * gap);
+            let wide = (32 * line).min(inside - 2 * gap);
             let space = wide - 2 * pad;
             let (name, words) =
                 (fonts.story.measure(&title.text(), space).1, fonts.normal.measure(&text.text(), space).1);
-            let tall = name + words + high + 2 * pad + 2 * gap + unit(6);
+            // The buttons, in several rows if one is not enough.
+            let (mut x, mut row, mut spots) = (0, 0, Vec::new());
+            for &control in buttons {
+                if x > 0 && x + button(control) > space {
+                    (x, row) = (0, row + high + gap);
+                }
+                spots.push((control, x, row));
+                x += button(control) + gap;
+            }
+            let tall = name + words + row + high + 2 * pad + 2 * gap + unit(6);
             let (left, mut top) = ((width - wide) / 2, ((height - tall) / 2).max(gap));
-            places.push((card, at(left, top, wide, tall)));
+            places.push((*card, at(left, top, wide, tall)));
             top += pad;
-            places.push((title, at(left + pad, top, space, name)));
+            places.push((*title, at(left + pad, top, space, name)));
             top += name + gap;
-            places.push((text, at(left + pad, top, space, words)));
+            places.push((*text, at(left + pad, top, space, words)));
             top += words + gap + unit(6);
-            places.push((edit, at(left + pad, top, button(edit), high)));
-            places.push((close, at(left + pad + button(edit) + gap, top, button(close), high)));
+            for (control, x, row) in spots {
+                places.push((control, at(left + pad + x, top + row, button(control).min(space), high)));
+            }
         }
 
         let all = self.controls().into_iter().map(|control| {
@@ -1786,30 +1916,41 @@ impl Ui {
         self.alerts.set_widths(&[first, (space - time).max(0), time, cog]);
         let name = fonts.normal.measure("power.countermeasures", width).0 + unit(30);
         let value = fonts.normal.measure("breathable atmosphere", width).0 + unit(14);
-        self.facts.set_widths(&[name, value, (self.facts.size().0 - name - value).max(unit(200))]);
+        self.facts.set_widths(&[name, value, (self.facts.size().0 - name - value).max(unit(120))]);
         let titles = self.panel.packages.iter().map(|row| fonts.normal.measure(&row.title, width).0);
         let title = titles.max().unwrap_or(0) + self.packages.switch_width() + unit(34);
+        let languages = self.panel.packages.iter().map(|row| fonts.normal.measure(&row.language, width).0);
+        let language = languages.max().unwrap_or(0) + unit(24);
         let state = fonts.normal.measure("installed, update ready: 888 MB", width).0 + unit(14);
-        self.packages.set_widths(&[title, state, (self.packages.size().0 - title - state).max(unit(200))]);
-        let rest: i32 = columns[..3].iter().sum();
-        let [title, label, value, _] = columns;
-        self.settings.set_widths(&[title, label, value, (self.settings.size().0 - rest).max(columns[3])]);
+        let rest = self.packages.size().0 - title - language - state;
+        self.packages.set_widths(&[title, language, state, rest.max(unit(200))]);
+        let [name, value, before] = columns;
+        self.settings.set_widths(&[name, value, (self.settings.size().0 - name - value).max(before)]);
     }
 
     /// The columns of the settings, as wide as what is in them. The last one says what was changed.
-    fn setting_widths(&self, fonts: &Fonts, width: i32) -> [i32; 4] {
+    fn setting_widths(&self, fonts: &Fonts, width: i32) -> [i32; 3] {
         let unit = |size: i32| size * controls::dpi() / 96;
-        let widest = |text: &dyn Fn(&Setting) -> String| {
-            let all = self.listed.iter().flat_map(|(_, all)| all.iter());
-            all.map(|setting| fonts.normal.measure(&text(setting), width).0).max().unwrap_or(0) + unit(26)
+        let widest = |text: &dyn Fn(&Line) -> String| {
+            let all = self.listed.lines.iter().map(|line| fonts.normal.measure(&text(line), width).0);
+            all.max().unwrap_or(0) + unit(26)
         };
+        let setting = |line: &Line, text: &dyn Fn(&Setting) -> String| match line {
+            Line::Alert(_) => String::new(),
+            Line::Setting(setting) => text(setting),
+        };
+        let name = widest(&|line| match line {
+            Line::Alert(setting) => setting.title.clone(),
+            Line::Setting(setting) => setting.label.clone(),
+        });
         [
-            widest(&|setting| setting.title.clone()),
-            widest(&|setting| setting.label.clone()),
-            widest(&|setting| changes::shown(&setting.key, &setting.value)),
-            widest(&|setting| match setting.value == setting.default {
-                true => String::new(),
-                false => format!("instead of {}", changes::shown(&setting.key, &setting.default)),
+            name + self.settings.switch_width() + unit(10),
+            widest(&|line| setting(line, &|setting| changes::shown(&setting.key, &setting.value))),
+            widest(&|line| {
+                setting(line, &|setting| match setting.value == setting.default {
+                    true => String::new(),
+                    false => format!("instead of {}", changes::shown(&setting.key, &setting.default)),
+                })
             }),
         ]
     }
@@ -1820,13 +1961,12 @@ fn margin(time: &str, bar: &str) -> String {
     format!("{} {bar}\t", time.get(..5).unwrap_or(time))
 }
 
-/// What an alert did last, or why it is quiet.
+/// What a group did last, or why it is quiet.
 fn state_of(row: &Row) -> String {
     match &row.last {
         _ if !row.on => "Off".into(),
-        _ if !row.blocked.is_empty() => format!("[{}] blocked", row.blocked.join("], [")),
         Some(last) => clean(&last.text),
-        None => String::new(),
+        None => row.off_text(),
     }
 }
 
@@ -1838,7 +1978,7 @@ fn clean(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::screen::Trigger;
+    use crate::screen::{RuleRow, Trigger};
 
     #[test]
     fn the_place_of_the_window() {
@@ -1862,8 +2002,9 @@ mod tests {
         assert_eq!(state_of(&row), "");
         row.last = Some(Trigger { time: "21:43:10".into(), text: "Fuel.\r\n".into(), style: Style::Notice });
         assert_eq!(state_of(&row), "Fuel.");
-        row.blocked = vec!["very_low".into()];
-        assert_eq!(state_of(&row), "[very_low] blocked");
+        row.last = None;
+        row.rules = vec![RuleRow { title: "Very low".into(), ..RuleRow::default() }];
+        assert_eq!(state_of(&row), "Off: Very low");
         row.on = false;
         assert_eq!(state_of(&row), "Off");
         assert_eq!(margin("21:43:10", "▌"), "21:43 ▌\t");
@@ -1899,6 +2040,7 @@ mod tests {
             texts.extend([(chosen, ink), (chosen, faint), (chosen, good), (chosen, colors.urgent)]);
             texts.extend([(colors.console_chosen, colors.console_ink)]);
             texts.extend([colors.version, colors.problem, colors.question]);
+            texts.extend([(accent, button), (accent, desk), (accent, paper)]); // the keys in labels
             texts.extend(styles.map(|style| (paper, colors.on_paper(style))));
             for style in styles {
                 let Ink { color, paper, .. } = colors.in_console(style);

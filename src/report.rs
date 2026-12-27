@@ -403,7 +403,7 @@ impl Replay<'_> {
                 let (id, rule) = rest.split_once('/')?;
                 let name = (id.to_string(), rule.to_string());
                 if what == "unblocked" {
-                    self.engine.unblock_one(&name);
+                    self.engine.unblock(&name);
                 } else {
                     self.engine.block(&name);
                     let blocked = self.find(rest);

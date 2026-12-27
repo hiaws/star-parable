@@ -232,7 +232,7 @@ and `fed_up` are what make it lose its patience; without them, it repeats `helme
 word, since dry humour rarely survives that. The tags stay in English. Our German lines are an example.
 They are in the repository and the German package, in `script.txt` in the `narrator-german` folder of each
 alert, and are spoken by Giles, too. The first German lines, by "Rupert - Your Proper Gentleman"
-(`89gcX1AeMGgcsN8ypHLu`), are in the folders `narrator-german-legacy` and the package German legacy. They
+(`89gcX1AeMGgcsN8ypHLu`), are in the folders `narrator-german-legacy` and the package German Legacy. They
 sounded stiff next to the English ones, also because they were written like a book. Write as people talk:
 "hab" instead of "habe", "rein" and "raus", and the short word before the proper one.
 
@@ -262,7 +262,7 @@ my-alerts
 ├── suffocation
 │   ├── narrator             more lines for our narrator. They play in turn with his
 │   │   └── helmet_off_20.wav
-│   └── butler               a new voice. Press V to choose it
+│   └── butler               a new voice. Choose it under Language
 │       ├── helmet_off_1.wav
 │       └── helmet_on_1.wav
 └── ship-damage
@@ -270,9 +270,12 @@ my-alerts
         └── missile_1.wav
 ```
 
-**4. Try them out.** New files are noticed within two seconds. Press **V** until the window names your
-voice, then **F**, type a part of a name, such as `butler`, and press **T** for each line. Afterwards,
-press **F** and just Enter, so that all of them play again.
+**4. Try them out.** New files are noticed within two seconds. Choose your voice under **Language** in the window, and
+click **Test a line**. To hear only some of them, each once, open a terminal in the folder of the program:
+
+```
+.\StarParable.exe --test --language butler --filter helmet_off
+```
 
 ## Letting an AI help with the writing
 

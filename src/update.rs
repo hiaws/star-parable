@@ -78,13 +78,13 @@ impl Updater {
         match &self.state {
             State::Idle => {
                 let text = format!("The Star Parable {} is out.", self.version.as_ref()?);
-                notice(&text, Some("Update now (N)"), Some(PAGE))
+                notice(&text, Some("Update &now"), Some(PAGE))
             }
             State::Preparing(_, doing, _) => notice(doing, None, Some("Cancel")),
-            State::Asking(_, question, _) => notice(question, Some("Install (N)"), Some("Cancel")),
+            State::Asking(_, question, _) => notice(question, Some("I&nstall"), Some("Cancel")),
             State::Ready(..) => notice("Installing it. The program starts again in a moment.", None, None),
             State::Failed(problem, true) => notice(problem, None, Some("Close")),
-            State::Failed(problem, false) => notice(problem, Some("Try again (N)"), Some(PAGE)),
+            State::Failed(problem, false) => notice(problem, Some("Try agai&n"), Some(PAGE)),
         }
     }
 
@@ -162,12 +162,9 @@ impl Updater {
             Some(Ok(version)) => {
                 // Told once for each version, however often it is asked.
                 if self.version.as_ref() != Some(&version) {
-                    let what = if screen::has_window() { "update" } else { "open the download page" };
+                    let how = screen::way("Click Update now to get it", "Press N to open the download page");
                     let mine = env!("CARGO_PKG_VERSION");
-                    log(
-                        Style::Notice,
-                        &format!("Version {version} is out, and this is {mine}. Press N to {what}."),
-                    );
+                    log(Style::Notice, &format!("Version {version} is out, and this is {mine}. {how}."));
                     self.version = Some(version);
                 }
                 self.release = None;

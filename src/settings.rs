@@ -1,6 +1,7 @@
 //! What the program remembers, in %LOCALAPPDATA%\StarParable: the passphrase, encrypted
-//! for this Windows account, the volume, the voice, the filter for sounds, which alerts
-//! the player switched on or off, what they changed in them, whether to look for new releases, and how the window looked.
+//! for this Windows account, the volume, the voice, which alerts the player switched
+//! on or off, what they changed in them, which packages they have seen, whether to look for new releases, and how
+//! the window looked.
 
 use crate::win;
 use std::collections::BTreeMap;
@@ -75,15 +76,6 @@ pub fn save_volume(volume: u8) -> Result<(), String> {
     save("volume.txt", volume.to_string().as_bytes())
 }
 
-/// What a sound must have in its name to play. Empty for all.
-pub fn filter() -> String {
-    read_text("filter.txt").unwrap_or_default()
-}
-
-pub fn save_filter(filter: &str) -> Result<(), String> {
-    save("filter.txt", filter.as_bytes())
-}
-
 pub fn voice() -> Option<String> {
     read_text("voice.txt")
 }
@@ -110,7 +102,7 @@ pub fn save_window(place: &str) -> Result<(), String> {
     save("window.txt", place.as_bytes())
 }
 
-/// The alerts that the player switched on or off.
+/// What the player switched on or off: a group of alerts by its id, and one alert in it as "id/rule".
 pub fn switched() -> BTreeMap<String, bool> {
     parse_switched(&read_text("alerts.txt").unwrap_or_default())
 }
@@ -161,6 +153,15 @@ pub fn save_seen(release: &str) -> Result<(), String> {
     save("seen.txt", release.as_bytes())
 }
 
+/// The packages that the player has seen in the window. See store.rs.
+pub fn seen_packages() -> Vec<String> {
+    read_text("packages.txt").unwrap_or_default().lines().map(String::from).collect()
+}
+
+pub fn save_seen_packages(seen: &[String]) -> Result<(), String> {
+    save("packages.txt", seen.join("\r\n").as_bytes())
+}
+
 fn parse_switched(text: &str) -> BTreeMap<String, bool> {
     let lines = text.lines().filter_map(|line| line.rsplit_once('='));
     lines.map(|(id, on)| (id.to_string(), on.trim() == "on")).collect()
@@ -186,8 +187,9 @@ mod tests {
 
     #[test]
     fn switches() {
-        let switched = parse_switched("fuel=on\r\na=b=off\r\nnonsense\r\n");
-        assert_eq!(switched.into_iter().collect::<Vec<_>>(), [("a=b".into(), false), ("fuel".into(), true)]);
+        let switched = parse_switched("fuel=on\r\na=b=off\r\nnonsense\r\nfuel/low=off\r\n");
+        let expected = [("a=b".into(), false), ("fuel".into(), true), ("fuel/low".into(), false)];
+        assert_eq!(switched.into_iter().collect::<Vec<_>>(), expected);
     }
 
     #[test]

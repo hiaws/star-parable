@@ -1,6 +1,7 @@
 //! Plays the sounds of the alerts, ours and the player's own, at the volume the player chose.
 
 use crate::alerts::{entries, Alert, Priority, Rule};
+use crate::changes::capital;
 use crate::engine::{Call, Speaking};
 use crate::screen::{log, Style};
 use crate::wav::Wav;
@@ -51,7 +52,7 @@ impl Sound {
         Heard { file: self.file(own), words: words(&script, &stem(&self.path)) }
     }
 
-    /// For the filter: "suffocation/narrator/helmet_off_1".
+    /// For trying out some of them: "suffocation/narrator/helmet_off_1".
     fn name(&self) -> String {
         let voice = self.voice.as_ref().map_or(String::new(), |voice| format!("{voice}/"));
         format!("{}/{voice}{}", self.alert, stem(&self.path))
@@ -71,7 +72,6 @@ pub struct Voice {
     own: PathBuf, // the folder of the player's own alerts
     sounds: Vec<Sound>,
     chosen: String,                    // the name of a voice
-    filter: String,                    // only sounds with this in their name play; empty for all
     left: HashMap<String, Vec<usize>>, // sounds still to play, of each kind
     previous: Option<usize>,
     told: HashMap<(String, String), Told>, // what an alert and rule played last
@@ -81,12 +81,11 @@ pub struct Voice {
 }
 
 impl Voice {
-    pub fn new(own: PathBuf, chosen: &str, filter: &str) -> Voice {
+    pub fn new(own: PathBuf, chosen: &str) -> Voice {
         Voice {
             own,
             sounds: Vec::new(),
             chosen: plain(chosen),
-            filter: filter.trim().into(),
             left: HashMap::new(),
             previous: None,
             told: HashMap::new(),
@@ -165,16 +164,24 @@ impl Voice {
         }
     }
 
-    pub fn set_filter(&mut self, filter: &str) {
-        self.filter = filter.trim().to_string();
-        self.start_over();
-    }
-
+    /// Our narrator in all his languages, then any others.
     fn voices(&self) -> Vec<String> {
         let mut voices: Vec<String> = self.sounds.iter().filter_map(|sound| sound.voice.clone()).collect();
-        voices.sort();
+        voices.sort_by_key(|voice| (!is_narrator(voice), voice.clone()));
         voices.dedup();
         voices
+    }
+
+    /// The languages and voices that are here, as players see them. Each comes with its package.
+    pub fn titles(&self) -> Vec<String> {
+        self.voices().iter().map(|voice| title(voice)).collect()
+    }
+
+    /// Changes to the voice with this title, and says what its folder is called.
+    pub fn change_to(&mut self, wanted: &str) -> Option<&str> {
+        self.chosen = self.voices().into_iter().find(|voice| title(voice) == wanted)?;
+        self.start_over();
+        Some(&self.chosen)
     }
 
     /// Changes to the next voice. None if there is no other.
@@ -200,16 +207,15 @@ impl Voice {
         (voices.len() > 1).then_some(if languages > 1 { "language" } else { "voice" })
     }
 
-    /// The chosen voice, as players see it.
+    /// The voice that can be heard, as players see it. That is another one than the chosen one while the
+    /// package of that is not here.
     pub fn chosen(&self) -> String {
-        title(&self.chosen)
+        let voices = self.voices();
+        let heard = voices.iter().find(|voice| **voice == self.chosen).or_else(|| voices.first());
+        title(heard.unwrap_or(&self.chosen))
     }
 
-    pub fn filter(&self) -> &str {
-        &self.filter
-    }
-
-    /// How many sounds there are, and what the filter leaves.
+    /// Which voice it is, and how many sounds there are.
     pub fn describe(&self) -> String {
         let heard = || self.sounds.iter().filter(|sound| sound.heard);
         let own = heard().filter(|sound| sound.path.starts_with(&self.own)).count();
@@ -226,26 +232,15 @@ impl Voice {
             format!("There is no \"{chosen}\" here, only {}.", titles.join(", "))
         } else {
             let what = if is_narrator(&self.chosen) { "Language" } else { "Voice" };
-            let next =
-                self.following().map_or(String::new(), |next| format!(" Press V for {}.", title(&next)));
-            format!("{what}: {chosen}.{next}")
+            format!("{what}: {chosen}.")
         };
-        let all = format!("{voice} {sounds}, {own} of them your own.");
-        let filter = &self.filter;
-        match self.matching().len() {
-            _ if filter.is_empty() => all,
-            0 => format!("{all} None has \"{filter}\" in its name, so alerts still use all of them."),
-            count => format!(
-                "{all} Playing only those with \"{filter}\" in the name: {count}. \
-                 An alert that none of them fits uses the others."
-            ),
-        }
+        format!("{voice} {sounds}, {own} of them your own.")
     }
 
-    /// The sounds that the filter leaves.
-    fn matching(&self) -> Vec<usize> {
-        let filter = plain(&self.filter);
-        let fits = |sound: &Sound| sound.heard && plain(&sound.name()).contains(&filter);
+    /// The sounds that go with the chosen voice and have this in their name.
+    fn matching(&self, name: &str) -> Vec<usize> {
+        let name = plain(name);
+        let fits = |sound: &Sound| sound.heard && plain(&sound.name()).contains(&name);
         (0..self.sounds.len()).filter(|&sound| fits(&self.sounds[sound])).collect()
     }
 
@@ -303,7 +298,7 @@ impl Voice {
         matches!(self.playing, Some((Some(_), _))) && Instant::now() < self.ends
     }
 
-    /// Plays any sound that the filter leaves, to try them out, and returns what it is.
+    /// Plays any sound, to try them out, and returns what it is.
     pub fn sample(&mut self, volume: u8) -> Option<Heard> {
         if self.is_alert() {
             return None;
@@ -313,11 +308,7 @@ impl Voice {
             self.say("This is what alerts sound like.", volume);
             return None;
         }
-        let sound = self.draw(ANY.into(), self.matching());
-        if sound.is_none() {
-            let filter = &self.filter;
-            log(Style::Plain, &format!("No sound has \"{filter}\" in its name. Press F to change that."));
-        }
+        let sound = self.draw(ANY.into(), self.matching(ANY));
         self.try_out(sound?, volume)
     }
 
@@ -382,19 +373,14 @@ impl Voice {
         self.pick(&alert.id, kinds)
     }
 
-    /// A sound of the first of these kinds that has any. The filter must not silence an
-    /// alert: if it leaves none, the others play.
+    /// A sound of the first of these kinds that has any.
     fn pick(&mut self, alert: &str, kinds: &[String]) -> Option<usize> {
-        let find = |sounds: Vec<usize>| {
-            kinds.iter().find_map(|kind| {
-                let fits = |sound: &Sound| sound.heard && sound.alert == alert && sound.kinds.contains(kind);
-                let fitting = sounds.iter().copied().filter(|&sound| fits(&self.sounds[sound]));
-                let fitting: Vec<usize> = fitting.collect();
-                (!fitting.is_empty()).then(|| (format!("{alert}/{kind}"), fitting))
-            })
-        };
-        let all = || find((0..self.sounds.len()).collect());
-        let (kind, fitting) = find(self.matching()).or_else(all)?;
+        let (kind, fitting) = kinds.iter().find_map(|kind| {
+            let fits = |sound: &Sound| sound.heard && sound.alert == alert && sound.kinds.contains(kind);
+            let fitting: Vec<usize> =
+                (0..self.sounds.len()).filter(|&sound| fits(&self.sounds[sound])).collect();
+            (!fitting.is_empty()).then(|| (format!("{alert}/{kind}"), fitting))
+        })?;
         self.draw(kind, fitting)
     }
 
@@ -414,10 +400,10 @@ impl Voice {
         Some(sound)
     }
 
-    /// Plays every sound that the filter leaves once, and waits for each.
-    pub fn play_all(&mut self, volume: u8) {
+    /// Plays every sound with this in its name once, and waits for each.
+    pub fn play_all(&mut self, volume: u8, name: &str) {
         log(Style::Plain, &self.describe());
-        for sound in self.matching() {
+        for sound in self.matching(name) {
             let sound = &self.sounds[sound];
             log(Style::Plain, &sound.file(&self.own));
             if let Some(wav) = std::fs::read(&sound.path).ok().as_deref().and_then(Wav::parse) {
@@ -487,13 +473,10 @@ fn is_narrator(voice: &str) -> bool {
 }
 
 /// What players see instead of the name of the folder: the language of our narrator, such as
-/// "German" or "German legacy", or the name of any other voice.
+/// "German" or "German Legacy", or the name of any other voice.
 fn title(voice: &str) -> String {
     match voice.strip_prefix("narrator_") {
-        Some(language) => {
-            let first = language.chars().next().into_iter().flat_map(char::to_uppercase);
-            first.chain(language.chars().skip(1)).collect::<String>().replace('_', " ")
-        }
+        Some(language) => language.split('_').map(capital).collect::<Vec<_>>().join(" "),
         None if voice == "narrator" => "English".into(),
         None => voice.into(),
     }
@@ -535,7 +518,7 @@ mod tests {
     /// A voice with these sounds, such as "narrator/helmet_off_1" or "boom".
     fn voice(names: &[&str]) -> (Voice, Alert) {
         let alert = suffocation();
-        let mut voice = Voice::new("my-alerts".into(), "narrator", "");
+        let mut voice = Voice::new("my-alerts".into(), "narrator");
         for name in names {
             let path = PathBuf::from(format!("{name}.wav"));
             voice.sounds.push(Sound {
@@ -614,7 +597,7 @@ mod tests {
     fn an_answer_belongs_to_what_was_said() {
         let text = include_str!("../alerts/out-of-the-blue/alert.ini");
         let alert = from_text("out-of-the-blue", text);
-        let mut voice = Voice::new("my-alerts".into(), "narrator", "");
+        let mut voice = Voice::new("my-alerts".into(), "narrator");
         let mut names = vec!["gone_9".to_string(), "back_9".into(), "back_4".into()]; // the player's own
         for language in ["narrator", "narrator_german"] {
             let both = (1..9).flat_map(|n| [format!("gone_{n}"), format!("back_{n}")]);
@@ -745,10 +728,10 @@ mod tests {
         let (mut voice, _) = voice(&["narrator/helmet_off_1", "narrator_german/helmet_off_1"]);
         assert_eq!(voice.choice(), Some("language"));
         assert_eq!(voice.chosen(), "English");
-        assert!(voice.describe().starts_with("Language: English. Press V for German. 1 sound,"));
+        assert!(voice.describe().starts_with("Language: English. 1 sound,"));
         assert_eq!(voice.next_voice(), Some("narrator_german"));
         assert_eq!(voice.chosen(), "German");
-        assert!(voice.describe().starts_with("Language: German. Press V for English. 1 sound,"));
+        assert!(voice.describe().starts_with("Language: German. 1 sound,"));
     }
 
     #[test]
@@ -757,10 +740,18 @@ mod tests {
         let (mut voice, _) = voice(&[names[0], names[1], "narrator_german_legacy/helmet_off_1"]);
         assert_eq!(voice.choice(), Some("language"));
         assert_eq!(voice.next_voice(), Some("narrator_german"));
-        assert!(voice.describe().starts_with("Language: German. Press V for German legacy. 1 sound,"));
+        assert!(voice.describe().starts_with("Language: German. 1 sound,"));
         assert_eq!(voice.next_voice(), Some("narrator_german_legacy"));
-        assert_eq!(voice.chosen(), "German legacy");
-        assert!(voice.describe().starts_with("Language: German legacy. Press V for English. 1 sound,"));
+        assert_eq!(voice.chosen(), "German Legacy");
+        assert!(voice.describe().starts_with("Language: German Legacy. 1 sound,"));
+        assert_eq!(voice.titles(), ["English", "German", "German Legacy"]);
+        assert_eq!(voice.change_to("German"), Some("narrator_german"));
+        assert_eq!(voice.change_to("Klingon"), None);
+        assert_eq!(voice.chosen(), "German");
+        // Its package is removed: another one is heard until it comes back.
+        voice.sounds.retain(|sound| sound.voice.as_deref() != Some("narrator_german"));
+        voice.start_over();
+        assert_eq!((voice.chosen(), voice.chosen.as_str()), ("English".into(), "narrator_german"));
     }
 
     #[test]
@@ -772,20 +763,12 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_never_silences_an_alert() {
-        let names = ["helmet_off_1", "Still Off-Boom", "oxygen_low_1", "helmet_on_1"];
-        let (mut voice, alert) = voice(&names);
-        assert_eq!(voice.matching(), [0, 1, 2, 3]);
-        voice.set_filter(" off boom ");
-        assert_eq!(voice.matching(), [1]);
-        assert_eq!(pick(&mut voice, &alert, "helmet_off", "").as_deref(), Some("Still Off-Boom"));
-        assert_eq!(pick(&mut voice, &alert, "oxygen_low", "").as_deref(), Some("oxygen_low_1"));
-        assert_eq!(pick(&mut voice, &alert, "helmet_on", "").as_deref(), Some("helmet_on_1"));
-        voice.set_filter("nothing like this");
-        assert_eq!(voice.matching(), []);
-        assert_eq!(pick(&mut voice, &alert, "helmet_off", "").as_deref(), Some("helmet_off_1"));
-        voice.set_filter("suffocation/helmet");
-        assert_eq!(voice.matching(), [0, 3]);
+    fn finds_sounds_by_a_part_of_their_name() {
+        let (voice, _) = voice(&["helmet_off_1", "Still Off-Boom", "oxygen_low_1", "helmet_on_1"]);
+        assert_eq!(voice.matching(ANY), [0, 1, 2, 3]);
+        assert_eq!(voice.matching(" off boom "), [1]);
+        assert_eq!(voice.matching("nothing like this"), []);
+        assert_eq!(voice.matching("suffocation/helmet"), [0, 3]);
     }
 
     #[test]
@@ -801,7 +784,7 @@ mod tests {
             std::fs::write(folder.join(name), content).unwrap();
         }
         let alert = Alert { folders: vec!["no such folder".into(), folder.clone()], ..suffocation() };
-        let mut voice = Voice::new(folder.clone(), "pirate", "");
+        let mut voice = Voice::new(folder.clone(), "pirate");
         assert_eq!(voice.describe(), "Voice: the one of Windows. 0 sounds, 0 of them your own.");
         voice.load(&[alert]);
         assert_eq!(voice.describe(), "Voice: pirate. 2 sounds, 2 of them your own.");

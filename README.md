@@ -46,20 +46,22 @@ You need Windows 10 or 11 (64-bit), on the same PC as the game.
 
 1. Download `StarParable.zip` from the Releases page of this repository, and unzip the whole folder anywhere.
 2. Follow the first steps in its `README.txt`, which is [player-readme.txt](player-readme.txt) here.
-3. If you like, press **P** in the window for [packages](#packages): German, and the add-on Arrivals.
+3. If you like, open **Packages** in the window for [more](#packages): German, and the add-on Arrivals.
 
 ## Packages
 
-What not everybody wants is not in the download, but in the window: press **P**, or click **Packages**, which
-lights up for a moment when the program starts. Tick one to install it, untick it to remove it.
+What not everybody wants is not in the download, but in the window: click **Packages**, which lights up for a moment
+when the program starts, and has a dot when there is something that you have not seen yet. Switch one on to install it,
+and off to remove it. They are in groups by their language:
 
-- **German**: the narrator in German, for all alerts that come with the program. Press **V** to change the language.
-- **Arrivals**: the lore of the places you arrive at, in English. **Arrivals in German** adds the German lines.
-- **German legacy**: the first German voice, with the lines it had, for those who like it better. It is one more language
-  for **V**. **Arrivals in German legacy** does the same for Arrivals.
+- **English**: **Arrivals**, the lore of the places you arrive at.
+- **German**: **German**, the narrator in German for all alerts that come with the program, and **Arrivals in German**.
+- **German Legacy**: the same two with his first German voice and the lines it had, for those who like it better.
 
-The program asks GitHub for the list of packages when it starts, if it watches for updates (**W**), and whenever
-you open the tab. It downloads a package only when you tick it. Packages are in the folder `packages`, and updates
+Every language that you have is in the list at the top of the window, where you choose it.
+
+The program asks GitHub for the list of packages when it starts, if it watches for updates, and whenever
+you open the tab. It downloads a package only when you switch it on. Packages are in the folder `packages`, and updates
 of the program leave them alone. When a new version of one is out, it says so, and **Update all** gets it. After
 an update of the program, it updates the packages that you have, too.
 
@@ -70,7 +72,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 
 ## What he watches
 
-| Alert | Speaks when | Voice |
+| Alert group | Speaks when | Voice |
 |---|---|---|
 | **Suffocation** | The air is not breathable and your helmet is off, or your oxygen runs low | Narrator |
 | **Ship damage** | A missile is coming while you are in NAV mode, the shields stay down, or the hull is badly damaged | Narrator |
@@ -87,7 +89,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 | **Last words** | You crash, your ship comes apart with you inside, or you die of no air, cold or heat. One surprised, slightly embarrassed remark, never an angry one. Crashing a fourth time in a session gets lines of its own | Narrator |
 | **Out of the blue** | You were on foot in a safe place, such as a station or its hangar, and died from one moment to the next. He is as surprised as you are, and makes something up. At most every 5 minutes | Narrator |
 | **Comings and goings** | You enter the game, go back to the menu, or the game crashes | Narrator |
-| **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: press **A** to switch it on | Narrator |
+| **Quantum travel** | You arrive in 15 seconds, after a jump of more than 30 seconds. Off at first: switch it on in the list | Narrator |
 | **Contracts** | One is complete, and what you were paid | Windows |
 | **Arrivals** (package) | You arrive at one of 52 places in Stanton, Pyro and Nyx, half a minute after you got there and never in a fight, or a jump tunnel nears its end. A little of the lore of the place, once a session | Narrator |
 
@@ -99,54 +101,43 @@ Windows may warn about an unknown publisher, because the file is not signed. You
   drop decoys. It announces lost shields, so he only speaks if they are still down 10 seconds later.
 - **He only raises his voice when you could die.** Landing gear, fuel, food and the law get a weary
   sigh, and leaving unprepared gets one remark, not one per stop.
-- **You have the last word.** Press **A** to switch any alert on or off, and **E** to change when it speaks. If one goes wild, for example after a game
-  patch, press **B** to block whatever spoke last until you close the program.
+- **You have the last word.** Switch any group of alerts on or off, or a single alert in it, and change when it speaks. If
+  one goes wild, for example after a game patch, **Block last alert** switches off whatever spoke last. It stays off
+  until you switch it on again under **Edit alerts**.
 
 ## The window
 
-<img src=".github/window.png" alt="The window, dark blue with cream letters. On the left the story, with the narrator's lines. On the right the alerts, with a switch in front of each. Below them the console, a log with times and file names." width="100%">
+<img src=".github/window.png" alt="The window, dark blue with cream letters. On the left the story, with the narrator's lines. On the right the groups of alerts, with a switch in front of each. Below them the alerts of one group, with their settings." width="100%">
 
 - **The story** is what he says, word for word. Urgent lines are red and bold, with a bar in front. Click a line to see
   which rule and file it was, to hear it again, or to block it.
-- **The alerts** show what each one did last. Click the switch in front of one to turn it on or off.
-- **Edit alerts** below them shows the limits, waits and repeats of the alert that you chose above. Click one, type a new
-  value and press Enter. See [Change the alerts](#change-the-alerts).
-- **The console** says the same in the words of a log, with times and files. **Known right now** shows everything that
-  alerts can use, and **Copy all** puts both on the clipboard for a bug report. If you don't
-  need it, **Hide console** leaves more room for the story.
+- **The alert groups** show what each one did last. Click the switch in front of one to turn all of it on or off.
+- **Edit alerts** below them shows the alerts of the group that you chose above. Each has a switch of its own, and its
+  limits, waits and repeats. Click one of these, type a new value and press Enter. See
+  [Change the alerts](#change-the-alerts).
+- **Packages** has more languages and add-ons.
+- **Troubleshooting** has the console, which says the same in the words of a log, with times and files, and next to it
+  everything that alerts know right now. **Copy all** puts both on the clipboard for a bug report. It gets a dot when
+  something went wrong.
+- **Hide** leaves more room for the story.
+- **Info** at the top is about the program, and switches off that it looks for new versions.
 
 It is dark, like the place where you play. The sun at the top turns it into ink on paper, and the moon back.
 
-Everything works with the mouse, and with these keys:
+Everything works with the mouse, and without: press the left **Alt** key once, and each button shows its key. **Alt** with
+that key clicks it, such as **Alt+B** to block the last alert. **Tab** and the arrow keys go through everything, Space
+switches the chosen alert on or off, and **Ctrl** with **+**, **-** or **0** makes the text larger, smaller, or normal again.
 
-| Key | What it does |
-|---|---|
-| **A** | Goes to the alerts. The arrow keys choose one, and Space switches it on or off |
-| **E** | Edits the chosen alert: when it speaks, how long it waits and how often it repeats |
-| **+** **-** | Louder and quieter |
-| **V** | Changes the language, if there is more than one |
-| **T** | Plays a random line |
-| **F** | Goes to the filter: only sounds with this text in their name play |
-| **B** | Blocks the last alert until you close the program |
-| **U** | Lets everything that is blocked speak again |
-| **I** | Switches between the console and what is known right now |
-| **L** | Opens the log, which tells why an alert spoke or stayed quiet |
-| **R** | Records a problem, and finishes the recording: see [below](#if-something-goes-wrong) |
-| **N** | Updates to a new version, if there is one |
-| **W** | Watches for updates, or stops |
-| **D** | Switches between dark and light |
-| **Ctrl** with **+** **-** **0** | Makes the text larger, smaller, or normal again |
-
-If you prefer a console, start it with `--console`. There, **N** only opens the download page. If its output
+If you prefer a console, start it with `--console`. It has keys of its own, which it shows at the bottom, and no editor. If its output
 goes to a file, that gets the log.
 
 ## If something goes wrong
 
 An alert spoke when it should not have, or stayed quiet? If you can make it happen again, record it:
 
-1. Click **Record a problem** above the console, or press **R**.
+1. Click **Record a problem** under **Troubleshooting**.
 2. Let it happen again in the game.
-3. Press **R** once more. The folder with the report opens, and the page where you can open an issue.
+3. Click **Finish recording**. The folder with the report opens, and the page where you can open an issue.
 4. Read through the report, then drop it into the issue and say what you expected to hear.
 
 With the report, we can play back exactly what the alerts knew at each moment, find what went wrong, and test that it
@@ -165,7 +156,7 @@ You can also **drop the .zip of a version on the window**. That works without in
 built yourself. It asks first if you already have that version.
 
 Versions up to 4.3.0 with German cannot find an update any more: download `StarParable.zip`, drop it on the window, and
-get German with **P**.
+get German under **Packages**.
 
 - It never updates unless you tell it to.
 - It downloads only the files that are new, which is often less than 1 MB, since most of a version are recordings that
@@ -178,7 +169,7 @@ get German with **P**.
 ## Change the alerts
 
 Is food at 20 percent too early for you, or does he nag too often? Click the cog next to an alert, or choose it
-and press **E**, and set:
+and click **Edit alerts**. The switch in front of an alert turns only that one off. Below it, set:
 
 - the limits, such as **Food below**
 - how long something must last before he speaks, and how long it must be gone before he can start over
@@ -221,19 +212,19 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **Your data stays on your PC.** It reads the telemetry and `Game.log` of your game, and sends none of it
   anywhere. To know your favorite contracts, it also looks through the older logs of the last
   30 days, which the game keeps in `logbackups`.
-- **It keeps a log of its own,** so that you can find out why an alert spoke or stayed quiet: press **L**. The log
+- **It keeps a log of its own,** so that you can find out why an alert spoke or stayed quiet: click **Open log** under **Troubleshooting**. It
   has what changed in the game, such as your health, ship and location, but not your name, your balance or lines
   of `Game.log`. It also has what the narrator said, such as what a contract paid. It is `log.txt` in `%LOCALAPPDATA%\StarParable`, and once it has 5 MB, it becomes `log-older.txt` and
-  a new one begins. Look through it before you give it to somebody. Reports that you recorded with **R** are in `reports`
+  a new one begins. Look through it before you give it to somebody. Reports that you recorded are in `reports`
   next to it, until you delete them.
 - **It looks for new releases.** At every start and then every 15 minutes, it asks GitHub for the number of the latest
-  one, and tells you if yours is older. It downloads the latest one only if you click **Update now** or press **N**, after
+  one, and tells you if yours is older. It downloads the latest one only if you click **Update now**, after
   asking once more which one that is, and only from GitHub. GitHub sees your IP address, as with any website, and nothing about you or your game. To switch the
-  question off, click **Updates** at the top of the window, or start it once with `--updates off`.
+  question off, click **Info** and then **Watch for updates**, or start it once with `--updates off`.
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
   else from that file and changes nothing in it.
-- **What it saves:** your choice of volume, language, filter, alerts, what you changed in them, and release check, and the place and look of the window, in
+- **What it saves:** your choice of volume, language, alerts, what you changed in them, and release check, which packages you have seen, and the place and look of the window, in
   `%LOCALAPPDATA%\StarParable`.
   Only if it cannot find a passphrase that works, it asks you for it, and saves what you typed there, too, encrypted
   for your Windows account. Other programs that run under your account could decrypt it.
@@ -322,7 +313,7 @@ Open an issue in this repository. For anything that should not be public, see [S
   That limits what you can do with The Star Parable as a whole, too.
 - **The recordings** are not under MIT. They were generated with [ElevenLabs](https://elevenlabs.io)
   (elevenlabs.io), voices "Giles - Aristocratic British Narrator" (English and German) and "Rupert - Your
-  Proper Gentleman" (German legacy), and are meant for use with The Star Parable.
+  Proper Gentleman" (German Legacy), and are meant for use with The Star Parable.
 - **The picture at the top** was generated with Google's Nano Banana for this project.
 - **Finished builds** contain Rust's standard library ([MIT](licenses/Rust%20-%20LICENSE-MIT.txt) or Apache
   2.0).

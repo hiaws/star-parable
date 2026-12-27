@@ -1,8 +1,8 @@
 # What alerts can use
 
 Every fact below can be used in `when`, in `say` as `{fuel}`, and in `show`. How that works
-is described in [making-alerts.md](making-alerts.md). Press I in the window of The Star
-Parable to see what each fact is right now.
+is described in [making-alerts.md](making-alerts.md). **Troubleshooting** in the window of The
+Star Parable shows what each fact is right now.
 
 A fact can be **unknown**: everything about the vehicle is unknown while you walk, and
 everything but the log is unknown without telemetry. A condition never holds because of

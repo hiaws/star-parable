@@ -44,7 +44,6 @@ pub enum Event {
     Row(Control),                // another row of a list was chosen
     Icon(Control, usize),        // the icon in a row of a list was clicked
     Menu(Control, (i32, i32)),   // a right-click, or the key for it, and where the menu goes
-    Key(char),                   // a letter outside of a field
     Enter(Control),              // in a field or a list
     Escape,
     Zoom(i32),     // 1 larger, -1 smaller, 0 back to normal
@@ -491,8 +490,13 @@ const WM_SETFONT: u32 = 0x30;
 const WM_NOTIFY: u32 = 0x4e;
 const WM_CONTEXTMENU: u32 = 0x7b;
 const WM_KEYDOWN: u32 = 0x100;
+const WM_KEYUP: u32 = 0x101;
 const WM_CHAR: u32 = 0x102;
+const WM_SYSKEYDOWN: u32 = 0x104;
+const WM_SYSKEYUP: u32 = 0x105;
+const WM_SYSCHAR: u32 = 0x106;
 const WM_COMMAND: u32 = 0x111;
+const WM_CHANGEUISTATE: u32 = 0x127;
 const WM_TIMER: u32 = 0x113;
 const WM_HSCROLL: u32 = 0x114;
 const WM_VSCROLL: u32 = 0x115;
@@ -506,6 +510,9 @@ const WM_USER: u32 = 0x400;
 const WM_APP: u32 = 0x8000;
 const BM_CLICK: u32 = 0xf5;
 
+/// At the end of a label, it says that there is something new.
+pub const DOT: &str = " \u{25cf}";
+
 const COLORED: i32 = 18; // the brush that has the color we set, and the pen after it
 
 const CARET_TIMER: usize = 1;
@@ -516,6 +523,7 @@ const PATIENCE: u32 = 60; // milliseconds between looks whether the mouse button
 enum Kind {
     Button,
     Text,
+    Label,
     Field,
     Slider,
     List,
@@ -552,6 +560,9 @@ thread_local! {
     static FOCUS: Cell<isize> = Cell::new(0);
     static KEY_FONT: Cell<isize> = Cell::new(0);
     static ICON_FONT: Cell<isize> = Cell::new(0); // for the icons in lists
+    static KEYED: RefCell<Vec<isize>> = RefCell::default(); // what may have a key, in the order of the Tab key
+    static KEYS_SHOWN: Cell<bool> = Cell::new(false);
+    static ALT: Cell<Option<bool>> = Cell::new(None); // held down, with nothing else so far: were the keys shown before?
 }
 
 fn wide(text: &str) -> Vec<u16> {
@@ -703,7 +714,11 @@ extern "system" fn on_message(window: Handle, message: u32, w: usize, l: isize) 
                 emit(Event::Menu(control, place));
                 return 0;
             }
-            WM_ACTIVATE if w & 0xffff == 0 => FOCUS.with(|focus| focus.set(GetFocus() as isize)),
+            WM_ACTIVATE if w & 0xffff == 0 => {
+                FOCUS.with(|focus| focus.set(GetFocus() as isize));
+                ALT.with(|alt| alt.set(None));
+                show_keys(false);
+            }
             WM_SETFOCUS => {
                 SetFocus(handle(FOCUS.with(Cell::get)));
                 return 0;
@@ -794,8 +809,12 @@ unsafe fn notified(notice: *mut Notice) -> isize {
         (Some(Kind::List), ITEM_CHANGED) if !is_quiet() => {
             let change = &*(notice as *const ListNotice);
             let (new, old) = (change.new >> 12 & 0xf, change.old >> 12 & 0xf); // 1 is off, 2 is on
-            if new != old && old != 0 && new != 0 && change.item >= 0 {
-                emit(Event::Check(Control(from as isize), change.item as usize, new == 2));
+            if new != old && new != 0 && change.item >= 0 {
+                let (list, row) = (Control(from as isize), change.item as usize);
+                match old {
+                    0 => list.set_checked(row, None), // it has no switch, whatever Windows thinks
+                    _ => emit(Event::Check(list, row, new == 2)),
+                }
             }
             if change.new & 2 != 0 && change.old & 2 == 0 {
                 emit(Event::Row(Control(from as isize)));
@@ -896,13 +915,47 @@ fn font_of(control: Handle) -> Handle {
     handle(FONTS.with(|fonts| fonts.borrow().get(&(control as isize)).copied()).unwrap_or(0))
 }
 
-/// "Test a line (T)" is a text and the key for it.
-fn split_key(label: &str) -> (&str, Option<&str>) {
-    let key = label.strip_suffix(')').and_then(|label| label.rsplit_once(" ("));
-    match key {
-        Some((text, key)) if key.chars().count() == 1 => (text, Some(key)),
-        _ => (label, None),
+/// What a label says. As usual in Windows, "&Test" has the key T, and "&&" is just "&". An icon has its key
+/// after it, as in "?(&D)".
+#[derive(Debug, PartialEq)]
+struct Label {
+    text: String,
+    key: Option<char>,
+    at: Option<usize>, // where the key is in the text
+}
+
+impl Label {
+    fn parse(label: &str) -> Label {
+        let extra = label.strip_suffix(')').and_then(|label| label.rsplit_once("(&"));
+        if let Some((text, key)) = extra.filter(|(_, key)| key.chars().count() == 1) {
+            return Label { text: text.into(), key: key.chars().next(), at: None };
+        }
+        let mut parsed = Label { text: String::new(), key: None, at: None };
+        let mut letters = label.chars();
+        while let Some(letter) = letters.next() {
+            let letter = match letter {
+                '&' => match letters.next() {
+                    Some(key) if key != '&' => {
+                        (parsed.key, parsed.at) = (Some(key), Some(parsed.text.len()));
+                        key
+                    }
+                    _ => '&',
+                },
+                letter => letter,
+            };
+            parsed.text.push(letter);
+        }
+        parsed
     }
+
+    fn has_key(&self, key: char) -> bool {
+        self.key.map_or(false, |own| own.to_lowercase().eq(key.to_lowercase()))
+    }
+}
+
+/// A text for a label in which no letter is a key.
+pub fn plain(text: &str) -> String {
+    text.replace('&', "&&")
 }
 
 /// How much space a text takes in the font of the canvas.
@@ -914,21 +967,6 @@ unsafe fn extent(canvas: Handle, text: &str) -> (i32, i32) {
     (area.right, area.bottom)
 }
 
-/// The widths of the text and the key, with the space in front of it.
-///
-/// SAFETY: `canvas` must be valid.
-unsafe fn label_widths(canvas: Handle, label: &str) -> (i32, i32) {
-    let (text, key) = split_key(label);
-    let width = extent(canvas, text).0;
-    let before = SelectObject(canvas, handle(KEY_FONT.with(Cell::get)));
-    let key = key.map_or(0, |key| {
-        let (wide, high) = extent(canvas, key);
-        scaled(8) + (wide + scaled(8)).max(high + scaled(2))
-    });
-    SelectObject(canvas, before);
-    (width, key)
-}
-
 /// The icon in the program (see build.rs) in the size that Windows wants for `metric`, a
 /// SM_CX… number. Without it, the window has the usual one of Windows.
 ///
@@ -938,28 +976,58 @@ unsafe fn app_icon(instance: Handle, metric: i32) -> Handle {
     LoadImageW(instance, 1 as *const u16, 1, size, size, 0) // icon group 1, as it is
 }
 
-/// Writes a text, and its key as one of a keyboard, so that it does not get in the way of reading.
+/// Writes a label. While the keys are shown, the letter for it stands out.
 ///
 /// SAFETY: `canvas` and `font` must be valid.
 unsafe fn draw_label(canvas: Handle, label: &str, area: Rect, look: &Look, font: Handle, middle: bool) {
     const ONE_LINE: u32 = 0x8000 | 0x800 | 0x20 | 0x4; // short if it has to be
     let before = SelectObject(canvas, font);
     SetBkMode(canvas, 1);
-    let (text, key) = split_key(label);
-    let (width, key_width) = label_widths(canvas, label);
-    let left = if middle { (area.left + area.right - width - key_width) / 2 } else { area.left };
+    let Label { text, key, at } = Label::parse(label);
+    let width = extent(canvas, &text).0;
+    let left = if middle { (area.left + area.right - width) / 2 } else { area.left };
     let left = left.max(area.left);
-    let right = (left + width).min(area.right - key_width);
+    let right = (left + width).min(area.right);
+    let (words, dot) = text.strip_suffix(DOT).map_or((text.as_str(), false), |words| (words, true));
     SetTextColor(canvas, native(look.ink));
-    DrawTextW(canvas, wide(text).as_ptr(), -1, &mut Rect { left, right, ..area }, ONE_LINE);
-    if let Some(key) = key {
-        SelectObject(canvas, handle(KEY_FONT.with(Cell::get)));
-        let high = extent(canvas, key).1 + scaled(2);
-        let top = (area.top + area.bottom - high) / 2;
-        let mut cap = Rect { left: right + scaled(8), top, right: right + key_width, bottom: top + high };
-        rounded(canvas, &cap, 4, look.paper, (mix(look.paper, look.faint, 110), 1));
-        SetTextColor(canvas, native(look.faint));
-        DrawTextW(canvas, wide(key).as_ptr(), -1, &mut cap, 0x800 | 0x20 | 0x4 | 0x1);
+    DrawTextW(canvas, wide(words).as_ptr(), -1, &mut Rect { left, right, ..area }, ONE_LINE);
+    if dot {
+        let left = left + extent(canvas, words).0;
+        SetTextColor(canvas, native(look.accent));
+        DrawTextW(canvas, wide(DOT).as_ptr(), -1, &mut Rect { left, right, ..area }, ONE_LINE);
+    }
+    if let Some(key) = key.filter(|_| KEYS_SHOWN.with(Cell::get)) {
+        let mut cap = match at {
+            Some(at) => {
+                let (start, letter) =
+                    (left + extent(canvas, &text[..at]).0, extent(canvas, &key.to_string()));
+                let top = (area.top + area.bottom - letter.1) / 2;
+                Rect {
+                    left: start - scaled(1),
+                    top,
+                    right: start + letter.0 + scaled(1),
+                    bottom: top + letter.1,
+                }
+            }
+            None => {
+                SelectObject(canvas, handle(KEY_FONT.with(Cell::get)));
+                let (wide, high) = extent(canvas, &key.to_string());
+                let (right, bottom) = (area.right - scaled(2), area.bottom - scaled(2));
+                Rect { left: right - wide - scaled(4), top: bottom - high, right, bottom }
+            }
+        };
+        rounded(canvas, &cap, 3, look.accent, (look.accent, 1));
+        SetTextColor(canvas, native(look.paper));
+        for _ in 0..2 {
+            // Twice, so that thin letters are easier to read on this.
+            DrawTextW(
+                canvas,
+                wide(&key.to_string()).as_ptr(),
+                -1,
+                &mut cap,
+                0x100 | 0x800 | 0x20 | 0x4 | 0x1,
+            );
+        }
     }
     SelectObject(canvas, before);
 }
@@ -1054,7 +1122,9 @@ unsafe fn draw_row(list: Control, row: usize, canvas: Handle, under_mouse: bool)
         rounded(canvas, &area, 5, paper, line);
     }
     let mut left = area.left + scaled(10);
-    if checks {
+    if checks && state >> 12 & 0xf == 0 {
+        left += switch_size(area.bottom - area.top).0 + scaled(10); // no switch, but in line with the others
+    } else if checks {
         let (wide, high) = switch_size(area.bottom - area.top);
         let top = (area.top + area.bottom - high) / 2;
         let track = Rect { left, top, right: left + wide, bottom: top + high };
@@ -1227,12 +1297,42 @@ fn is_shortcut(message: &Message) -> bool {
     const TAB: u32 = 0x9;
     const ENTER: u32 = 0xd;
     const ESCAPE: u32 = 0x1b;
+    const ALT_KEY: u32 = 0x12;
     let (target, kind) = (message.window, kind(message.window));
     // SAFETY: plain questions and messages to our own controls.
     unsafe {
         let held = |key| GetKeyState(key) < 0;
         let (shift, control) = (held(0x10), held(0x11));
+        let first = message.l >> 30 & 1 == 0; // not only repeated because it is held
+        let left = message.l >> 24 & 1 == 0; // the right one is for special letters
         match (message.id, message.w as u32) {
+            // Alt alone shows the keys, and once more hides them.
+            (WM_SYSKEYDOWN, ALT_KEY) => {
+                if first {
+                    ALT.with(|alt| alt.set(left.then(|| KEYS_SHOWN.with(Cell::get))));
+                    show_keys(left);
+                }
+            }
+            (WM_SYSKEYUP | WM_KEYUP, ALT_KEY) => {
+                if ALT.with(Cell::take) != Some(false) {
+                    show_keys(false);
+                }
+            }
+            (WM_SYSKEYDOWN, _) => {
+                ALT.with(|alt| alt.set(None));
+                return false;
+            }
+            (WM_SYSCHAR, key) => return press(key), // otherwise it may be for Windows, such as Alt+Space
+            (0x201 | 0x204 | 0xa1, _) => {
+                ALT.with(|alt| alt.set(None)); // the mouse
+                show_keys(false);
+                return false;
+            }
+            (WM_KEYDOWN, ESCAPE) if KEYS_SHOWN.with(Cell::get) => show_keys(false),
+            (WM_CHAR, key) if key > 0x20 && KEYS_SHOWN.with(Cell::get) => {
+                press(key);
+                show_keys(false);
+            }
             (WM_KEYDOWN, TAB) if !control => {
                 SetFocus(GetNextDlgTabItem(our_window(), GetFocus(), shift as i32));
             }
@@ -1246,13 +1346,46 @@ fn is_shortcut(message: &Message) -> bool {
             (WM_KEYDOWN, 0xbb | 0x6b) if control => emit(Event::Zoom(1)),
             (WM_KEYDOWN, 0xbd | 0x6d) if control => emit(Event::Zoom(-1)),
             (WM_KEYDOWN, 0x30 | 0x60) if control => emit(Event::Zoom(0)),
-            (WM_CHAR, key) if kind != Some(Kind::Field) && key > 0x20 => {
-                char::from_u32(key).into_iter().for_each(|key| emit(Event::Key(key)));
-            }
+            // Windows would beep. In a list, a letter goes to the next row that starts with it.
+            (WM_CHAR, key) if !matches!(kind, Some(Kind::Field | Kind::List)) && key > 0x20 => {}
             _ => return false,
         }
     }
     true
+}
+
+/// Clicks the button that has this letter as its key, or goes to what a label with it is for. True if there
+/// is one. What was made earlier wins, because it is above the others.
+fn press(key: u32) -> bool {
+    let key = char::from_u32(key).unwrap_or_default();
+    let fits = |&control: &isize| {
+        // SAFETY: a plain question.
+        let shown = unsafe { IsWindowVisible(handle(control)) } != 0;
+        shown && Label::parse(&Control(control).text()).has_key(key)
+    };
+    let control = match KEYED.with(|keyed| keyed.borrow().iter().copied().find(fits)) {
+        Some(control) => handle(control),
+        None => return false,
+    };
+    show_keys(false);
+    match kind(control) {
+        Some(Kind::Button) => emit(Event::Click(Control(control as isize))),
+        // SAFETY: plain calls for our own controls.
+        _ => unsafe {
+            SetFocus(GetNextDlgTabItem(our_window(), control, 0));
+        },
+    }
+    true
+}
+
+/// Shows the keys in the labels, or hides them.
+fn show_keys(shown: bool) {
+    if KEYS_SHOWN.with(|cell| cell.replace(shown)) != shown {
+        // With a high contrast, Windows draws the buttons, and underlines their keys: 2 is to clear, 1 to
+        // set that they are hidden.
+        Control(our_window() as isize).send(WM_CHANGEUISTATE, if shown { 2 } else { 1 } | 2 << 16, 0);
+        KEYED.with(|keyed| keyed.borrow().iter().for_each(|&control| Control(control).redraw()));
+    }
 }
 
 /// Tells the window from any thread that there is something new.
@@ -1304,14 +1437,15 @@ pub fn copy(text: &str) -> bool {
     }
 }
 
-/// Lets the player choose one of these, and says which. `place` is on the screen.
-pub fn menu(items: &[&str], place: (i32, i32)) -> Option<usize> {
+/// Lets the player choose one of these, and says which. `place` is on the screen, and `checked` what counts now.
+pub fn menu(items: &[&str], checked: Option<usize>, place: (i32, i32)) -> Option<usize> {
     let window = our_window();
     // SAFETY: the texts outlive the calls, and the menu is closed exactly once.
     let chosen = unsafe {
         let menu = CreatePopupMenu();
         for (number, item) in items.iter().enumerate() {
-            AppendMenuW(menu, 0, number + 1, wide(&item.replace('&', "&&")).as_ptr());
+            let flags = if checked == Some(number) { 0x8 } else { 0 };
+            AppendMenuW(menu, flags, number + 1, wide(&plain(item)).as_ptr());
         }
         let chosen = TrackPopupMenu(menu, 0x100, place.0, place.1, 0, window, null());
         DestroyMenu(menu);
@@ -1442,22 +1576,22 @@ impl Font {
         (area.right, area.bottom)
     }
 
-    /// How wide the text of a button is, with its key.
+    /// How wide the text of a button or a label is.
     pub fn label(self, label: &str) -> i32 {
         // SAFETY: the canvas is given back.
         unsafe {
             let window = our_window();
             let canvas = GetDC(window);
             let before = SelectObject(canvas, handle(self.0));
-            let (text, key) = label_widths(canvas, label);
+            let width = extent(canvas, &Label::parse(label).text).0;
             SelectObject(canvas, before);
             ReleaseDC(window, canvas);
-            text + key
+            width
         }
     }
 }
 
-/// The font for the keys in labels.
+/// The font for the keys of icons.
 pub fn set_key_font(font: Font) {
     KEY_FONT.with(|cell| cell.set(font.0));
 }
@@ -1497,6 +1631,9 @@ fn create(class: &str, text: &str, style: u32, kind: Kind) -> Control {
         )
     };
     KINDS.with(|kinds| kinds.borrow_mut().insert(window as isize, kind));
+    if matches!(kind, Kind::Button | Kind::Label) {
+        KEYED.with(|keyed| keyed.borrow_mut().push(window as isize));
+    }
     Control(window as isize)
 }
 
@@ -1509,9 +1646,9 @@ pub fn text(text: &str) -> Control {
     create("STATIC", text, 0x80, Kind::Text) // "&" is just that
 }
 
-/// The same, for one that names its key, such as "Alerts (A)".
+/// The same, for one with a key, such as "&Volume". That goes to the control after it.
 pub fn label(text: &str) -> Control {
-    create("STATIC", text, 0xd, Kind::Text) // we draw it
+    create("STATIC", text, 0xd, Kind::Label) // we draw it
 }
 
 /// A background for what lies on top of everything else. What was made earlier is above what comes
@@ -1676,6 +1813,14 @@ impl Control {
         (area.right, area.bottom)
     }
 
+    /// Where a menu that belongs to this goes on the screen.
+    pub fn below(self) -> (i32, i32) {
+        let mut point = [0, self.size().1];
+        // SAFETY: `point` is valid to write to.
+        unsafe { ClientToScreen(handle(self.0), &mut point) };
+        (point[0], point[1])
+    }
+
     // ------------------------------------------------------------ sliders
 
     pub fn position(self) -> i32 {
@@ -1751,8 +1896,10 @@ impl Control {
         self.send(0x1074, row, &item as *const ListItem as isize);
     }
 
-    pub fn set_checked(self, row: usize, checked: bool) {
-        quietly(|| self.set_state(row, if checked { 0x2000 } else { 0x1000 }, 0xf000));
+    /// Whether a row is switched on. None if it has no switch.
+    pub fn set_checked(self, row: usize, checked: Option<bool>) {
+        let state = checked.map_or(0, |checked| if checked { 0x2000 } else { 0x1000 });
+        quietly(|| self.set_state(row, state, 0xf000));
     }
 
     fn set_state(self, row: usize, state: u32, state_mask: u32) {
@@ -2084,11 +2231,18 @@ mod tests {
 
     #[test]
     fn keys_of_labels() {
-        assert_eq!(split_key("Test a line (T)"), ("Test a line", Some("T")));
-        assert_eq!(split_key("Language: English (V)"), ("Language: English", Some("V")));
-        for label in ["Close", "Language: Mine (old)", "(T)"] {
-            assert_eq!(split_key(label), (label, None));
+        for (label, text, key, at) in [
+            ("&Test a line", "Test a line", Some('T'), Some(0)),
+            ("Tr&oubleshooting", "Troubleshooting", Some('o'), Some(2)),
+            ("\u{e706}(&D)", "\u{e706}", Some('D'), None),
+            ("\u{fc}&ber", "\u{fc}ber", Some('b'), Some(2)),
+            ("Close", "Close", None, None),
+            ("&Language: Me && you (old)", "Language: Me & you (old)", Some('L'), Some(0)),
+        ] {
+            assert_eq!(Label::parse(label), Label { text: text.into(), key, at });
         }
+        assert_eq!(Label::parse(&plain("R&B")), Label { text: "R&B".into(), key: None, at: None });
+        assert!(Label::parse("&Test").has_key('t') && !Label::parse("Test").has_key('t'));
     }
 
     #[test]

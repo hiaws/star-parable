@@ -79,7 +79,7 @@ use facts::Facts;
 use gamelog::{EventLog, HelmetLog, News};
 use http2::{Status, Stream};
 use report::Report;
-use screen::{log, Known, Order, Panel, Row, Style, Told, Trigger};
+use screen::{log, Known, Order, Panel, Row, RuleRow, Style, Told, Trigger};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -118,11 +118,11 @@ Spoken alerts for Star Citizen. Unofficial fan project.
 
   --volume 0-100   volume for this run (default: the last one you set, or 50)
   --language NAME  language for this run, such as german (default: the last one you chose)
-  --filter TEXT    only play sounds with this in their name, for this run
   --debug          record a report from the start, for a problem that begins right away
   --replay FILE    show what the alerts say to a report, then and now, and exit
   --updates on/off look for a new release every 15 minutes, or never again (default: on)
   --test           play every sound once and exit
+  --filter TEXT    with --test: only the sounds with this in their name
   --check          check the files of all alerts and exit
   --facts          list everything an alert can use and exit
   --console        use a console instead of the window. If its output goes to a file, that gets the log
@@ -130,23 +130,21 @@ Spoken alerts for Star Citizen. Unofficial fan project.
   --log FILE       path to Game.log (default: found by itself)
   --help           show this
 
-While it runs, you can click everything in its window, or use these keys. It remembers what you change:
+In its window, press the left Alt key to see the key of each button, such as Alt+B. In a console, use the keys
+below. It remembers what you change:
 
   + and -   change the volume
-  A         switch alerts on or off
-  E         edit alerts: their limits, waits and repeats. Only in the window
+  A         switch groups of alerts on or off
   V         change the language, if there is more than one
   T         play a random sound
-  F         only play sounds with a certain text in their name
-  B         block the last alert until you close the program, if it has gone wild
-  U         let blocked alerts speak again
+  B         block the last alert: it stays off until you switch it on again
+  U         switch all blocked alerts on again
   I         show everything known right now
   L         open the log, which tells why an alert spoke or stayed quiet
   R         record a report of a problem: once to begin, and once more when it has happened again
-  N         update, if there is a new release. In a console, open the download page
+  N         open the download page, if there is a new release
   P         packages: more languages and add-ons, to install or remove
   W         watch for updates every 15 minutes, or stop
-  D         switch the window between dark and light
 
 Put your own sounds and alerts in the my-alerts folder. The guides are in the docs folder.";
 
@@ -227,7 +225,6 @@ impl Place {
 
 /// What the player is typing.
 enum Typing {
-    Filter,
     Alert,
     Package,
 }
@@ -235,8 +232,7 @@ enum Typing {
 impl Typing {
     fn question(&self) -> &'static str {
         match self {
-            Typing::Filter => "Only play sounds with this in their name (just Enter for all): ",
-            Typing::Alert => "Number of an alert to switch on or off (just Enter for none): ",
+            Typing::Alert => "Number of a group to switch on or off (just Enter for none): ",
             Typing::Package => "Number of a package to install, update or remove (just Enter for none): ",
         }
     }
@@ -268,11 +264,11 @@ struct App {
     next_file_check: f64,
     shown: Vec<String>, // the facts of each alert that we printed last
     said: String,
-    seen: bool,                         // we were connected before
-    lost: bool,                         // we were connected to the game that still runs
-    connected: bool,                    // we are right now
-    typing: Option<(Typing, String)>,   // what the player has typed so far
-    triggers: HashMap<String, Trigger>, // when each alert last spoke
+    seen: bool,                                   // we were connected before
+    lost: bool,                                   // we were connected to the game that still runs
+    connected: bool,                              // we are right now
+    typing: Option<(Typing, String)>,             // what the player has typed so far
+    triggers: HashMap<String, (String, Trigger)>, // when each group last spoke, and which rule it was
     updater: Updater,
     store: Store,
     broken: Option<String>,   // an alert that does not work
@@ -286,17 +282,14 @@ struct App {
 
 impl App {
     fn new(options: Options, home: PathBuf) -> App {
-        // --test plays everything, whatever filter is saved.
-        let saved = if options.test { String::new() } else { settings::filter() };
-        let filter = options.filter.clone().unwrap_or(saved);
         let chosen = options.voice.clone().or_else(settings::voice).unwrap_or(DEFAULT_VOICE.into());
         let updater =
             Updater::new(home.clone(), options.updates.unwrap_or_else(settings::updates), !options.test);
         let mut app = App {
-            voice: Voice::new(home.join("my-alerts"), &chosen, &filter),
+            voice: Voice::new(home.join("my-alerts"), &chosen),
             volume: options.volume.unwrap_or_else(settings::volume),
             options,
-            store: Store::new(home.clone(), false),
+            store: Store::new(home.clone(), false, settings::seen_packages()),
             home,
             files: Vec::new(),
             changes: Changes::default(),
@@ -356,6 +349,10 @@ impl App {
         let switched = settings::switched();
         for alert in &mut self.alerts {
             alert.on = switched.get(&alert.id).copied().unwrap_or(alert.on);
+        }
+        for (id, rule) in switched.iter().filter(|(_, on)| !**on).filter_map(|(name, _)| name.split_once('/'))
+        {
+            self.engine.block(&(id.into(), rule.into()));
         }
         let problems = problems.iter().map(|problem| format!("This alert does not work. {problem}"));
         let problems: Vec<String> = problems.collect();
@@ -438,6 +435,8 @@ impl App {
         self.changes.forget(id);
         self.apply_changes();
         self.save_changes();
+        let off: Vec<Name> = self.engine.blocked().iter().filter(|(alert, _)| alert == id).cloned().collect();
+        off.iter().for_each(|name| self.switch_rule(name, true));
         log(Style::Plain, &format!("{} is as it came again.", self.title(id)));
     }
 
@@ -451,7 +450,7 @@ impl App {
     fn describe_alerts(&self) -> String {
         let on: Vec<&str> = self.alerts.iter().filter(|alert| alert.on).map(|a| a.title.as_str()).collect();
         let on = if on.is_empty() { "none".into() } else { on.join(", ") };
-        format!("Alerts: {on} ({} in all, press A to change).", self.alerts.len())
+        format!("Groups of alerts: {on} ({} in all, press A to change).", self.alerts.len())
     }
 
     /// Says which alerts and sounds there are. The alerts are also in the panel.
@@ -474,14 +473,18 @@ impl App {
         }
         let speaking = self.voice.speaking(&self.alerts).and_then(|speaking| speaking.rule);
         let row = |(number, alert): (usize, &Alert)| {
-            let blocked = alert.rules.iter().filter(|rule| self.engine.is_blocked(alert, rule));
+            let rules = alert.rules.iter().filter(|rule| !rule.silent).map(|rule| RuleRow {
+                name: rule.name.clone(),
+                title: rule.title.clone(),
+                on: !self.engine.is_blocked(alert, rule),
+            });
             Row {
                 id: alert.id.clone(),
                 title: alert.title.clone(),
                 about: alert.about.clone(),
                 on: alert.on,
-                blocked: blocked.map(|rule| rule.name.clone()).collect(),
-                last: self.triggers.get(&alert.id).cloned(),
+                rules: rules.collect(),
+                last: self.triggers.get(&alert.id).map(|(_, last)| last.clone()),
                 settings: alert.settings.clone(),
                 speaking: speaking.map_or(false, |(alert, _)| alert == number),
             }
@@ -492,12 +495,13 @@ impl App {
             recording: self.report.is_some(),
             volume: self.volume,
             choice: self.voice.choice(),
+            voices: self.voice.titles(),
             voice: self.voice.chosen(),
-            filter: self.voice.filter().into(),
             updates: self.updater.watches(),
             new_version: self.updater.version().map(String::from),
             update: self.updater.notice(),
             packages: self.store.rows(),
+            unseen: self.store.unseen(),
             store: self.store.note(),
             problem: self.broken.clone().or_else(|| self.no_log.then(|| NO_LOG.into())),
             passphrase: self.question.clone(),
@@ -526,23 +530,21 @@ impl App {
                 Order::Package(name, true) => self.store.install(&name),
                 Order::Package(name, false) => self.store.remove(&name),
                 Order::UpdatePackages => self.store.update_all(),
+                Order::SeenPackages => saved(settings::save_seen_packages(&self.store.see())),
                 Order::Volume(volume) => self.set_volume(volume),
+                Order::Language(title) => {
+                    let voice = self.voice.change_to(&title).map(String::from);
+                    self.changed_voice(voice);
+                }
                 Order::Switch(id, on) => self.switch(&id, on),
                 Order::Edit(name, key, value) => self.edit(&name, &key, value.as_deref()),
                 Order::Defaults(id) => self.defaults(&id),
-                Order::Block(name) => {
-                    if self.engine.block(&name) {
-                        self.blocked(&name);
-                    }
-                }
-                Order::Unblock(name) => {
-                    if self.engine.unblock_one(&name) {
-                        let text = format!("{} [{}] can speak again.", self.title(&name.0), name.1);
-                        log(Style::Plain, &text);
-                    }
+                Order::SwitchRule(name, on) => {
+                    self.switch_rule(&name, on);
+                    let state = if on { "on" } else { "off" };
+                    log(Style::Plain, &format!("{} is now {state}.", self.full_title(&name)));
                 }
                 Order::Again(file, text) => self.voice.again(&file, &text, self.volume),
-                Order::Filter(filter) => self.set_filter(&filter),
                 Order::Passphrase(value) => self.answer = Some(value),
             }
         }
@@ -557,10 +559,14 @@ impl App {
         saved(settings::save_volume(self.volume));
     }
 
-    fn set_filter(&mut self, filter: &str) {
-        self.voice.set_filter(filter);
-        log(Style::Plain, &self.voice.describe());
-        saved(settings::save_filter(filter.trim()));
+    fn changed_voice(&mut self, voice: Option<String>) {
+        match voice {
+            Some(voice) => {
+                log(Style::Plain, &self.voice.describe());
+                saved(settings::save_voice(&voice));
+            }
+            None => log(Style::Plain, "There is no other language or voice."),
+        }
     }
 
     /// The title of an alert.
@@ -568,14 +574,33 @@ impl App {
         self.alerts.iter().find(|alert| alert.id == id).map_or(id, |alert| &alert.title).into()
     }
 
-    /// Tells that this rule is blocked, and stops it.
-    fn blocked(&mut self, name: &Name) {
-        self.voice.stop(name);
-        let (title, rule) = (self.title(&name.0), &name.1);
-        log(
-            Style::Plain,
-            &format!("Blocked until you close this window: {title} [{rule}]. Press U to undo."),
-        );
+    /// The title of a rule, with the one of its alert in front.
+    fn full_title(&self, (id, rule): &Name) -> String {
+        let alert = self.alerts.iter().find(|alert| alert.id == *id);
+        let known = alert.and_then(|alert| alert.rules.iter().find(|known| known.name == *rule));
+        format!("{}: {}", self.title(id), known.map_or(rule.as_str(), |rule| rule.title.as_str()))
+    }
+
+    /// Switches a rule on or off, and remembers that.
+    fn switch_rule(&mut self, name: &Name, on: bool) {
+        match on {
+            true => {
+                self.engine.unblock(name);
+            }
+            false => {
+                self.engine.block(name);
+                self.voice.stop(name);
+                if self.triggers.get(&name.0).map_or(false, |(rule, _)| *rule == name.1) {
+                    self.triggers.remove(&name.0); // so that its group says that it is off
+                }
+            }
+        }
+        let (mut switched, key) = (settings::switched(), format!("{}/{}", name.0, name.1));
+        match on {
+            true => switched.remove(&key),
+            false => switched.insert(key, false),
+        };
+        saved(settings::save_switched(&switched));
     }
 
     fn handle_key(&mut self, key: char) {
@@ -588,7 +613,6 @@ impl App {
                     screen::tell(Told { time: win::clock(), words, style: Style::Dim, file, by: None });
                 }
             }
-            'f' => self.ask(Typing::Filter),
             'a' => {
                 log(Style::Plain, "");
                 for (number, alert) in self.alerts.iter().enumerate() {
@@ -597,30 +621,34 @@ impl App {
                     for rule in alert.rules.iter().filter(|rule| self.engine.is_blocked(alert, rule)) {
                         log(
                             Style::Plain,
-                            &format!("          [{}] is blocked. Press U to let it speak again.", rule.name),
+                            &format!("          {} is off. Press U to switch it on again.", rule.title),
                         );
                     }
                 }
                 self.ask(Typing::Alert);
             }
-            'v' => match self.voice.next_voice().map(String::from) {
-                Some(voice) => {
-                    log(Style::Plain, &self.voice.describe());
-                    saved(settings::save_voice(&voice));
-                }
-                None => log(Style::Plain, "There is no other language or voice."),
-            },
+            'v' => {
+                let voice = self.voice.next_voice().map(String::from);
+                self.changed_voice(voice);
+            }
             'b' => match self.engine.block_last() {
-                Some(name) => self.blocked(&name),
-                None => log(Style::Plain, "There is nothing to block: no alert has spoken since."),
+                Some(name) => {
+                    self.switch_rule(&name, false);
+                    let how = screen::way("Switch it on again under Edit alerts", "Press U to undo");
+                    screen::stage(&format!("{} is off from now on. {how}.", self.full_title(&name)));
+                }
+                None => screen::stage("There is nothing to block: no alert has spoken since."),
             },
-            'u' => match self.engine.unblock() {
-                true => log(Style::Plain, "All blocked alerts can speak again."),
-                false => log(Style::Plain, "Nothing is blocked."),
-            },
+            'u' => {
+                let off: Vec<Name> = self.engine.blocked().iter().cloned().collect();
+                off.iter().for_each(|name| self.switch_rule(name, true));
+                log(
+                    Style::Plain,
+                    if off.is_empty() { "Nothing is blocked." } else { "All blocked alerts are on again." },
+                );
+            }
             'i' => self.show_facts(),
-            // The window does this itself.
-            'e' => log(Style::Plain, EDIT),
+            'e' => log(Style::Plain, EDIT), // the window has an editor
             'l' => match settings::log_file().filter(|path| path.exists()) {
                 Some(path) if win::open_page(&path.to_string_lossy()) => {}
                 _ => log(Style::Warn, "The log cannot be opened."),
@@ -673,8 +701,7 @@ impl App {
         if let Some(home) = std::env::var_os("USERPROFILE") {
             report.hide(&home.to_string_lossy(), "%USERPROFILE%");
         }
-        let (voice, filter) = (self.voice.chosen(), self.voice.filter());
-        report.comment(&format!("\nvoice {voice}, volume {}%, filter \"{filter}\"", self.volume));
+        report.comment(&format!("\nvoice {}, volume {}%", self.voice.chosen(), self.volume));
         report.comment(&format!("\nThe end of the log before it began:\n\n{}", journal::end(LOG_BEFORE)));
         for alert in &self.alerts {
             let file =
@@ -685,10 +712,9 @@ impl App {
         report.changes(&self.alerts);
         self.report = Some((report, path));
         journal::copy(true);
-        log(
-            Style::Notice,
-            "Recording a problem. Let it happen again, then press R once more. The recording stays on this PC.",
-        );
+        let how = screen::way("click Finish recording", "press R once more");
+        let text = "Recording a problem. Let it happen again, then";
+        log(Style::Notice, &format!("{text} {how}. The recording stays on this PC."));
     }
 
     /// Ends the report, and shows where it is, unless that would come out of nowhere.
@@ -736,7 +762,6 @@ impl App {
             '\r' | '\n' => {
                 screen::echo("\n");
                 return match what {
-                    Typing::Filter => self.set_filter(&text),
                     Typing::Alert => self.switch_number(text.trim()),
                     Typing::Package => self.package_number(text.trim()),
                 };
@@ -768,7 +793,7 @@ impl App {
         let index = number.parse::<usize>().ok().and_then(|number| number.checked_sub(1));
         match index.and_then(|index| self.alerts.get(index)).map(|alert| (alert.id.clone(), !alert.on)) {
             Some((id, on)) => self.switch(&id, on),
-            None => log(Style::Plain, "There is no alert with this number."),
+            None => log(Style::Plain, "There is no group with this number."),
         }
     }
 
@@ -779,13 +804,7 @@ impl App {
         for (number, row) in rows.iter().enumerate() {
             log(Style::Plain, &format!("{:3}  {} ({}): {}", number + 1, row.title, row.state, row.about));
         }
-        log(
-            Style::Plain,
-            &self
-                .store
-                .note()
-                .replace("Tick a package to install it, untick it to remove it. Right-click for more.", ""),
-        );
+        log(Style::Plain, &self.store.note());
         if !rows.is_empty() {
             self.ask(Typing::Package);
         }
@@ -886,10 +905,11 @@ impl App {
                 let text = text.unwrap_or_else(|| in_words(&rule.name));
                 let (time, style) = (win::clock(), style_of(alert, rule));
                 screen::log_with(style, &format!("{time}  ! {text}"), &file);
-                let by = Some(((alert.id.clone(), rule.name.clone()), alert.title.clone()));
+                let name = (alert.id.clone(), rule.name.clone());
+                let by = Some((name.clone(), format!("{}: {}", alert.title, rule.title)));
                 let words = words.unwrap_or_else(|| text.clone());
                 screen::tell(Told { time: time.clone(), words, style, file, by });
-                self.triggers.insert(alert.id.clone(), Trigger { time, text, style });
+                self.triggers.insert(name.0, (name.1, Trigger { time, text, style }));
             }
         }
     }
@@ -1365,7 +1385,8 @@ fn main() {
     if options.test {
         win::find_output();
         let mut app = App::new(options, folder);
-        return app.voice.play_all(app.volume);
+        let name = app.options.filter.take().unwrap_or_default();
+        return app.voice.play_all(app.volume, &name);
     }
     if !options.console {
         return window::open(NAME, move |link| {

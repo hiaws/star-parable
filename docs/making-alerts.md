@@ -30,7 +30,7 @@ a `say`, the window shows the name of the rule, so pick one that reads well, suc
 
 ## Try it out
 
-1. Press **I** in the window of The Star Parable to see everything it knows right now.
+1. Open **Troubleshooting** in the window of The Star Parable to see everything it knows right now.
 2. Pick something from [facts.md](facts.md), the list of all facts and moments.
 3. Write the alert, and choose a limit that is already reached, such as `fuel < 101`. You hear
    it at once, and can then change the limit to the right one.
@@ -176,24 +176,23 @@ Before the first rule, the file can have:
 | `title` | The name that you see in the window |
 | `about` | One sentence on what it is for |
 | `note` | What a setting is for, in all rules: see [What players change](#what-players-change) |
-| `enabled` | `no` if it starts switched off. Press **A** to switch it on |
+| `enabled` | `no` if it starts switched off. Switch it on in the window |
 | `show` | Facts to show in the window when they change, with commas |
 
 Lines that start with `#` are comments.
 
 ## When an alert goes wild
 
-Press **B** in the window of The Star Parable to block the rule that spoke last, or click what it said and
-then **Block this**. That stops the rule, keeps it quiet until you close the program, and shows its name, such
-as `Ship damage [missile]`. The other rules of the alert still work. Press **B** again if the next one is wild
-too, and **U** to let all of them speak again.
+Click **Block last alert** in the window of The Star Parable to switch off the rule that spoke last, or click what it
+said and then **Block this alert**. The other rules of the file still work: in the window, the file is a group of alerts,
+and each rule is one alert. It stays off until you switch it on again under **Edit alerts**.
 
 If it keeps happening, a longer `repeat` or `ends` usually helps, or a limit that is further away. You
-can set those without touching a file: press **E**. To switch off a whole alert for good, press **A**.
+can set those without touching a file: click **Edit alerts**. The switch in front of a group turns all of it off.
 
 ## What players change
 
-With **E**, players change the limits in `when`, and `after`, `repeat`, `ends`, `within`, `patience` and `priority`. That goes on
+Under **Edit alerts**, players change the limits in `when`, and `after`, `repeat`, `ends`, `within`, `patience` and `priority`. That goes on
 top of the alert file, also of your own ones, and into `changes.txt` in `%LOCALAPPDATA%\StarParable`:
 
 ```ini
@@ -286,13 +285,13 @@ the file. With several that fit, each plays once in random order before any come
 `my-alerts`, for example `my-alerts\suffocation`, and put your sounds in it. They play in turn
 with ours. To change its rules too, copy its `alert.ini` there and edit the copy, which then
 counts instead of ours. Don't change anything in `alerts`: a new version replaces that folder.
-Packages (press **P**) are in `packages`, one folder each, with alerts in them that work the same way: they
+Packages are in `packages`, one folder each, with alerts in them that work the same way: they
 add to ours, and yours in `my-alerts` win over both.
 
 **Voices:** sounds in a folder inside the alert, such as `suffocation\narrator\helmet_off_1.wav`,
-belong to the voice `narrator`. Press **V** to change the voice. `narrator` is shown as the
+belong to the voice `narrator`. Choose it at the top of the window, under **Language**. `narrator` is shown as the
 language English, a folder such as `narrator-german` as German, and `narrator-german-legacy`, our first
-German voice, as German legacy. An alert that does not have the
+German voice, as German Legacy. An alert that does not have the
 chosen voice uses its first one, by the alphabet. If a voice has no sound for a rule, the Windows
 voice says the text. Sounds outside such a folder play with every voice.
 

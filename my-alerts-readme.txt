@@ -36,7 +36,7 @@ tools\prepare-recordings.ps1 does that and makes them as loud as ours.
 
 YOUR OWN VOICE, OR MORE LINES FOR THE NARRATOR
 ----------------------------------------------
-A folder inside the alert is a voice. Press V to choose it:
+A folder inside the alert is a voice. Choose it under Language in the window:
 
   my-alerts\suffocation\narrator\helmet_off_20.wav    one more line for our narrator
   my-alerts\suffocation\butler\helmet_off_1.wav       a new voice, called butler

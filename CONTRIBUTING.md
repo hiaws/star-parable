@@ -24,7 +24,7 @@ the game, from The Stanley Parable or of real people who did not agree cannot be
 
 ## A bug
 
-Open an issue with the version of the game, what you expected and what happened. The lines of its log (press L)
+Open an issue with the version of the game, what you expected and what happened. The lines of its log (**Troubleshooting**, **Open log**)
 around that time help most, though they tell where you were. Text from its window
 helps. Read it before you post it, and don't post your `Game.log`: it contains your name and those of other
 players. Never post your telemetry passphrase.
@@ -35,10 +35,11 @@ players. Never post your telemetry passphrase.
 - Each rule of the supplied alerts needs a scenario in [src/smoke.rs](src/smoke.rs), which lists all that is said when it
   happens. `cargo test smoke` runs them with every alert switched on, and names the rules that have none.
   [src/smoke/mixed.rs](src/smoke/mixed.rs) mixes them with injuries, gaps in telemetry and random evenings.
-- A report from a player, made with the key **R**, can be played back: see [tests/reports](tests/reports/README.md).
+- A report from a player, made with **Record a problem**, can be played back: see [tests/reports](tests/reports/README.md).
 - Players can change the limits and times of every rule, and updates must keep that. If you change a rule so that their values
   would be wrong for it, raise its `behavior`, and only then: see
   [What players change](docs/making-alerts.md#what-players-change). Renaming a rule loses them, too.
+- Players know a folder with an `alert.ini` as a group of alerts, and each rule in it as an alert, with a switch of its own.
 - Every rule needs `title` and `about`, and every limit a `note`, because players see them in the editor.
 - It must work with Rust 1.64. Run `cargo fmt` before you commit.
 - The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off

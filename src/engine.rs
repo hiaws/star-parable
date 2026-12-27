@@ -111,13 +111,8 @@ impl Engine {
     }
 
     /// Lets this rule speak again. False if it was not blocked.
-    pub fn unblock_one(&mut self, name: &Name) -> bool {
+    pub fn unblock(&mut self, name: &Name) -> bool {
         self.blocked.remove(name)
-    }
-
-    /// Lets everything speak again. False if nothing was blocked.
-    pub fn unblock(&mut self) -> bool {
-        !std::mem::take(&mut self.blocked).is_empty()
     }
 
     /// The rules that had something to say since the last call, but too soon after the last time.
@@ -1023,7 +1018,8 @@ mod tests {
         assert_eq!(game.run(20.0), []);
         game.word("warning.missile", "ok"); // no relief without a warning
         assert_eq!(game.run(20.0), []);
-        assert!(game.engine.unblock());
+        let missile = ("ship-damage".to_string(), "missile".to_string());
+        assert!(game.engine.unblock(&missile));
         game.word("warning.missile", "major");
         assert_eq!(game.run(1.0).len(), 1);
         game.word("warning.missile", "ok");
@@ -1032,8 +1028,9 @@ mod tests {
         assert_eq!(game.run(20.0), []);
         game.number("shields", 0.0); // the rest of the alert still works
         assert_eq!(game.run(12.0), said(&[(10.75, "shields_down")]));
-        assert!(game.engine.unblock());
-        assert!(!game.engine.unblock());
+        let missile = ("ship-damage".to_string(), "missile".to_string());
+        assert!(game.engine.unblock(&missile));
+        assert!(!game.engine.unblock(&missile));
         game.word("warning.missile", "major");
         assert_eq!(game.run(1.0), said(&[(0.25, "missile")]));
     }
