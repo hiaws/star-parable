@@ -18,17 +18,11 @@ arriving_1 | [dryly] Wir sind gleich da, das wäre also ein guter Moment, wieder
 # [politely] In a few seconds we arrive, in case the pilot would like to take the controls.
 arriving_2 | [politely] In ein paar Sekunden kommen wir an, falls der Pilot das Steuer übernehmen möchte.
 
-# [sighs] Almost there, so somebody should wake the pilot.
-arriving_3 | [sighs] Fast da, also sollte jemand den Piloten wecken.
-
 # [calmly] The jump was nearly over, and the pilot put both hands back on the controls.
 arriving_4 | [calmly] Der Sprung war fast vorbei, und der Pilot nahm beide Hände wieder ans Steuer.
 
 # [sarcastic] Any moment now we arrive, and I'm sure the pilot was paying attention the whole time.
 arriving_5 | [sarcastic] Jeden Moment kommen wir an, und der Pilot hat bestimmt die ganze Zeit aufgepasst.
-
-# [tired] Nearly there, after a journey on which I did all the talking.
-arriving_6 | [tired] Gleich geschafft, nach einer Reise, auf der nur ich geredet habe.
 
 # [warmly] The journey is almost over, and so far nobody has complained about the view.
 arriving_7 | [warmly] Die Reise ist fast vorbei, und bisher hat sich niemand über die Aussicht beschwert.

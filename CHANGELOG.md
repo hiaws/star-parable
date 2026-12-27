@@ -1,5 +1,11 @@
 # Changes
 
+## 4.7.1
+
+- Quantum travel no longer says that only the narrator was talking, or that somebody should wake the pilot. That sounded
+  wrong for everybody who talks to friends or streams. English and German have two new lines instead, and German Legacy
+  has two fewer.
+
 ## 4.7.0
 
 - German has a new voice: the English narrator now speaks it himself. All 590 German lines are recorded anew, and nearly

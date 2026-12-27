@@ -17,8 +17,8 @@ arriving_1 | [dryly] Wir sind gleich da, jetzt wäre ein guter Moment, mal wiede
 # [politely] In a few seconds we arrive, in case the pilot would like to take the controls.
 arriving_2 | [politely] Wir kommen in ein paar Sekunden an, falls der Pilot mal wieder ans Steuer möchte.
 
-# [sighs] Almost there, so somebody should wake the pilot.
-arriving_3 | [sighs] Fast da, vielleicht sollte mal jemand den Piloten wecken.
+# [sighs] Almost there, so please take over before something large gets in the way.
+arriving_3 | [sighs] Fast da, also übernimm bitte wieder, bevor uns was Großes im Weg steht.
 
 # [calmly] The jump was nearly over, and the pilot put both hands back on the controls.
 arriving_4 | [calmly] Der Sprung war fast vorbei, und der Pilot nahm wieder beide Hände ans Steuer.
@@ -26,8 +26,8 @@ arriving_4 | [calmly] Der Sprung war fast vorbei, und der Pilot nahm wieder beid
 # [sarcastic] Any moment now we arrive, and I'm sure the pilot was paying attention the whole time.
 arriving_5 | [sarcastic] Jeden Moment sind wir da, und der Pilot hat natürlich die ganze Zeit aufgepasst.
 
-# [tired] Nearly there, after a journey on which I did all the talking.
-arriving_6 | [tired] Gleich geschafft, und auf der ganzen Reise hab nur ich geredet.
+# [tired] Nearly there, and I have now read this tunnel from beginning to end, and nothing happens in it.
+arriving_6 | [tired] Gleich geschafft, und ich hab den Tunnel jetzt von vorn bis hinten durchgelesen, und es passiert einfach nichts.
 
 # [warmly] The journey is almost over, and so far nobody has complained about the view.
 arriving_7 | [warmly] Die Reise ist fast vorbei, und bisher hat sich noch keiner über die Aussicht beschwert.

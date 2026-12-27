@@ -48,6 +48,8 @@ because there it is urgent.
 - Don't repeat what the game says itself. It already shouts that a missile is coming. The narrator adds what
   it leaves out: "Switch to SCM, or your decoys won't work against that missile!"
 - Only say what the alert really knows. `[hull]` means that less than half is left, not who shot you.
+- Don't claim that the pilot is silent, asleep or alone. Many talk to friends or to the viewers of a stream, and then the
+  line is simply wrong: he cannot hear them.
 - Don't say a number. A recording always says the same one.
 - Say "the pilot", never "he" or "she": anybody can be the pilot.
 - It must still be bearable the tenth time. Surprise wears off, a dry remark lasts longer.
