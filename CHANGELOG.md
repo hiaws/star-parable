@@ -1,5 +1,15 @@
 # Changes
 
+## 4.6.0
+
+- You can edit the alerts. Choose one and press **E**, or click **Edit alerts**: you see its limits, how long he waits and how
+  often he repeats himself, and can change all of it. It counts at once.
+- What you change is saved apart from the alerts, and only that. Updates keep it, and still improve everything else. A value
+  is only removed if its alert works differently now, and the console tells you so.
+- He reminds you to eat and drink at 20 percent instead of 10.
+- **Packages** stands out for a minute after the start instead of 3 seconds, or until you open it.
+- After an update with something new in it, the window tells you once what that is. Hotfixes don't.
+
 ## 4.5.5
 
 - **Update now** looks for the newest version before it downloads anything. Until now, it got the one that it had found up to

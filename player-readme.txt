@@ -67,6 +67,8 @@ KEYS
 Everything also works with the mouse. Click the window, then:
 
   A      go to the alerts. The arrow keys choose one, and Space switches it on or off
+  E      edit the chosen alert: its limits, how long he waits and how often he repeats
+         himself. Choose a line, press Enter, type a value and press Enter again
   + -    louder and quieter. It starts at 50% of the recordings' full volume
   V      change the language: English or German. Only there if you have the package
          German (press P), or have added a voice of your own
@@ -105,6 +107,15 @@ that does not work.
 It never does that unless you tell it to. Your my-alerts folder, your packages and your
 settings stay as they are, and the packages are updated too. The version before stays in the folder old-version until the next update. If
 something goes wrong, everything goes back to how it was, and the bar says why.
+
+
+CHANGE THE ALERTS
+-----------------
+Click an alert, then Edit alerts below it. A change counts at once. "Default" puts one value
+back, and "All back to default" the whole alert.
+
+Only what you changed is saved, in %LOCALAPPDATA%\StarParable\changes.txt, and updates keep it.
+A value is only removed if its alert works differently now, and the console tells you so.
 
 
 YOUR OWN SOUNDS AND ALERTS

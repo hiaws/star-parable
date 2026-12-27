@@ -10,6 +10,7 @@
 //!   alert ID, then | text          an alert.ini
 //!   @ 12.250                       a step, that many seconds after the start. What follows belongs to it
 //!   on ID, off ID                  an alert
+//!   change ID/RULE KEY = VALUE     what the player set differently: see changes.rs
 //!   blocked ID/RULE, unblocked ... a rule
 //!   memory NUMBERS ID/RULE         what the engine remembered at the start: see engine.rs
 //!   fact NAME = VALUE              what changed: a number, yes, no, "text" or unknown
@@ -20,6 +21,7 @@
 //!   restart                        a new connection to the game
 
 use crate::alerts::{self, Alert, Moment, Priority};
+use crate::changes::{self, Setting};
 use crate::engine::{Engine, Name, Speaking};
 use crate::facts::{Facts, Value};
 use crate::{journal, telemetry};
@@ -44,6 +46,7 @@ pub struct Report {
     names: Vec<String>, // of the facts
     facts: HashMap<String, Value>,
     on: HashMap<String, bool>,
+    changed: HashMap<String, String>, // settings of rules
     blocked: HashSet<Name>,
     private: Vec<(String, &'static str)>, // what to write instead of what
     tried: bool,                          // a sound that the player tries out can be heard
@@ -59,6 +62,7 @@ impl Report {
             names: Vec::new(),
             facts: HashMap::new(),
             on: HashMap::new(),
+            changed: HashMap::new(),
             blocked: HashSet::new(),
             private: Vec::new(),
             tried: false,
@@ -103,6 +107,19 @@ impl Report {
         let text = self.clean(text);
         self.line(&format!("alert {id}"));
         text.lines().for_each(|line| self.line(format!("| {line}").trim_end()));
+    }
+
+    /// What the player changed in the alerts, or back since the last time.
+    pub fn changes(&mut self, alerts: &[Alert]) {
+        for alert in alerts {
+            for Setting { rule, key, value, default, .. } in alert.settings.iter() {
+                let name = format!("{}/{rule} {key}", alert.id);
+                if self.changed.get(&name).unwrap_or(default) != value {
+                    self.line(&format!("change {name} = {value}"));
+                    self.changed.insert(name, value.clone());
+                }
+            }
+        }
     }
 
     /// The engine starts over.
@@ -372,6 +389,16 @@ impl Replay<'_> {
             "on" | "off" => {
                 self.alerts.iter_mut().filter(|alert| alert.id == rest).for_each(|a| a.on = what == "on");
             }
+            "change" => {
+                self.step(); // it was made after that one
+                let (name, value) = rest.rsplit_once(" = ")?;
+                let (id, name) = name.split_once('/')?;
+                let (name, key) = name.split_once(' ')?;
+                let alert = self.alerts.iter_mut().find(|alert| alert.id == id);
+                if let Some(rule) = alert.and_then(|a| a.rules.iter_mut().find(|rule| rule.name == name)) {
+                    let _ = changes::put(rule, key, value); // the alerts here may not have it
+                }
+            }
             "blocked" | "unblocked" => {
                 let (id, rule) = rest.split_once('/')?;
                 let name = (id.to_string(), rule.to_string());
@@ -501,6 +528,7 @@ pub fn names(said: &[Said]) -> Vec<&str> {
 pub mod tests {
     use super::*;
     use crate::alerts::from_text;
+    use crate::changes::Changes;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -601,6 +629,28 @@ pub mod tests {
         let better = from_text("test", &RULES.replace("health < 50", "health < 10"));
         let (shown, same) = compare(&text, vec![better]).unwrap();
         assert!(!same && shown.contains("Said by the alerts here:\n  nothing\n"), "{shown}");
+    }
+
+    #[test]
+    fn plays_back_what_the_player_changed() {
+        let text = hurt();
+        let change = |value: &str| format!("change test/hurt health < = {value}\n@ ");
+        let early = text.replacen("@ ", &change("10"), 1);
+        assert_eq!(now(&early, alerts_in(&early).unwrap()).unwrap(), Vec::new());
+        // After the first time, but before the second one.
+        let late = text.replace("@ 5.000", &(change("10") + "5.000"));
+        assert_eq!(names(&now(&late, alerts_in(&late).unwrap()).unwrap()), ["test/hurt"]);
+        let paper = Paper::default();
+        let mut report = Report::new(Box::new(paper.clone()), "The Star Parable 9", "today");
+        let mut alerts = vec![from_text("test", RULES)];
+        let mut changes = Changes::default();
+        for value in [None, Some("10"), Some("10"), None] {
+            changes.set(&alerts[0], "hurt", "health <", value).unwrap();
+            changes.apply(&mut alerts);
+            report.changes(&alerts);
+        }
+        let end = "change test/hurt health < = 10\nchange test/hurt health < = 50\n";
+        assert!(paper.text().ends_with(end) && paper.text().matches("change ").count() == 2);
     }
 
     #[test]

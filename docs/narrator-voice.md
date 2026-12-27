@@ -93,8 +93,8 @@ These are our own lines. The names are those of the rules and sounds in each `al
 | fuel | `very_low` | Less than 17 percent is left | 14 to 21 | 4.6 to 5.8 |
 | | `quantum_low` | Less than 10 percent quantum fuel is left | 14 to 19 | 4.3 to 6.7 |
 | | `refuelled` | The tank is at least half full again | 12 to 15 | 4.1 to 5.0 |
-| food-and-water | `hungry` | Less than 10 percent food is left | 12 to 18 | 4.2 to 6.0 |
-| | `thirsty` | Less than 10 percent water is left | 10 to 15 | 4.1 to 4.8 |
+| food-and-water | `hungry` | Less than 20 percent food is left | 12 to 18 | 4.2 to 6.0 |
+| | `thirsty` | Less than 20 percent water is left | 10 to 15 | 4.1 to 4.8 |
 | intoxicated | `mild` | Flying while mildly intoxicated | 12 to 13 | 4.4 to 6.3 |
 | | `intoxicated` | Flying while intoxicated | 12 to 14 | 4.7 to 5.9 |
 | temperature | `cold` | The body temperature is below 35 degrees | 11 to 14 | 3.8 to 4.2 |

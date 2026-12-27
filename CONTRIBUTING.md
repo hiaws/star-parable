@@ -36,6 +36,9 @@ players. Never post your telemetry passphrase.
   happens. `cargo test smoke` runs them with every alert switched on, and names the rules that have none.
   [src/smoke/mixed.rs](src/smoke/mixed.rs) mixes them with injuries, gaps in telemetry and random evenings.
 - A report from a player, made with the key **R**, can be played back: see [tests/reports](tests/reports/README.md).
+- Players can change the limits and times of every rule, and updates must keep that. If you change a rule so that their values
+  would be wrong for it, raise its `behavior`, and only then: see
+  [What players change](docs/making-alerts.md#what-players-change). Renaming a rule loses them, too.
 - It must work with Rust 1.64. Run `cargo fmt` before you commit.
 - The program only reads and speaks. Anything that presses a key, calls `TriggerGameAction` or sends data off
   the PC cannot be accepted: CIG's developer terms do not allow it, and it is not what this is for. The only
@@ -53,7 +56,8 @@ For maintainers:
 
 1. Set the new `version` in `Cargo.toml` and run `cargo check`, which brings `Cargo.lock` up to date.
    `build.ps1` refuses to build without that.
-2. Add a section for the version at the top of `CHANGELOG.md`, written for players.
+2. Add a section for the version at the top of `CHANGELOG.md`, written for players. If the second number went up, also say
+   in `WHATS_NEW` in `src/window.rs` what is new: players see that once, on top of the window. A test asks for it.
 3. Run `build.ps1` and try `dist\StarParable` in the game.
 4. Commit, then push a tag with the same version, such as `v3.1.0`. The Release workflow builds
    `StarParable.zip` and makes a draft release with it. It also brings the release

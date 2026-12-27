@@ -59,7 +59,7 @@ pub fn roots(home: &Path) -> Vec<PathBuf> {
     let mut roots = vec![home.join("alerts")];
     let packages = crate::alerts::entries(&home.join(FOLDER)).into_iter().filter(|path| path.is_dir());
     roots.extend(packages);
-    roots.push(home.join("my-alerts"));
+    roots.push(home.join(crate::alerts::OWN));
     roots
 }
 

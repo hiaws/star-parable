@@ -526,9 +526,9 @@ fn no_thrust() -> World {
 
 fn hunger() -> World {
     let mut world = World::on_foot();
-    world.set(&[("food", is(9.0))]);
+    world.set(&[("food", is(19.0))]);
     world.run(30.0);
-    world.set(&[("water", is(9.0))]);
+    world.set(&[("water", is(19.0))]);
     world.run(30.0);
     world
 }

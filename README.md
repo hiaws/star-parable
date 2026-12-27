@@ -97,7 +97,7 @@ Windows may warn about an unknown publisher, because the file is not signed. You
   drop decoys. It announces lost shields, so he only speaks if they are still down 10 seconds later.
 - **He only raises his voice when you could die.** Landing gear, fuel, food and the law get a weary
   sigh, and leaving unprepared gets one remark, not one per stop.
-- **You have the last word.** Press **A** to switch any alert on or off. If one goes wild, for example after a game
+- **You have the last word.** Press **A** to switch any alert on or off, and **E** to change when it speaks. If one goes wild, for example after a game
   patch, press **B** to block whatever spoke last until you close the program.
 
 ## The window
@@ -107,6 +107,8 @@ Windows may warn about an unknown publisher, because the file is not signed. You
 - **The story** is what he says, word for word. Urgent lines are red and bold, with a bar in front. Click a line to see
   which rule and file it was, to hear it again, or to block it.
 - **The alerts** show what each one did last. Click the switch in front of one to turn it on or off.
+- **Edit alerts** below them shows the limits, waits and repeats of the alert that you chose above. Click one, type a new
+  value and press Enter. See [Change the alerts](#change-the-alerts).
 - **The console** says the same in the words of a log, with times and files. **Known right now** shows everything that
   alerts can use, and **Copy all** puts both on the clipboard for a bug report. If you don't
   need it, **Hide console** leaves more room for the story.
@@ -118,6 +120,7 @@ Everything works with the mouse, and with these keys:
 | Key | What it does |
 |---|---|
 | **A** | Goes to the alerts. The arrow keys choose one, and Space switches it on or off |
+| **E** | Edits the chosen alert: when it speaks, how long it waits and how often it repeats |
 | **+** **-** | Louder and quieter |
 | **V** | Changes the language, if there is more than one |
 | **T** | Plays a random line |
@@ -170,6 +173,21 @@ get German with **P**.
   everything goes back to how it was.
 - To go back to an older version later, unpack its `.zip` yourself.
 
+## Change the alerts
+
+Is food at 20 percent too early for you, or does he nag too often? Choose an alert, press **E**, and set:
+
+- the limits, such as **Food below**
+- how long something must last before he speaks, and how long it must be gone before he can start over
+- the pauses between repeats, such as `10, 60`: once after 10 seconds, then every minute. `never` for no repeats
+- the priority: `low`, `normal` or `high`. Higher ones cut lower ones off
+
+It counts at once, without a restart. **Default** puts one value back, and **All back to default** the whole alert.
+
+Only what you changed is saved, in `changes.txt` in `%LOCALAPPDATA%\StarParable`. So an update still improves everything
+else, and leaves your values alone, even if a default changes. One is only removed if it no longer means the same,
+because its alert works differently now. The console tells you if that happens.
+
 ## Make your own alerts
 
 Underneath is a tool for spoken alerts of any kind. Every alert is a folder with a small text file and, if you
@@ -212,7 +230,7 @@ Alerts and voices that others may like are welcome: see [CONTRIBUTING.md](CONTRI
 - **It finds the passphrase itself.** The game keeps the telemetry passphrase in its own settings, in
   `USER\Client\0\Profiles\default\attributes.xml` next to `Game.log`. It reads it there each time it connects, takes nothing
   else from that file and changes nothing in it.
-- **What it saves:** your choice of volume, language, filter, alerts and release check, and the place and look of the window, in
+- **What it saves:** your choice of volume, language, filter, alerts, what you changed in them, and release check, and the place and look of the window, in
   `%LOCALAPPDATA%\StarParable`.
   Only if it cannot find a passphrase that works, it asks you for it, and saves what you typed there, too, encrypted
   for your Windows account. Other programs that run under your account could decrypt it.

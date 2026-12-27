@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::alerts::Rule;
+use crate::changes::{Changes, Setting, Trouble};
 
 /// Seconds that the longest recording of a rule takes.
 pub fn length(alert: &Alert, rule: &Rule) -> f64 {
@@ -360,6 +361,61 @@ fn whole_evenings_make_sense() {
                 let from = evening.diary.len().saturating_sub(14);
                 return Some(format!("evening {seed}:\n{}", evening.diary[from..].join("\n")));
             }
+        }
+        None
+    });
+}
+
+/// Some value that a player could type for this setting.
+fn some_value(dice: &mut Dice, setting: &Setting) -> String {
+    let one_of = |dice: &mut Dice, values: &[&str]| values[dice.roll(values.len())].to_string();
+    match setting.key.as_str() {
+        "after" | "ends" | "within" => one_of(dice, &["0", "0.5", "3", "40", "900"]),
+        "repeat" => one_of(dice, &["never", "1", "5, 60", "3, 2, 1", "300"]),
+        "patience" => one_of(dice, &["1", "2", "7"]),
+        "priority" => one_of(dice, &["low", "normal", "high"]),
+        _ => {
+            let limit: f64 = setting.default.parse().unwrap();
+            (limit * dice.between(0, 30) / 10.0 + dice.between(0, 5)).to_string()
+        }
+    }
+}
+
+/// The player edits alerts all the time while they speak. Whatever comes of that, nothing breaks, a
+/// report of it says the same again, and all defaults can be put back.
+#[test]
+fn evenings_with_edits_play_back() {
+    let number = std::env::var("EVENINGS").ok().and_then(|number| number.parse().ok());
+    let seeds: Vec<u64> = (0..number.unwrap_or(6)).collect();
+    all_of(&seeds, |&seed| {
+        let mut evening = Evening::new(seed);
+        let mut dice = Dice(seed + 77);
+        let mut changes = Changes::default();
+        evening.world.alerts = Rc::new(supplied());
+        evening.world.report = Some(Report::new(Box::new(evening.world.paper.clone()), "Smoke", "today"));
+        for _ in 0..12 {
+            for _ in 0..dice.roll(12) {
+                let alerts = Rc::get_mut(&mut evening.world.alerts).unwrap();
+                let alert = &alerts[dice.roll(alerts.len())];
+                let Setting { rule, key, .. } = &alert.settings[dice.roll(alert.settings.len())].clone();
+                let setting = alert.settings.iter().find(|s| s.rule == *rule && s.key == *key).unwrap();
+                let value = some_value(&mut dice, setting);
+                changes.set(alert, rule, key, (dice.roll(5) > 0).then_some(&value)).unwrap();
+                assert_eq!(changes.apply(alerts), Trouble::default());
+                evening.world.report.iter_mut().for_each(|report| report.changes(alerts));
+                evening.world.run(1.0);
+            }
+            evening.next();
+        }
+        let text = evening.world.paper.text();
+        let (then, now) = (report::then(&text).unwrap(), report::now(&text, supplied()).unwrap());
+        let alerts = Rc::get_mut(&mut evening.world.alerts).unwrap();
+        changes = Changes::default();
+        changes.apply(alerts);
+        let same = alerts.iter().zip(supplied()).all(|(a, b)| *a.settings == *b.settings);
+        if then != now || !same || then.is_empty() {
+            let at = then.iter().zip(&now).position(|(a, b)| a != b);
+            return Some(format!("evening {seed}: {} and {} said, first at {at:?}", then.len(), now.len()));
         }
         None
     });

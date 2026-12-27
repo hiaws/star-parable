@@ -96,6 +96,7 @@ While something else is playing, the news waits up to 10 seconds. After that it 
 | `within` | With `follows`: how many seconds after the other rule was last true this one may still speak | The `ends` of the other rule |
 | `silent` | `yes` if it says nothing itself, and is only there for rules that follow it | It speaks |
 | `anew` | Names of other rules. Once one of them has spoken, this one counts as over, so that it can speak anew. They can be `silent` | Only `ends` decides |
+| `behavior` | A number that goes up when the rule works differently: see [What players change](#what-players-change) | 1 |
 | `cancel` | Something that happens, written like `on`. It ends the wait of a rule with `follows`. Several lines are fine | Nothing does |
 
 With `on` or `follows`, the first number of `repeat` is the shortest time between two times it speaks. What
@@ -184,8 +185,27 @@ then **Block this**. That stops the rule, keeps it quiet until you close the pro
 as `Ship damage [missile]`. The other rules of the alert still work. Press **B** again if the next one is wild
 too, and **U** to let all of them speak again.
 
-If it keeps happening, a longer `repeat` or `ends` usually helps, or a limit that is further away. To
-switch off a whole alert for good, press **A**.
+If it keeps happening, a longer `repeat` or `ends` usually helps, or a limit that is further away. You
+can set those without touching a file: press **E**. To switch off a whole alert for good, press **A**.
+
+## What players change
+
+With **E**, players change the limits in `when`, and `after`, `repeat`, `ends`, `within`, `patience` and `priority`. That goes on
+top of the alert file, also of your own ones, and into `changes.txt` in `%LOCALAPPDATA%\StarParable`:
+
+```ini
+[food-and-water/hungry]
+behavior = 1
+food < = 30
+```
+
+You can edit that file, too: it is read again at once. If a condition has the same comparison twice, the second one is
+`food < #2`.
+
+A new version of an alert can have other defaults and other conditions, and all of this stays. It is only removed if
+its rule or its limit is gone, or if the rule has a higher `behavior` now. So **raise `behavior`** if a value that somebody
+chose for the old rule would be wrong for the new one, for example because a limit is about something else now,
+or because `climb < -30` has another `climb <` in front of it. Raise it for nothing else: players lose what they set.
 
 ## Your own facts
 

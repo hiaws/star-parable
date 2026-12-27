@@ -42,6 +42,7 @@
 
 mod alerts;
 mod arrivals;
+mod changes;
 mod condition;
 mod contracts;
 mod controls;
@@ -71,6 +72,7 @@ mod window;
 
 use alerts::{Alert, File, Moment};
 use arrivals::Arrivals;
+use changes::Changes;
 use contracts::Contracts;
 use engine::{Engine, Name};
 use facts::Facts;
@@ -97,6 +99,10 @@ const DEFAULT_VOICE: &str = "narrator";
 
 const NO_LOG: &str = "Game.log was not found, so your helmet and everything else in it is unknown: you will \
                       hear warnings in bad air even with the helmet on. Use --log to say where the file is.";
+
+const EDIT: &str =
+    "Alerts are edited in the window, so start the program without --console. What you change there is \
+                    in %LOCALAPPDATA%\\StarParable\\changes.txt.";
 
 /// Where a report of a problem goes, if the player wants to send it.
 const ISSUE: &str = "https://github.com/hiaws/star-parable/issues/new?template=bug.yml";
@@ -128,6 +134,7 @@ While it runs, you can click everything in its window, or use these keys. It rem
 
   + and -   change the volume
   A         switch alerts on or off
+  E         edit alerts: their limits, waits and repeats. Only in the window
   V         change the language, if there is more than one
   T         play a random sound
   F         only play sounds with a certain text in their name
@@ -239,6 +246,9 @@ struct App {
     options: Options,
     home: PathBuf, // the folder of the program
     files: Vec<File>,
+    changes: Changes, // what the player changed in the alerts
+    changes_file: Option<File>,
+    unsaved: bool, // they could not be written yet
     alerts: Vec<Alert>,
     engine: Engine, // remembers the whole session, also when the game restarts
     facts: Facts,
@@ -289,6 +299,9 @@ impl App {
             store: Store::new(home.clone(), false),
             home,
             files: Vec::new(),
+            changes: Changes::default(),
+            changes_file: None,
+            unsaved: false,
             alerts: Vec::new(),
             engine: Engine::default(),
             facts: Facts::default(),
@@ -330,6 +343,11 @@ impl App {
         let roots = store::roots(&self.home);
         let files = alerts::files(&roots);
         if files == self.files {
+            if self.changes_file != settings::changes_file().and_then(alerts::file) {
+                self.load_changes(); // the player edited it
+            } else if self.unsaved && self.write_changes().is_ok() {
+                log(Style::Plain, "Your changes to alerts are saved now.");
+            }
             return false;
         }
         self.files = files;
@@ -343,10 +361,90 @@ impl App {
         let problems: Vec<String> = problems.collect();
         problems.iter().for_each(|problem| log(Style::Warn, problem));
         self.broken = problems.into_iter().next();
+        self.load_changes();
         self.voice.load(&self.alerts);
         self.watcher.restart(&self.alerts);
         self.shown.clear();
         true
+    }
+
+    /// Reads what the player changed in the alerts, and puts it on top of them.
+    fn load_changes(&mut self) {
+        self.changes_file = settings::changes_file().and_then(alerts::file);
+        match settings::changes() {
+            Ok(text) => {
+                self.changes = Changes::parse(&text);
+                self.unsaved = false; // what is in the file counts
+            }
+            Err(problem) => log(Style::Warn, &format!("Your changes to alerts cannot be read. {problem}")),
+        }
+        self.apply_changes();
+    }
+
+    fn apply_changes(&mut self) {
+        let trouble = self.changes.apply(&mut self.alerts);
+        for removed in &trouble.removed {
+            let why = "This alert works differently now, so your change no longer fits and is gone";
+            log(Style::Notice, &format!("{why}. {removed}."));
+        }
+        for wrong in &trouble.wrong {
+            log(Style::Warn, &format!("One of your changes to alerts does not work. {wrong}"));
+        }
+        if !trouble.removed.is_empty() {
+            self.save_changes();
+        }
+        if let Some((report, _)) = &mut self.report {
+            report.changes(&self.alerts);
+        }
+    }
+
+    fn save_changes(&mut self) {
+        saved(self.write_changes());
+    }
+
+    fn write_changes(&mut self) -> Result<(), String> {
+        // What cannot be read must not be written over.
+        let done = settings::changes().and_then(|_| settings::save_changes(&self.changes.text()));
+        self.unsaved = done.is_err();
+        self.changes_file = settings::changes_file().and_then(alerts::file); // no reason to read it again
+        done
+    }
+
+    /// Changes something in a rule, or puts it back to the default. It counts at once.
+    fn edit(&mut self, (id, rule): &Name, key: &str, value: Option<&str>) {
+        self.refresh_changes();
+        let find = |app: &App| {
+            let alert = app.alerts.iter().find(|alert| alert.id == *id)?;
+            let setting = alert.settings.iter().find(|s| s.rule == *rule && s.key == key)?;
+            Some((alert.title.clone(), setting.clone()))
+        };
+        let alert = self.alerts.iter().find(|alert| alert.id == *id);
+        let done = alert.map(|alert| self.changes.set(alert, rule, key, value));
+        if let Some(Err(problem)) = done {
+            return log(Style::Warn, &format!("Not changed. {problem}"));
+        }
+        self.apply_changes();
+        self.save_changes();
+        if let Some((title, changes::Setting { label, value, default, .. })) = find(self) {
+            let instead = if value == default { " again".into() } else { format!(" instead of {default}") };
+            log(Style::Plain, &format!("{title} [{rule}], {label}: {value}{instead}."));
+        }
+    }
+
+    /// Puts everything in an alert back to the default.
+    fn defaults(&mut self, id: &str) {
+        self.refresh_changes();
+        self.changes.forget(id);
+        self.apply_changes();
+        self.save_changes();
+        log(Style::Plain, &format!("{} is as it came again.", self.title(id)));
+    }
+
+    /// The player may have edited the file a moment ago: that must not get lost.
+    fn refresh_changes(&mut self) {
+        if self.changes_file != settings::changes_file().and_then(alerts::file) {
+            self.load_changes();
+        }
     }
 
     fn describe_alerts(&self) -> String {
@@ -383,6 +481,7 @@ impl App {
                 on: alert.on,
                 blocked: blocked.map(|rule| rule.name.clone()).collect(),
                 last: self.triggers.get(&alert.id).cloned(),
+                settings: alert.settings.clone(),
                 speaking: speaking.map_or(false, |(alert, _)| alert == number),
             }
         };
@@ -428,6 +527,8 @@ impl App {
                 Order::UpdatePackages => self.store.update_all(),
                 Order::Volume(volume) => self.set_volume(volume),
                 Order::Switch(id, on) => self.switch(&id, on),
+                Order::Edit(name, key, value) => self.edit(&name, &key, value.as_deref()),
+                Order::Defaults(id) => self.defaults(&id),
                 Order::Block(name) => {
                     if self.engine.block(&name) {
                         self.blocked(&name);
@@ -517,6 +618,8 @@ impl App {
                 false => log(Style::Plain, "Nothing is blocked."),
             },
             'i' => self.show_facts(),
+            // The window does this itself.
+            'e' => log(Style::Plain, EDIT),
             'l' => match settings::log_file().filter(|path| path.exists()) {
                 Some(path) if win::open_page(&path.to_string_lossy()) => {}
                 _ => log(Style::Warn, "The log cannot be opened."),
@@ -578,6 +681,7 @@ impl App {
             let text = file.and_then(|file| std::fs::read(file).ok()).unwrap_or_default();
             report.alert(&alert.id, String::from_utf8_lossy(&text).trim_start_matches('\u{feff}'));
         }
+        report.changes(&self.alerts);
         self.report = Some((report, path));
         journal::copy(true);
         log(
@@ -1008,7 +1112,6 @@ impl App {
         if let Some(on) = self.options.updates {
             saved(settings::save_updates(on));
         }
-        journal::open();
         screen::start();
         let stop = if screen::has_window() { "Closing" } else { "Ctrl+C or closing" };
         log(Style::Plain, &format!("{NAME} is watching. {stop} this window stops it."));
@@ -1266,11 +1369,13 @@ fn main() {
     if !options.console {
         return window::open(NAME, move |link| {
             screen::use_window(link);
+            journal::open(); // what is wrong with an alert belongs in there, too
             let _ = App::new(options, folder).run(); // ends only with the window
         });
     }
     win::open_console();
     win::select_with_mouse(false);
+    journal::open();
     if let Err(problem) = App::new(options, folder).run() {
         eprintln!("{problem}");
         std::process::exit(1);

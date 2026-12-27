@@ -1,14 +1,17 @@
 //! Reads the alerts: one folder each, with an alert.ini and sounds.
 //! docs/making-alerts.md describes the files.
 
+use crate::changes::{self, Setting};
 use crate::condition::{Condition, Lookup};
 use crate::facts::{self, Facts, Kind, Value};
 use crate::telemetry::EVENTS;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 pub const FILE: &str = "alert.ini";
+pub const OWN: &str = "my-alerts"; // the folder for the player's
 
 pub struct Alert {
     pub id: String, // the name of its folder
@@ -20,6 +23,8 @@ pub struct Alert {
     pub remembered: Vec<Remembered>,
     pub places: Vec<Place>,
     pub folders: Vec<PathBuf>, // where its sounds are: ours, then the player's own
+    pub own: bool,             // its alert.ini is one of the player's own
+    pub settings: Arc<Vec<Setting>>, // what the player can change in it. See changes.rs
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -27,6 +32,16 @@ pub enum Priority {
     Low,
     Normal,
     High,
+}
+
+impl Priority {
+    pub fn name(self) -> &'static str {
+        match self {
+            Priority::Low => "low",
+            Priority::Normal => "normal",
+            Priority::High => "high",
+        }
+    }
 }
 
 /// When to speak, and what to say. Times are in seconds.
@@ -48,7 +63,8 @@ pub struct Rule {
     pub repeat: Vec<f64>,       // pauses before repeating; the last one stays. Empty: never repeat
     pub ends: f64,              // it must be gone this long before it counts as over
     pub priority: Priority,
-    pub silent: bool, // says nothing, and is only there for rules that follow it
+    pub silent: bool,  // says nothing, and is only there for rules that follow it
+    pub behavior: u32, // goes up when what a player may have changed means something else now
 }
 
 /// A fact that an alert makes itself from things that happen.
@@ -227,7 +243,11 @@ pub fn load(roots: &[PathBuf]) -> (Vec<Alert>, Vec<String>) {
         };
         let text = std::fs::read(&file).map_err(|e| format!(": {e}"));
         match text.and_then(|text| parse(&id, &String::from_utf8_lossy(&text))) {
-            Ok(alert) => alerts.push(Alert { folders, ..alert }),
+            Ok(alert) => {
+                let root = file.ancestors().nth(2).and_then(Path::file_name);
+                let own = root.map_or(false, |root| root == OWN);
+                alerts.push(Alert { folders, own, ..alert });
+            }
             Err(problem) => problems.push(format!("{}{problem}", file.display())),
         }
     }
@@ -249,6 +269,11 @@ pub struct File {
     changed: Option<SystemTime>,
 }
 
+pub fn file(path: PathBuf) -> Option<File> {
+    let data = std::fs::metadata(&path).ok()?;
+    Some(File { path, size: data.len(), changed: data.modified().ok() })
+}
+
 /// Every file that belongs to an alert: root\alert\file or root\alert\voice\file.
 pub fn files(roots: &[PathBuf]) -> Vec<File> {
     let mut files = Vec::new();
@@ -259,8 +284,7 @@ pub fn files(roots: &[PathBuf]) -> Vec<File> {
         for path in paths {
             match std::fs::metadata(&path) {
                 Ok(data) if data.is_dir() => folders.push(path),
-                Ok(data) => files.push(File { path, size: data.len(), changed: data.modified().ok() }),
-                Err(_) => {}
+                _ => files.extend(file(path)),
             }
         }
     }
@@ -322,6 +346,8 @@ pub fn parse(id: &str, text: &str) -> Result<Alert, String> {
         remembered: remembered?,
         places,
         folders: Vec::new(),
+        own: false,
+        settings: Arc::default(),
     };
     for (line, key, value) in head.keys {
         match key {
@@ -345,6 +371,7 @@ pub fn parse(id: &str, text: &str) -> Result<Alert, String> {
     if alert.rules.is_empty() {
         return Err(": there is no [rule] in it".into());
     }
+    alert.settings = Arc::new(changes::settings(&alert.rules));
     Ok(alert)
 }
 
@@ -418,6 +445,7 @@ fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule,
         ends: 1.0,
         priority: Priority::Normal,
         silent: false,
+        behavior: 1,
     };
     for &(line, key, value) in &section.keys {
         set(&mut rule, key, value, names, lookup).map_err(|e| format!(":{line}: {e}"))?;
@@ -437,7 +465,8 @@ fn parse_rule(section: &Section, names: &[&str], lookup: Lookup) -> Result<Rule,
     Ok(rule)
 }
 
-fn set(rule: &mut Rule, key: &str, value: &str, names: &[&str], lookup: Lookup) -> Result<(), String> {
+/// Gives a rule one of its keys.
+pub fn set(rule: &mut Rule, key: &str, value: &str, names: &[&str], lookup: Lookup) -> Result<(), String> {
     match key {
         "when" => rule.when = Some(Condition::parse(value, lookup)?),
         "on" => rule.on.push(Trigger::parse(value)?),
@@ -460,6 +489,7 @@ fn set(rule: &mut Rule, key: &str, value: &str, names: &[&str], lookup: Lookup) 
         "fed_up" => rule.fed_up = list(value),
         "silent" => rule.silent = yes_no(value).ok_or("expected yes or no")?,
         "patience" => rule.patience = value.parse().map_err(|_| "expected a whole number")?,
+        "behavior" => rule.behavior = value.parse().map_err(|_| "expected a whole number")?,
         "after" => rule.after = seconds(value)?,
         "repeat" => rule.repeat = list(value).iter().map(|value| seconds(value)).collect::<Result<_, _>>()?,
         "ends" => rule.ends = seconds(value)?,

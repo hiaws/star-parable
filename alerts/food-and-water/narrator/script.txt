@@ -4,7 +4,7 @@
 #
 # Nobody dies of this, so he does not raise his voice: he is weary, and a little annoyed.
 #
-# hungry   less than 10 percent food. At 0 the pilot loses health
+# hungry   less than 20 percent food. At 0 the pilot loses health
 # thirsty  the same for water
 
 hungry_1 | [politely] You're nearly starving, so please eat something before the adventure goes on.

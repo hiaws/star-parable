@@ -1,6 +1,6 @@
 //! What the program remembers, in %LOCALAPPDATA%\StarParable: the passphrase, encrypted
 //! for this Windows account, the volume, the voice, the filter for sounds, which alerts
-//! the player switched on or off, whether to look for new releases, and how the window looked.
+//! the player switched on or off, what they changed in them, whether to look for new releases, and how the window looked.
 
 use crate::win;
 use std::collections::BTreeMap;
@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 const DEFAULT_VOLUME: u8 = 50;
 const FOLDER: &str = "StarParable";
+const CHANGES: &str = "changes.txt";
 const OLDER_FOLDER: &str = "HelmetAlert"; // what the program was called up to version 2
 
 fn file(folder: &str, name: &str) -> Option<PathBuf> {
@@ -117,6 +118,47 @@ pub fn switched() -> BTreeMap<String, bool> {
 pub fn save_switched(switched: &BTreeMap<String, bool>) -> Result<(), String> {
     let line = |(id, on): (&String, &bool)| format!("{id}={}\r\n", if *on { "on" } else { "off" });
     save("alerts.txt", switched.iter().map(line).collect::<String>().as_bytes())
+}
+
+/// Where the player's changes to alerts are. See changes.rs.
+pub fn changes_file() -> Option<PathBuf> {
+    file(FOLDER, CHANGES)
+}
+
+/// Empty if there are none. An error means that there may be some, so nothing may be written over them.
+pub fn changes() -> Result<String, String> {
+    let path = changes_file().ok_or("Windows does not say where to keep settings.")?;
+    match std::fs::read(&path) {
+        Ok(data) => Ok(String::from_utf8_lossy(&data).into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(format!("{CHANGES}: {e}")),
+    }
+}
+
+/// First next to it, so that a crash cannot leave half of it.
+pub fn save_changes(text: &str) -> Result<(), String> {
+    let path = changes_file().ok_or("Windows does not say where to keep settings.")?;
+    let new = format!("{CHANGES}.new");
+    save(&new, text.as_bytes())?;
+    let new = path.with_file_name(new);
+    let mut tries = 0;
+    loop {
+        match std::fs::rename(&new, &path) {
+            // Windows refuses while another program reads it, which a virus scanner does right after a change.
+            Err(_) if tries < 10 => std::thread::sleep(std::time::Duration::from_millis(20)),
+            done => return done.map_err(|e| format!("{CHANGES}: {e}")),
+        }
+        tries += 1;
+    }
+}
+
+/// The last release, such as "4.6", of which the player has seen what is new.
+pub fn seen() -> Option<String> {
+    read_text("seen.txt")
+}
+
+pub fn save_seen(release: &str) -> Result<(), String> {
+    save("seen.txt", release.as_bytes())
 }
 
 fn parse_switched(text: &str) -> BTreeMap<String, bool> {

@@ -44,7 +44,7 @@ pub enum Event {
     Row(Control),                // another row of a list was chosen
     Menu(Control, (i32, i32)),   // a right-click, or the key for it, and where the menu goes
     Key(char),                   // a letter outside of a field
-    Enter(Control),
+    Enter(Control),              // in a field or a list
     Escape,
     Zoom(i32),     // 1 larger, -1 smaller, 0 back to normal
     Colors,        // the player chose other ones in Windows
@@ -518,6 +518,7 @@ enum Kind {
     Slider,
     List,
     Page,
+    Card,
 }
 
 #[derive(Default)]
@@ -647,6 +648,12 @@ extern "system" fn on_message(window: Handle, message: u32, w: usize, l: isize) 
             }
             WM_DRAWITEM => {
                 let item = &*(l as *const DrawItem);
+                if kind(item.control) == Some(Kind::Card) {
+                    let look = look(item.control);
+                    fill(item.canvas, &item.area, look.behind);
+                    rounded(item.canvas, &item.area, 10, look.paper, (look.border, 2));
+                    return 1;
+                }
                 let (look, text) = (look(item.control), Control(item.control as isize).text());
                 fill(item.canvas, &item.area, look.paper);
                 draw_label(item.canvas, &text, item.area, &look, font_of(item.control), false);
@@ -1201,7 +1208,9 @@ fn is_shortcut(message: &Message) -> bool {
             (WM_KEYDOWN, ENTER) if kind == Some(Kind::Button) => {
                 SendMessageW(target, BM_CLICK, 0, 0);
             }
-            (WM_KEYDOWN, ENTER) if kind == Some(Kind::Field) => emit(Event::Enter(Control(target as isize))),
+            (WM_KEYDOWN, ENTER) if matches!(kind, Some(Kind::Field | Kind::List)) => {
+                emit(Event::Enter(Control(target as isize)));
+            }
             (WM_KEYDOWN, ESCAPE) => emit(Event::Escape),
             (WM_KEYDOWN, 0xbb | 0x6b) if control => emit(Event::Zoom(1)),
             (WM_KEYDOWN, 0xbd | 0x6d) if control => emit(Event::Zoom(-1)),
@@ -1441,7 +1450,7 @@ fn create(class: &str, text: &str, style: u32, kind: Kind) -> Control {
             0,
             class.as_ptr(),
             text.as_ptr(),
-            style | CHILD,
+            style | CHILD | 0x0400_0000, // does not draw over what is on top of it
             0,
             0,
             0,
@@ -1468,6 +1477,12 @@ pub fn text(text: &str) -> Control {
 /// The same, for one that names its key, such as "Alerts (A)".
 pub fn label(text: &str) -> Control {
     create("STATIC", text, 0xd, Kind::Text) // we draw it
+}
+
+/// A background for what lies on top of everything else. What was made earlier is above what comes
+/// later, so this comes after what is on it, and before all that it covers.
+pub fn card() -> Control {
+    create("STATIC", "", 0xd | 0x100, Kind::Card) // we draw it, and no click goes through it
 }
 
 /// A single line to type in. What is typed into a secret one stays hidden.

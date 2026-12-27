@@ -8,12 +8,14 @@
 //! - With --console and output that goes to a file, there is no panel and no color, and only the
 //!   log is left.
 
+use crate::changes::Setting;
 use crate::engine::Name;
 use crate::{journal, win};
 use std::cell::RefCell;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 use std::time::Duration;
 
 const MIN_WIDTH: usize = 40;
@@ -75,7 +77,9 @@ pub enum Order {
     Package(String, bool), // to install, or to remove
     UpdatePackages,
     Volume(u8),
-    Switch(String, bool), // an alert
+    Switch(String, bool),               // an alert
+    Edit(Name, String, Option<String>), // a rule, what of it, and the new value or the default
+    Defaults(String),                   // for all of an alert
     Block(Name),
     Unblock(Name),
     Again(String, String), // a file, and what it says
@@ -132,6 +136,7 @@ pub struct Row {
     pub on: bool,
     pub blocked: Vec<String>, // its blocked rules
     pub last: Option<Trigger>,
+    pub settings: Arc<Vec<Setting>>, // what the player can change in it
     pub speaking: bool,
 }
 

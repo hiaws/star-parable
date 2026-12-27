@@ -2,7 +2,7 @@
 
 use crate::facts::{Facts, Kind, Value};
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Condition {
     All(Vec<Condition>),
     Any(Vec<Condition>),
@@ -39,6 +39,40 @@ impl Condition {
         match parser.next() {
             None => Ok(condition),
             Some(token) => Err(format!("expected \"and\" or \"or\" before {}", show(&token))),
+        }
+    }
+
+    /// Every number that a fact is compared with, by a name such as "fuel <". If a condition has the
+    /// same comparison again, that one is "fuel < #2".
+    pub fn limits(&mut self) -> Vec<(String, &mut f64)> {
+        let mut found = Vec::new();
+        self.collect(&mut found);
+        let names: Vec<String> = found.iter().map(|(name, _)| name.clone()).collect();
+        for (number, (name, _)) in found.iter_mut().enumerate() {
+            let before = names[..number].iter().filter(|known| *known == name).count();
+            if before > 0 {
+                *name += &format!(" #{}", before + 1);
+            }
+        }
+        found
+    }
+
+    fn collect<'a>(&'a mut self, found: &mut Vec<(String, &'a mut f64)>) {
+        match self {
+            Condition::All(parts) | Condition::Any(parts) => {
+                parts.iter_mut().for_each(|part| part.collect(found));
+            }
+            Condition::Not(part) => part.collect(found),
+            Condition::Compare(name, comparison, limit) => {
+                let sign = match comparison {
+                    Comparison::Less => "<",
+                    Comparison::LessOrEqual => "<=",
+                    Comparison::More => ">",
+                    Comparison::MoreOrEqual => ">=",
+                };
+                found.push((format!("{name} {sign}"), limit));
+            }
+            _ => {}
         }
     }
 
