@@ -1,5 +1,11 @@
 # Changes
 
+## 4.5.4
+
+- He mentions the missing landing gear only twice per landing, and hovering no longer starts it all over. He also waits for
+  3 seconds instead of 1, since you may be about to do it anyway.
+- Without a helmet, he leaves you a second more between his warnings. The first one comes as fast as before.
+
 ## 4.5.3
 
 - Arrivals no longer tells you about the place where you already are when the program starts. The game can take minutes to

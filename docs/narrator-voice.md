@@ -57,7 +57,7 @@ because there it is urgent.
 
 ## How long a line may be
 
-Time is what decides. Without air you have about 10 seconds to live, and three warnings must fit in.
+Time is what decides. Without air you have about 10 seconds to live, and two warnings must fit in.
 These are our own lines. The names are those of the rules and sounds in each `alert.ini`:
 
 | Alert | Sound | When | Words | Seconds |

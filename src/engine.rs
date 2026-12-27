@@ -476,17 +476,17 @@ mod tests {
         game.breathable(false);
         let expected = [
             (0.75, "helmet_off"),
-            (1.75, "helmet_off again"),
             (2.75, "helmet_off again"),
-            (3.75, "helmet_off fed up"),
-            (8.75, "helmet_off fed up"),
+            (4.75, "helmet_off again"),
+            (6.75, "helmet_off fed up"),
+            (12.75, "helmet_off fed up"),
         ];
-        assert_eq!(game.run(13.0), said(&expected));
-        // With lines of 3 seconds, three warnings start within the 10 seconds without air.
+        assert_eq!(game.run(18.0), said(&expected));
+        // With lines of 3 seconds, two warnings start within the 10 seconds without air.
         let mut game = suffocation();
         game.line = 3.0;
         game.breathable(false);
-        assert_eq!(game.run(10.0).len(), 3);
+        assert_eq!(game.run(10.0).len(), 2);
     }
 
     #[test]
@@ -494,7 +494,7 @@ mod tests {
         let mut game = suffocation();
         let forget = |game: &mut Game| {
             game.breathable(false);
-            let calls: Vec<String> = game.run(3.0).into_iter().map(|(_, what)| what).collect();
+            let calls: Vec<String> = game.run(5.0).into_iter().map(|(_, what)| what).collect();
             game.breathable(true);
             assert_eq!(game.run(2.0), said(&[(1.25, "air_again")]));
             calls
@@ -572,13 +572,38 @@ mod tests {
         }
         game.word("gear", "retracted");
         game.line = 3.0;
-        assert_eq!(game.run(8.0), said(&[(1.25, "gear_up")])); // he does not nag
+        assert_eq!(game.run(8.0), said(&[(3.25, "gear_up")])); // he does not nag
         game.engine.restart();
-        assert_eq!(game.run(1.5), said(&[(1.25, "gear_up")]));
+        assert_eq!(game.run(3.5), said(&[(3.25, "gear_up")]));
         game.word("gear", "deploying");
         assert_eq!(game.run(1.0), said(&[(0.5, "gear_down")])); // it cuts the warning off
         game.word("gear", "deployed");
         assert_eq!(game.run(60.0), []);
+    }
+
+    #[test]
+    fn the_landing_gear_is_mentioned_twice_per_landing() {
+        let mut game = ship();
+        for (name, value) in [("ground_distance", 20.0), ("speed", 10.0), ("climb", -2.0)] {
+            game.number(name, value);
+        }
+        game.line = 4.0;
+        game.word("gear", "retracted");
+        assert_eq!(game.run(2.5), []); // about to do it anyway
+        game.word("gear", "deployed");
+        game.run(5.0);
+        game.word("gear", "retracted");
+        assert_eq!(game.run(300.0), said(&[(3.25, "gear_up"), (22.0, "gear_up again")]));
+        for _ in 0..5 {
+            game.number("climb", 0.0); // hovers over the pad
+            assert_eq!(game.run(20.0), []);
+            game.number("climb", -2.0);
+            assert_eq!(game.run(20.0), []);
+        }
+        game.number("ground_distance", 500.0); // off to somewhere else
+        assert_eq!(game.run(90.0), []);
+        game.number("ground_distance", 20.0);
+        assert_eq!(game.run(10.0), said(&[(3.25, "gear_up")]));
     }
 
     #[test]
@@ -1160,7 +1185,7 @@ mod tests {
         game.breathable(true);
         game.run(0.5);
         game.breathable(false);
-        assert_eq!(game.run(1.0), said(&[(0.5, "helmet_off again")]));
+        assert_eq!(game.run(2.0), said(&[(1.5, "helmet_off again")]));
     }
 
     #[test]

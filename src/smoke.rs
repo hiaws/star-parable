@@ -559,7 +559,7 @@ fn drunk() -> World {
 fn no_gear() -> World {
     let mut world = World::flying();
     world.set(&[("ground_distance", is(30.0)), ("speed", is(10.0)), ("climb", is(-2.0))]);
-    world.run(3.0);
+    world.run(5.0);
     world.set(&[("gear", word("deploying"))]);
     world.run(3.0);
     world.set(&[("climb", is(0.0))]);
